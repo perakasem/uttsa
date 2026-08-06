@@ -125,6 +125,12 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   migration needs its own `ENABLE`/`FORCE ROW LEVEL SECURITY` **and** `GRANT ... TO app`;
   `test_rls_everywhere` catches a missed RLS, nothing catches a missed grant.
 - `edge_runtime` is disabled in `supabase/config.toml` (segfaults locally; not used by this stack).
+- `supabase db reset` ends with `failed to cache migrations catalog: … exit 139: Segmentation
+  fault` on this machine. **Non-fatal and not a migration failure** — it is the pg-delta catalog
+  *caching* step running after every migration has already applied (`Applying migration …` lines
+  precede it) and after `Restarting containers…`. A second local segfault alongside
+  `edge_runtime`. Confirm success by the `Applying migration` lines and a green `pytest`, not by
+  the absence of this warning. Do not "fix" it by reordering or splitting migrations.
 - Capacity is `SELECT … FOR UPDATE` on the event row inside the registration transaction.
   Never read-then-write. An order holds `ticket_count` seats, not one.
 - Ticket issuance is **asynchronous** — up to 48h after registration, gated on a human. Any
