@@ -47,8 +47,8 @@ def _seed_order_chain(db: psycopg.Connection, currency: str = "CAD") -> dict[str
     )
     db.execute(
         'INSERT INTO "order" (id, member_id, kind, currency, ticket_count,'
-        " subtotal_minor, gross_minor, amount_due_minor, reference_code)"
-        " VALUES (%s, %s, 'event', %s, 1, 2500, 2500, 2500, %s)",
+        " gross_minor, amount_due_minor, reference_code)"
+        " VALUES (%s, %s, 'event', %s, 1, 2500, 2500, %s)",
         (order_id, user_id, currency, f"REF-{order_id.hex[:8]}"),
     )
     return {"user_id": user_id, "event_id": event_id, "tier_id": tier_id, "order_id": order_id}

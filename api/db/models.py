@@ -337,8 +337,6 @@ class Order(Base):
     kind: Mapped[OrderKind] = mapped_column(_pg_enum(OrderKind, "order_kind"))
     currency: Mapped[Currency] = mapped_column(_pg_enum(Currency, "currency"))
     ticket_count: Mapped[int] = mapped_column(Integer)
-    subtotal_minor: Mapped[int] = mapped_column(BigInteger)
-    addon_minor: Mapped[int] = mapped_column(BigInteger)
     gross_minor: Mapped[int] = mapped_column(BigInteger)
     discount_code_id: Mapped[UUID | None] = mapped_column(ForeignKey("discount_code.code_id"))
     points_applied: Mapped[int] = mapped_column(Integer)
@@ -350,8 +348,6 @@ class Order(Base):
     urgent: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
 
-    subtotal = money_property("subtotal_minor", "currency")
-    addon = money_property("addon_minor", "currency")
     gross = money_property("gross_minor", "currency")
     discount = money_property("discount_minor", "currency")
     amount_due = money_property("amount_due_minor", "currency")

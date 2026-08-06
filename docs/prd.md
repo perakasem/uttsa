@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | UTTSA Membership Portal |
 | **Operating org** | UTTSA (University of Toronto Thai Students' Association) |
-| **Version** | v1.0 |
+| **Version** | v1.1 |
 | **Status** | All decisions resolved. Implementable end to end. |
 | **Owner** | Pera, MP |
 | **Stack** | React PWA · FastAPI · Supabase Postgres · Supabase Auth (magic link) · Supabase Storage |
@@ -76,6 +76,7 @@ payment-verification step.
 
 | D10 | Non-member guest email | **Issue the ticket anyway.** It is emailed to them, admits them at the door, and links to no account: **no points, attendance recorded against the ticket rather than a user.** See `F-GST`. |
 | D9 | Human approval gate? | **Yes. The exec approval queue stays** (`F-APP-04`). "No verification" means no *identity* check at the door (`F-CHK-02`) and no eligibility proof — not an open door to membership. The queue is the only gate, and the Phase 2 benefits directory depends on it. |
+| D11 | Pre-purchased ticket tokens + add-on fee? | **Both cancelled, not deferred.** One feature, not two: a token is a pre-bought base-price ticket, and the add-on fee is its top-up for pricier events. The v1.0 spec wrongly described the add-on fee as an independent event surcharge — a transcription error from the source notes. Points cover event incentives; tokens duplicate them at the cost of a second value store, its own currency-scoping problem, and a second refund path. Do not reintroduce either. |
 
 **No decisions remain open.** The spec is implementable end to end.
 
@@ -186,6 +187,11 @@ No default, no derivation.
 | Member | $20.00 | ฿450 |
 | Guest tier | $25.00 | — *(THB not accepted)* |
 
+**CAD-only is the default; THB is a per-event opt-in.** A new event accepts `{CAD}` unless an exec
+deliberately enables THB for it (`F-EVT-11` blocks enabling a currency with no `point_value`). This
+is a config default, not a scope change: the `Money` type stays dual and the no-conversion rule
+(§6.1) is unchanged and unconditional.
+
 **Points redeem at a per-currency rate.** `100 pts = $1.00 CAD` says nothing about THB. Admin
 configures `point_value[CAD]` and `point_value[THB]` **independently**. A policy table, not an
 FX rate — which is precisely why it does not violate §6.1.
@@ -200,9 +206,10 @@ restricted to one currency (`F-DSC-05`). A `percent` code is currency-agnostic.
 **Every monetary aggregate is a pair, or it is absent.** There is no "total revenue." Any view
 rendering a money figure without a currency label is a bug.
 
-**Finance summaries are two files.** `F-ANL-05` emits `event-{id}-CAD.csv` and
-`event-{id}-THB.csv`, each self-contained with its own subtotal. Not one file with a currency
-column. Not a merged sheet.
+**Finance summaries are one file per accepted currency.** `F-ANL-05` emits an
+`event-{id}-<CURRENCY>.csv` for each currency the event accepted (`event-{id}-CAD.csv`, and
+`event-{id}-THB.csv` only if THB was accepted), each self-contained with its own total. Not one
+file with a currency column. Not a merged sheet.
 
 ### 6.3 What is *not* currency-scoped
 
@@ -284,14 +291,12 @@ Ticket issuance is asynchronous. Three requirements follow:
 | Benefits directory | | ● | |
 | Members directory (opt-in) | | ● | |
 | Post-event reflections | | ● | |
-| Add-on fees | | ● | |
 | Ticket gifting | | ● | |
 | Merch store | | ● | |
 | **OCR pre-fill** | | | ● |
 | Public event directory | | | ● |
 | Public merch store | | | ● |
 | Collab / cross-org events | | | ● |
-| Ticket tokens | | | ● |
 
 **Phase 1 exit criteria** — all must hold:
 
@@ -389,8 +394,8 @@ Ticket issuance is asynchronous. Three requirements follow:
 ### F-EVT — Event Management (Exec)
 
 **Configuration:** title, description (EN/TH), start/end datetime, venue, cover image,
-capacity, waitlist toggle, ticket tiers, **accepted currencies**, points earned (default from
-config, overridable), max points redeemable %, add-on fee (P2), **visibility**
+capacity, waitlist toggle, ticket tiers, **accepted currencies** (default `{CAD}`), points earned
+(default from config, overridable), max points redeemable %, **visibility**
 (`exec_only` | `members_only` | `public`), `allow_unlinked_guests` (default true),
 `max_guests_per_order` (default 3), status (`draft` | `published` | `closed` | `cancelled`).
 
@@ -404,8 +409,9 @@ config, overridable), max points redeemable %, add-on fee (P2), **visibility**
 | `F-EVT-06` | Cancelling an event voids all tickets, reverses redeemed points, opens refunds (`F-PAY-10`), invalidates Wallet passes, and notifies every **ticket holder** (not just buyers) and the finance officer, per currency separately. |
 | `F-EVT-07` | Tiers exist in the schema always. If an event defines exactly one tier, the selector is hidden. |
 | `F-EVT-09` | **Visibility gates who may *register*, not who may *hold* a ticket.** `exec_only` — visible and registrable only to Exec / Finance / Admin (exec socials, planning dinners); it does not appear in the member event list at all. `members_only` — active members. `public` — anyone (P3). An exec registering for an `exec_only` event may still bring guests, subject to `allow_unlinked_guests`. Enforced server-side on the buyer's role at registration; a member fetching an `exec_only` event by ID gets 404, not 403 — its existence is not disclosed. |
-| `F-EVT-10` | Visibility, `allow_unlinked_guests`, and `max_guests_per_order` are editable after publish and audited. Tightening them never invalidates already-issued tickets. |
+| `F-EVT-10` | Visibility, `accepted_currencies`, `allow_unlinked_guests`, and `max_guests_per_order` are editable after publish and audited. Tightening them never invalidates already-issued tickets. |
 | `F-EVT-08` | **POS (P2).** Exec registers a walk-up, records method + currency, marks paid, issues a ticket. Same attendance and per-currency revenue reporting. Audited. |
+| `F-EVT-11` | **A currency cannot be enabled on an event unless `point_value[<currency>]` is configured** (§6.2, `F-PTS-08`). Otherwise a member could pick that currency, apply points, and hit a null rate. The error names the missing config (e.g. `point_value[THB]`) and links to the points-economy settings. |
 
 ---
 
@@ -469,8 +475,7 @@ The client never computes money.
 ```
 currency = order.currency                             # chosen at step 2, immutable
 
-subtotal = Σ over tickets of tier.price[currency]     # raises if a tier lacks this currency
-gross    = subtotal + addon_fee[currency]             # addon_fee = 0 in P1
+gross = Σ over tickets of tier.price[currency]        # raises if a tier lacks this currency
 
 # Exactly one discount. Points and codes do not stack. decision D6
 discount = 0
@@ -495,7 +500,7 @@ amount_due = max(0, gross − discount)
 | Step | ID | Behaviour |
 |---|---|---|
 | 1. Select | `F-PAY-02` | Member sees tier prices in every accepted currency, points earnable, remaining capacity. |
-| 2. Currency | | Member selects from the event's accepted set (decision D8, §2). Immutable thereafter. |
+| 2. Currency | | Member selects from the event's accepted set (decision D8, §2). Immutable thereafter. If the event accepts exactly one currency, the selector is hidden and the order takes it implicitly. |
 | 3. Holders | `F-GST` | Choose tier + quantity. For quantity > 1, enter a holder email per extra ticket. Validated against `F-GST-02` and `F-GST-05` **before** the order is created. |
 | 4. Discount | `F-PAY-03` | Apply points **or** a code, not both. Server returns `amount_due` per `F-PAY-01`. Insufficient points / invalid code / currency-incompatible flat code / both-applied → inline error, recompute, no state change. |
 | 5. Register | | Order → `awaiting_payment`. `ticket_count` seats held 24h. Payment instructions for the chosen currency + reference code displayed and emailed. |
@@ -620,7 +625,7 @@ refund issued · waitlist seat available · **finance digest** · **urgent verif
 | `F-ANL-02` | **Events:** sell-through, show rate (scanned vs manual), points issued/redeemed, revenue **as a per-currency pair**, guest-ticket share split **linked vs unlinked**. |
 | `F-ANL-03` | **Points economy:** total outstanding points (a scalar), earn vs burn, top earners/redeemers. Liability *in money* is reported per currency or not at all. |
 | `F-ANL-04` | **Operations:** median verification time, SLA breach rate, pre-event issuance rate, `duplicate_admit` incidents, manual check-in share. |
-| `F-ANL-05` | **Finance summaries.** Per event, emit `event-{id}-CAD.csv` and `event-{id}-THB.csv` — two separate, self-contained files, each with its own subtotal. **No combined file. No currency column in a merged sheet. No total row spanning currencies.** Rows: buyer, holder, tier, gross, discount, amount due, confirmed at, confirming officer, bank reference. |
+| `F-ANL-05` | **Finance summaries.** Per event, emit one `event-{id}-<CURRENCY>.csv` per accepted currency (e.g. `event-{id}-CAD.csv`, and `event-{id}-THB.csv` only if THB was accepted) — separate, self-contained files, each with its own total. A CAD-only event produces exactly one file, not an empty THB file. **No combined file. No currency column in a merged sheet. No total row spanning currencies.** Rows: buyer, holder, tier, gross, discount, amount due, confirmed at, confirming officer, bank reference. |
 | `F-ANL-06` | **Exports:** CSV of members, registrations, attendance, points. Admin-only, audited, privacy-gated. |
 
 ---
@@ -630,13 +635,11 @@ refund issued · waitlist seat available · **finance digest** · **urgent verif
 - **Guest picker from the members directory** (`F-MEM-07` → `F-GST-02`).
 - **Post-event reflections.** Configurable questions; optional bonus points.
 - **Merch store.** Reuses `F-PAY` and the per-currency price matrix. Pickup-only.
-- **Add-on fee.** Configurable flat (per currency) or percent surcharge.
 - **Ticket gifting.** Exec issues without payment. Flagged `gifted`, attributed, audited.
 - **Per-ticket refunds** (`F-GST-09`).
 - **OCR (P3).** Pre-fills the finance queue. Never auto-confirms.
 - **Public surfaces (P3).** Guest checkout, no points, no membership.
 - **Collab events (P3).** Blocked on a governance decision.
-- **Ticket tokens (P3).** Pre-paid full-ticket credits, currency-bound.
 
 ---
 
@@ -691,12 +694,12 @@ Every monetary field is `(_minor bigint, _currency)` per `F-MNY-03`.
 - **Member** — user_id, membership_id, join_date, term_expiry, status, points_balance *(cache)*,
   directory_opt_in
 - **Event** — title/desc (en/th), starts_at, ends_at, venue, capacity, waitlist_enabled,
-  accepted_currencies *(set)*, points_earn, max_points_redeem_pct, visibility
+  accepted_currencies *(set, default `{CAD}`)*, points_earn, max_points_redeem_pct, visibility
   (`exec_only` | `members_only` | `public`), allow_unlinked_guests, max_guests_per_order, status
 - **TicketTier** — event_id, name, quantity, sort_order
 - **TierPrice** — tier_id, currency, amount_minor · *unique `(tier_id, currency)`*
 - **Order** — member_id *(buyer)*, kind (`event` | `merch`), **currency** *(immutable)*,
-  ticket_count, subtotal_minor, addon_minor, gross_minor, discount_code_id, points_applied,
+  ticket_count, gross_minor, discount_code_id, points_applied,
   discount_minor, amount_due_minor, status, reference_code *(unique)*, hold_expires_at,
   urgent *(bool)*, created_at · *unique `(id, currency)` — enables the composite FK below*
 - **Ticket** — order_id, event_id, tier_id, **holder_user_id** *(nullable)*, **holder_email**
@@ -943,4 +946,4 @@ comms stats (§13.2).
 
 ---
 
-*v1.0. No open decisions. Build plan in `PLAN.md`; start at Chunk 0.*
+*v1.1. No open decisions. Build plan in `PLAN.md`; start at Chunk 0.*
