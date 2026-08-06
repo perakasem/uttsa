@@ -143,6 +143,12 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   the same fact F-AUTH-13 forces the purge to special-case. The guard test greps for the two
   field names, so pages must not name them even in a comment — reword the prose, as with the
   currency grep.
+- Styling: one global `web/src/styles.css`, no framework. Rules hang off elements and ARIA
+  roles, not a class per node — the markup is semantic, so `<main>`, `<table>`,
+  `[role="alert"]` are the selectors. Add a class only when the rule cannot be expressed
+  that way, and define it before using it: `test_every_class_name_used_is_defined` fails on
+  a `className` with no matching rule, because eslint and tsc both pass on one and the
+  symptom is visually-hidden text rendering in plain sight.
 - Scanner: `web/src/scanner/` — PWA, service worker, IndexedDB queue, conflict resolution.
 
 ## Gotchas

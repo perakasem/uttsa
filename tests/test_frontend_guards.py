@@ -86,6 +86,26 @@ class TestRoutingDecisionIsNotScattered:
             assert f'path="{destination}"' in app, f"App.tsx never mounts {destination}"
 
 
+class TestStylesExistForTheClassesUsed:
+    """A className referring to a rule nobody wrote fails silently.
+
+    eslint and tsc both pass on `className="visually-hidden"` with no such rule anywhere,
+    and the failure mode is not a blank style — it is screen-reader-only text rendering
+    visibly in the middle of a table. Nothing else in the toolchain looks at this.
+    """
+
+    def test_every_class_name_used_is_defined(self) -> None:
+        stylesheet = (WEB_SRC / "styles.css").read_text()
+        used = {
+            name
+            for path in _sources()
+            for match in re.finditer(r'className="([^"{}]+)"', path.read_text())
+            for name in match.group(1).split()
+        }
+        missing = sorted(name for name in used if f".{name}" not in stylesheet)
+        assert missing == [], f"className with no rule in styles.css: {missing}"
+
+
 class TestClientStorageStaysMinimal:
     def test_no_ad_hoc_local_storage(self) -> None:
         # Persistent client storage is limited to supabase-js's own session store, the
