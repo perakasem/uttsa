@@ -7,6 +7,7 @@ whenever the client happens to refresh its session.
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 from uuid import UUID
@@ -18,8 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.jwks import JWKSClient, TokenVerificationError
 from api.auth.roles import has_any
-from api.db.models import User, UserRole
+from api.db.models import Member, MemberStatus, User, UserRole
 from api.db.session import session_dependency, set_current_actor
+from api.domain.membership import effective_status
 
 # auto_error=False so a missing header produces our 401 with a WWW-Authenticate header,
 # not FastAPI's 403 — "who are you" and "you may not" are different answers.
@@ -90,3 +92,43 @@ def require_roles(*allowed: UserRole) -> Callable[[User], Awaitable[User]]:
         return user
 
     return dependency
+
+
+async def current_member(
+    user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(session_dependency)],
+) -> Member:
+    """The caller's `member` row. 403 when they have none.
+
+    Holding the `member` role and holding a membership are not the same fact: the role is
+    granted at approval, the row is what carries the term. Read the row.
+    """
+    member = (
+        await session.execute(select(Member).where(Member.user_id == user.id))
+    ).scalar_one_or_none()
+    if member is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="this account holds no membership"
+        )
+    return member
+
+
+CurrentMember = Annotated[Member, Depends(current_member)]
+
+
+async def require_active_member(member: CurrentMember) -> Member:
+    """An active membership, evaluated against the calendar rather than the stored flag.
+
+    `member.status` is flipped by a nightly job (F-MEM-05); an authorization decision must
+    not wait for a cron tick, so `effective_status` re-derives it from `term_expiry`. Use
+    this for anything a lapsed member may not do — registering for an event (F-MEM-05),
+    showing a card. **Do not** use it to gate renewal itself: an expired member renewing is
+    the entire point of the renewal flow.
+    """
+    status_now = effective_status(member.status, member.term_expiry, datetime.date.today())
+    if status_now is not MemberStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"membership is {status_now.value}",
+        )
+    return member

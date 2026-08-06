@@ -4,8 +4,11 @@ import { Callback } from "./auth/Callback";
 import { Profile } from "./auth/Profile";
 import { SessionProvider } from "./auth/SessionProvider";
 import { SignIn } from "./auth/SignIn";
+import { Apply } from "./pages/Apply";
 import { Claim } from "./pages/Claim";
-import { Apply, Portal, Status } from "./pages/Placeholders";
+import { Portal } from "./pages/Portal";
+import { Status } from "./pages/Status";
+import { ApplicationQueue } from "./pages/exec/ApplicationQueue";
 import { RouteGuard } from "./routing/RouteGuard";
 
 export function App() {
@@ -26,7 +29,10 @@ export function App() {
                 <Routes>
                   <Route path="/apply" element={<Apply />} />
                   <Route path="/status" element={<Status />} />
-                  <Route path="/portal" element={<Portal />} />
+                  {/* Portal owns its own sub-routes (card, points), so it needs the
+                      wildcard — the guard already permits prefixes of a destination. */}
+                  <Route path="/portal/*" element={<Portal />} />
+                  <Route path="/exec/applications" element={<ApplicationQueue />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </RouteGuard>

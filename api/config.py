@@ -20,6 +20,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 SESSION_MODE_PORT = 5432
 TRANSACTION_MODE_PORT = 6543
 
+# HMAC-SHA256's block size. Below it, PyJWT warns and the key is genuinely weaker.
+MIN_SECRET_BYTES = 32
+
 # Roles that must never be the session authorization of a request-serving connection.
 FORBIDDEN_SESSION_USERS = frozenset(
     {"postgres", "service_role", "supabase_admin", "supabase_auth_admin"}
@@ -50,6 +53,20 @@ class Settings(BaseSettings):
     jwt_audience: str = "authenticated"
 
     application_history_salt: str = ""
+
+    # Signs the member card QR (F-MEM-02). Deliberately not the Supabase JWT secret and
+    # deliberately not verified by JWKSClient: that verifier refuses every HS* algorithm
+    # precisely so a symmetric token can never be waved through as an access token.
+    card_token_secret: str = ""
+    card_token_ttl_seconds: int = Field(default=300, ge=30, le=300)  # F-MEM-02: TTL <= 5 min
+
+    # The consent version the form must be submitted against (F-PRV-02).
+    consent_version: str = "2026-08-01"
+    privacy_notice_url: str = "http://127.0.0.1:3000/privacy"
+    membership_term_months: int = Field(default=12, ge=1)
+    # Days before expiry that the renewal window opens and the notice is sent (F-MEM-05).
+    renewal_window_days: int = Field(default=30, ge=1)
+    expiry_notice_days: int = Field(default=14, ge=1)
 
     api_base_url: str = "http://127.0.0.1:8000"
     web_base_url: str = "http://127.0.0.1:3000"
@@ -118,6 +135,34 @@ def assert_session_mode(database_url: str, engine_kwargs: Mapping[str, Any]) -> 
             f"DATABASE_URL points at port {TRANSACTION_MODE_PORT} (Supavisor transaction mode). "
             f"Use session mode (port {SESSION_MODE_PORT}) instead. If transaction mode is truly "
             f"unavoidable, ALL of these are required, and these are missing: {', '.join(missing)}"
+        )
+
+
+def assert_signing_secrets(settings: Settings) -> None:
+    """Refuse to boot without the secrets that make signed artefacts unforgeable.
+
+    A blank secret does not fail — it signs, and it verifies, and every card in the world
+    verifies against it. The tombstone salt is the same shape of problem: an unsalted hash
+    of a known email is trivially reversible (F-PRV-11). Neither is auto-generated here; a
+    secret this process invents is a secret nobody rotated and nobody stored.
+    """
+    named = (
+        ("CARD_TOKEN_SECRET", settings.card_token_secret),
+        ("APPLICATION_HISTORY_SALT", settings.application_history_salt),
+    )
+    missing = [name for name, value in named if not value or value == "change-me"]
+    if missing:
+        raise ConfigurationError(
+            f"missing signing secrets: {', '.join(missing)}. Set them in .env "
+            "(see .env.example); they are never committed and never generated at boot."
+        )
+    # HMAC-SHA256 below its block size is where PyJWT starts warning, and a warning in a
+    # log nobody reads is not a control. 32 bytes or it does not boot.
+    weak = [name for name, value in named if len(value.encode()) < MIN_SECRET_BYTES]
+    if weak:
+        raise ConfigurationError(
+            f"signing secrets shorter than {MIN_SECRET_BYTES} bytes: {', '.join(weak)}. "
+            "Generate with `python -c 'import secrets;print(secrets.token_urlsafe(48))'`."
         )
 
 

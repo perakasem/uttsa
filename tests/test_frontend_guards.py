@@ -68,8 +68,22 @@ class TestRoutingDecisionIsNotScattered:
         guard = (WEB_SRC / "routing" / "RouteGuard.tsx").read_text()
         for state in ("null", "pending", "rejected"):
             assert state in guard, f"the guard does not handle application_status {state}"
-        for destination in ("/apply", "/status", "/portal"):
+        for destination in ("/apply", "/status", "/portal", "/exec/applications"):
             assert destination in guard, f"the guard never routes to {destination}"
+
+    def test_privileged_roles_are_not_routed_to_the_application_form(self) -> None:
+        # An exec/finance/admin is provisioned by RoleInvite, so `application_status` is
+        # null and always will be — the same fact F-AUTH-13 makes the purge special-case.
+        # Routing on that null alone sends the exec team to /apply forever.
+        guard = (WEB_SRC / "routing" / "RouteGuard.tsx").read_text()
+        for role in ("exec", "finance_officer", "admin"):
+            assert f'"{role}"' in guard, f"the guard does not recognise {role} as privileged"
+        assert "/exec/applications" in guard
+
+    def test_every_routed_destination_has_a_page(self) -> None:
+        app = (WEB_SRC / "App.tsx").read_text()
+        for destination in ("/apply", "/status", "/portal/*", "/exec/applications"):
+            assert f'path="{destination}"' in app, f"App.tsx never mounts {destination}"
 
 
 class TestClientStorageStaysMinimal:

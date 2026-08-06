@@ -20,6 +20,8 @@ from api.audit import Actor, write_audit
 from api.config import Settings, get_settings
 from api.db.models import UserRole
 from api.db.session import create_engine, create_session_factory
+from api.email import LoggingEmailSender
+from api.jobs import run_membership_maintenance
 
 cli = typer.Typer(help="UTTSA portal operator commands.")
 
@@ -122,6 +124,32 @@ async def _purge() -> None:
 def purge() -> None:
     """Run the retention purge on demand (normally scheduled — see F-AUTH-13)."""
     asyncio.run(_purge())
+
+
+async def _membership_maintenance() -> None:
+    settings = get_settings()
+    engine = create_engine(settings)
+    factory = create_session_factory(engine)
+    sender = LoggingEmailSender()
+    try:
+        async with factory() as session:
+            report = await run_membership_maintenance(session, sender, settings)
+            await session.commit()
+        typer.echo(
+            f"memberships expired: {report.expired}; expiry notices sent: {report.notices_sent}"
+        )
+    finally:
+        await engine.dispose()
+
+
+@cli.command("membership-maintenance")
+def membership_maintenance() -> None:
+    """Expire lapsed terms and send 14-day expiry notices (F-MEM-05).
+
+    Schedule daily, e.g. `0 4 * * *`. Not pg_cron: the second half sends email, and one
+    fact should not have two writers.
+    """
+    asyncio.run(_membership_maintenance())
 
 
 if __name__ == "__main__":

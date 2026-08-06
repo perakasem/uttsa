@@ -95,13 +95,23 @@ class TestWriteAudit:
         ).fetchone() == (2,)
 
     async def test_system_actor(self, session: Any, db: psycopg.Connection) -> None:
+        # Scoped to this entity id, not to SYSTEM_ACTOR_ID alone: the log is append-only
+        # and accumulates across the session, and more than one job now acts as the
+        # system actor (the purge and membership maintenance). "The only system row" was
+        # never a property of the schema — it was a property of there being one job.
+        entity_id = uuid.uuid4()
         await write_audit(
-            session, Actor.system("purge_job"), "account.purged", "users", source="pg_cron"
+            session,
+            Actor.system("purge_job"),
+            "account.purged",
+            "users",
+            entity_id,
+            source="pg_cron",
         )
         await session.commit()
         assert db.execute(
-            "SELECT source FROM audit_log WHERE actor_id = %s", (SYSTEM_ACTOR_ID,)
-        ).fetchone() == ("pg_cron",)
+            "SELECT actor_id, source FROM audit_log WHERE entity_id = %s", (entity_id,)
+        ).fetchone() == (SYSTEM_ACTOR_ID, "pg_cron")
 
 
 class TestErasure:

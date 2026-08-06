@@ -122,6 +122,50 @@ class TestPurgeSideEffects:
             "SELECT count(*) FROM audit_log WHERE actor_id = %s", (stale,)
         ).fetchone() == (1,)
 
+    def test_the_rejection_tombstone_survives_the_purge(self, db: psycopg.Connection) -> None:
+        """F-APP-08: the tombstone is what stops an infinite reapplication loop.
+
+        It is written by the reject handler, not by this function — the salt lives in the
+        process environment and never reaches database configuration. What the purge must
+        do is leave it alone: `application_history` carries no FK to `users`, so there is
+        nothing for the delete to cascade through.
+        """
+        rejected = _account(db, roles="{applicant}", application=("rejected", 20))
+        db.execute(
+            "INSERT INTO application_history (email_hash, decision, reason, decided_by)"
+            " VALUES ('a-salted-hash-of-their-address', 'rejected', 'Not eligible', %s)",
+            (rejected,),
+        )
+        _purge(db)
+
+        assert not _exists(db, rejected)
+        surviving = db.execute(
+            "SELECT decision::text, reason FROM application_history"
+            " WHERE email_hash = 'a-salted-hash-of-their-address'"
+        ).fetchone()
+        assert surviving == ("rejected", "Not eligible")
+
+    def test_audit_rows_for_a_rejected_account_survive_and_stay_readable(
+        self, db: psycopg.Connection
+    ) -> None:
+        # The gate line: purging a rejected user leaves their audit_log rows intact.
+        rejected = _account(db, roles="{applicant}", application=("rejected", 20))
+        db.execute(
+            "INSERT INTO audit_log (actor_id, action, entity_type, after, source)"
+            " VALUES (%s, 'application.rejected', 'membership_application',"
+            "         '{\"status\": \"rejected\"}'::jsonb, 'api')",
+            (rejected,),
+        )
+        _purge(db)
+
+        assert not _exists(db, rejected)
+        row = db.execute(
+            "SELECT action, after->>'status' FROM audit_log"
+            " WHERE actor_id = %s AND action = 'application.rejected'",
+            (rejected,),
+        ).fetchone()
+        assert row == ("application.rejected", "rejected")
+
     def test_purge_writes_its_own_audit_entry(self, db: psycopg.Connection) -> None:
         stale = _account(db, age_days=31)
         _purge(db)

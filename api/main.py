@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.auth.jwks import JWKSClient
-from api.config import Settings, get_settings
+from api.config import Settings, assert_signing_secrets, get_settings
 from api.db.session import create_engine, create_session_factory, verify_connection_role
 from api.email import EmailSender, LoggingEmailSender
 from api.middleware.idempotency import (
@@ -21,7 +21,7 @@ from api.middleware.idempotency import (
     REPLAY_HEADER,
     IdempotencyMiddleware,
 )
-from api.routes import invites, me
+from api.routes import application_review, applications, invites, me, membership
 
 
 def create_app(
@@ -32,6 +32,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        assert_signing_secrets(settings)
         engine = create_engine(settings)
         await verify_connection_role(engine)
         jwks_client = JWKSClient(
@@ -70,6 +71,9 @@ def create_app(
     app.add_middleware(IdempotencyMiddleware)
     app.include_router(me.router)
     app.include_router(invites.router)
+    app.include_router(applications.router)
+    app.include_router(application_review.router)
+    app.include_router(membership.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

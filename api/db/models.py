@@ -198,7 +198,12 @@ class RoleInvite(Base):
 
 class MembershipApplication(Base):
     __tablename__ = "membership_application"
-    __table_args__ = (UniqueConstraint("email", name="membership_application_email_key"),)
+    __table_args__ = (
+        UniqueConstraint("email", name="membership_application_email_key"),
+        # One application per account. The email comes off the authenticated users row,
+        # so this and the email key are the same invariant seen from two sides.
+        UniqueConstraint("user_id", name="membership_application_user_id_key"),
+    )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -217,6 +222,10 @@ class MembershipApplication(Base):
     reviewer_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     review_note: Mapped[str | None] = mapped_column(Text)
     consent_version: Mapped[str] = mapped_column(Text)
+    consent_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+    # Separable from membership consent (F-PRV-02) and separately timestamped.
+    marketing_opt_in: Mapped[bool] = mapped_column(Boolean)
+    marketing_consent_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     submitted_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
     decided_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
 
@@ -248,6 +257,10 @@ class Member(Base):
     status: Mapped[MemberStatus] = mapped_column(_pg_enum(MemberStatus, "member_status"))
     points_balance: Mapped[int] = mapped_column(Integer)
     directory_opt_in: Mapped[bool] = mapped_column(Boolean)
+    # Stamped by the maintenance job so the 14-day notice goes out once (F-MEM-05).
+    expiry_notice_sent_at: Mapped[datetime.datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True)
+    )
 
 
 class Event(Base):
@@ -490,6 +503,21 @@ class IdempotencyKey(Base):
     response_body: Mapped[str | None] = mapped_column(Text)
     response_headers: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+
+
+class CardTokenUse(Base):
+    """One row per consumed member-card QR (F-MEM-02).
+
+    The signed token's 5-minute TTL bounds a replay; this table is what prevents one.
+    Insert-only to `app` — a consumed token must not be un-consumed. Swept hourly.
+    """
+
+    __tablename__ = "card_token_use"
+
+    jti: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    member_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    verified_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
+    used_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
 
 
 class AuditActor(Base):

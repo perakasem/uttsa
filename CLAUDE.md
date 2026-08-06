@@ -78,7 +78,12 @@ read from the `users` row (PRD §16).
 **Append-only means three layers: policy, grant, and trigger.** `audit_log`,
 `points_transaction`, and `application_history` all carry all three. The tombstone belongs
 on that list precisely because it exists to outlive a purged account (`F-APP-08`,
-`F-PRV-11`) — a row a request handler can delete is not a tombstone.
+`F-PRV-11`) — a row a request handler can delete is not a tombstone. **It is written at
+rejection, by FastAPI, in the same transaction as the decision** — not by the purge job.
+The hash is keyed by `APPLICATION_HISTORY_SALT`, which must not reach Postgres, and
+`purge_expired_accounts()` is `SECURITY DEFINER` under pg_cron; a tombstone that only
+appears once a nightly job has run is missing on precisely the night the job is broken.
+`purge_expired_accounts()` deletes, it does not write.
 
 **Idempotency records every completed response, including one with no body.** A 204 is as
 dangerous to re-execute as a 200, and `DELETE` returns 204. "Nothing to store" must never be
@@ -132,7 +137,12 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   `tests/test_frontend_guards.py`). `member_status` is there because `expired` routes to a
   read-only portal and `application_status` is `approved` in both cases. `role` is the
   single highest-precedence role; `roles` is the raw set, because `finance_officer` is
-  independent of `exec`.
+  independent of `exec`. **A privileged account has no application and never will** — it was
+  provisioned by `RoleInvite`, so its `application_status` is null forever. Route on the
+  roles *first*; branching on the null alone sends the entire exec team to `/apply`. This is
+  the same fact F-AUTH-13 forces the purge to special-case. The guard test greps for the two
+  field names, so pages must not name them even in a comment — reword the prose, as with the
+  currency grep.
 - Scanner: `web/src/scanner/` — PWA, service worker, IndexedDB queue, conflict resolution.
 
 ## Gotchas
@@ -172,10 +182,26 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   `ALLOWED_ALGORITHMS` excludes every `HS*`, because an `alg: HS256` token signed with the
   *public* key is the standard forgery and refusing symmetric algorithms is the only
   reliable defence. Never pass the token header's own `alg` to `jwt.decode`.
+- **Member card tokens are HS256 and are verified by `api/domain/card_token.py`, never by
+  `api/auth/jwks.py`.** The two verifiers are separate on purpose: the auth one refuses
+  every symmetric algorithm, and feeding a card token to it would either fail or, worse,
+  motivate someone to re-enable `HS256` there. Card tokens carry a mandatory
+  `typ="member_card"` claim and a distinct secret. `assert_signing_secrets` fails boot when
+  `CARD_TOKEN_SECRET` or `APPLICATION_HISTORY_SALT` is unset, `change-me`, or shorter than
+  32 bytes — below HMAC-SHA256's block size PyJWT only warns, and a warning is not a control.
 - **`str()` on a str-mixin Enum yields `"UserRole.PROSPECT"`, not `"prospect"`.** Always
   serialize with `.value`.
 - **SQLAlchemy's `text()` swallows the second colon in `:param::type`.** Cast enums with
   `cast(:param AS user_role)` or the bind silently never binds.
+- **A bare `:param IS NULL` in `text()` raises `AmbiguousParameterError`.** asyncpg infers a
+  bind's type from how it is used, and a null comparison gives it nothing to infer from.
+  Cast *both* sides of an optional filter:
+  `cast(:status AS text) IS NULL OR status = cast(:status AS application_status)`. The error
+  reads like a driver bug; it is a missing type annotation.
+- **An expected-raise inside the `as_app` fixture poisons the transaction.** The statement
+  aborts it, so the fixture's `RESET ROLE` fails during teardown and reports *that* instead
+  of the assertion the test actually made. Put `as_app.rollback()` in a `finally` after any
+  `pytest.raises` block that ran SQL.
 - **`from __future__ import annotations` + FastAPI:** a dependency type that is not a
   module-level import fails to resolve, and the parameter silently degrades into a query
   parameter. Symptom is a 422 that looks like a broken test, not a broken route.
