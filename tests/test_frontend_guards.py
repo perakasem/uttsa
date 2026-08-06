@@ -1,0 +1,85 @@
+"""Source-level guards on the frontend.
+
+These live in pytest so they run with everything else, and because the properties they
+defend are architectural, not stylistic: `supabase-js` is for auth only, and the routing
+decision exists in exactly one file.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+WEB_SRC = Path(__file__).resolve().parent.parent / "web" / "src"
+
+# PostgREST entry points. Any of these in the browser bypasses FastAPI — and with it every
+# authorization rule in the PRD.
+POSTGREST_CALLS = re.compile(r"\b(?:supabase|client)\s*\.\s*(?:from|rpc|schema)\s*\(")
+
+# The route guard reads these. Anything else branching on them is a second source of truth.
+ROUTING_FIELDS = re.compile(r"\b(?:application_status|member_status)\b")
+ROUTING_OWNERS = {"routing/RouteGuard.tsx", "api/client.ts"}
+
+
+def _sources() -> list[Path]:
+    if not WEB_SRC.exists():
+        pytest.skip("web/ not present")
+    return sorted(p for p in WEB_SRC.rglob("*.ts*") if p.is_file())
+
+
+class TestSupabaseIsAuthOnly:
+    def test_no_postgrest_calls_anywhere(self) -> None:
+        offenders = [
+            f"{path.relative_to(WEB_SRC)}:{index + 1}"
+            for path in _sources()
+            for index, line in enumerate(path.read_text().splitlines())
+            if POSTGREST_CALLS.search(line) and "POSTGREST_CALLS" not in line
+        ]
+        assert offenders == [], (
+            "the browser never talks to PostgREST — all data goes through FastAPI "
+            f"(PRD §16). Found: {offenders}"
+        )
+
+    def test_only_one_module_constructs_the_client(self) -> None:
+        creators = [
+            str(path.relative_to(WEB_SRC))
+            for path in _sources()
+            if "createClient(" in path.read_text()
+        ]
+        assert creators == ["auth/client.ts"], f"one client, one file: {creators}"
+
+
+class TestRoutingDecisionIsNotScattered:
+    def test_only_the_guard_branches_on_routing_state(self) -> None:
+        offenders = [
+            str(path.relative_to(WEB_SRC))
+            for path in _sources()
+            if ROUTING_FIELDS.search(path.read_text())
+            and str(path.relative_to(WEB_SRC)) not in ROUTING_OWNERS
+        ]
+        assert offenders == [], (
+            "GET /me is read in one place and routed on in one place (F-APP-09). "
+            f"Add a case to RouteGuard instead of branching in: {offenders}"
+        )
+
+    def test_the_guard_covers_every_application_state(self) -> None:
+        guard = (WEB_SRC / "routing" / "RouteGuard.tsx").read_text()
+        for state in ("null", "pending", "rejected"):
+            assert state in guard, f"the guard does not handle application_status {state}"
+        for destination in ("/apply", "/status", "/portal"):
+            assert destination in guard, f"the guard never routes to {destination}"
+
+
+class TestClientStorageStaysMinimal:
+    def test_no_ad_hoc_local_storage(self) -> None:
+        # Persistent client storage is limited to supabase-js's own session store, the
+        # scanner's IndexedDB queue (chunk 7), and optionally the pre-submit form.
+        offenders = [
+            f"{path.relative_to(WEB_SRC)}:{index + 1}"
+            for path in _sources()
+            for index, line in enumerate(path.read_text().splitlines())
+            if "localStorage" in line or "indexedDB" in line
+        ]
+        assert offenders == [], f"unexpected client-side persistence: {offenders}"

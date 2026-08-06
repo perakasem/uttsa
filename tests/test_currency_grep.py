@@ -17,7 +17,19 @@ FORBIDDEN = re.compile(
     r"exchange|fx_rate|convert_currency|base_currency|to_cad|to_thb", re.IGNORECASE
 )
 
-EXCLUDED_DIRS = {".git", ".venv", ".idea", "docs", "node_modules", "__pycache__", ".pytest_cache"}
+# `dist` and `build` are generated bundles: they inline third-party code (supabase-js's
+# realtime socket says "exchange") and are gitignored. The guard is about our source.
+EXCLUDED_DIRS = {
+    ".git",
+    ".venv",
+    ".idea",
+    "docs",
+    "node_modules",
+    "dist",
+    "build",
+    "__pycache__",
+    ".pytest_cache",
+}
 # CLAUDE.md documents the prohibition itself and necessarily names the forbidden terms.
 EXCLUDED_FILES = {Path(__file__).resolve(), REPO_ROOT / "CLAUDE.md"}
 

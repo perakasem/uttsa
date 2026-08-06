@@ -16,15 +16,18 @@ uv run pytest -m currency            # the cross-currency guard suite
 uv run ruff check --fix && uv run ruff format
 uv run mypy api/
 
-# frontend
+# frontend (cd web/ first; scripts shell out to a bare `pnpm`, so `corepack enable pnpm`
+# once, or run ./node_modules/.bin/<tool> directly)
+pnpm install --ignore-scripts
 pnpm dev
-pnpm test
 pnpm lint
+pnpm typecheck
 
 # database
 supabase start                       # local stack
 supabase migration new <name>
 supabase db reset                    # rebuild local from migrations + seed
+./scripts/bootstrap_local_db.sh      # re-set the app_login password after a reset
 supabase db push                     # apply to remote
 
 # seed the first admin
@@ -58,6 +61,30 @@ property — do not relax it.
 **RLS on every table, deny-all by default.** FastAPI connects as the `app` role — never
 `postgres`, never `service_role`. A leaked anon key must be able to do nothing. New table →
 new migration → `ENABLE ROW LEVEL SECURITY` in the same migration, no exceptions.
+
+**Every new table's migration needs five things, not one:** `ENABLE` + `FORCE ROW LEVEL
+SECURITY`, `GRANT ... TO app`, `CREATE POLICY app_rw ... FOR ALL TO app USING (true) WITH
+CHECK (true)`, and `REVOKE ALL ... FROM anon, authenticated, service_role`. Supabase's
+`ALTER DEFAULT PRIVILEGES` hands those three roles `REFERENCES`, `TRIGGER` and **`TRUNCATE`**
+on every table `postgres` creates. `TRUNCATE` bypasses RLS *and* skips `BEFORE DELETE`
+triggers, so it defeats **both** layers protecting the append-only tables — a leaked key
+that cannot read a row could still empty the audit log. The auth_infra migration revokes
+the existing grants and alters the defaults; `test_role_holds_no_grant_of_any_kind` and
+`test_future_tables_do_not_inherit_grants` keep it that way. Append-only tables get
+`FOR SELECT` + `FOR INSERT` policies only, never `FOR ALL`. `app`'s policies say "the app
+may act"; **authorization itself is FastAPI's job** — checked per resource, against roles
+read from the `users` row (PRD §16).
+
+**Append-only means three layers: policy, grant, and trigger.** `audit_log`,
+`points_transaction`, and `application_history` all carry all three. The tombstone belongs
+on that list precisely because it exists to outlive a purged account (`F-APP-08`,
+`F-PRV-11`) — a row a request handler can delete is not a tombstone.
+
+**Idempotency records every completed response, including one with no body.** A 204 is as
+dangerous to re-execute as a 200, and `DELETE` returns 204. "Nothing to store" must never be
+read as "nothing to protect": only a 5xx or a crash releases a key, because only those leave
+the outcome unknown. The client mints one key per *logical operation* and reuses it across
+retries — a key generated per HTTP attempt defeats the whole mechanism.
 
 **`supabase-js` is for auth only.** The browser never talks to PostgREST. All data goes
 through FastAPI.
@@ -99,8 +126,13 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
 - Frontend state: React state and context. Persistent client storage is limited to the
   scanner's IndexedDB offline queue and (optionally) the pre-submit application form in
   `sessionStorage`. Nothing else.
-- Routing: `GET /me` returns `{role, application_status}`. **Every authenticated route guard
-  reads that one call.** Do not scatter the decision.
+- Routing: `GET /me` returns `{id, email, name_en, photo_ref, role, roles,
+  application_status, member_status}`. **Every authenticated route guard reads that one
+  call**, and only `web/src/routing/RouteGuard.tsx` branches on it (enforced by
+  `tests/test_frontend_guards.py`). `member_status` is there because `expired` routes to a
+  read-only portal and `application_status` is `approved` in both cases. `role` is the
+  single highest-precedence role; `roles` is the raw set, because `finance_officer` is
+  independent of `exec`.
 - Scanner: `web/src/scanner/` — PWA, service worker, IndexedDB queue, conflict resolution.
 
 ## Gotchas
@@ -119,12 +151,61 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
 - Roles are cluster-level and survive `supabase db reset`: the migration guards `CREATE ROLE app`
   with a `duplicate_object` handler and re-grants idempotently. `GRANT app TO postgres` exists so
   tests can `SET ROLE app` — an honest leaked-key simulation.
-- `app` is `NOLOGIN`. Chunk 1 must wire a login path (`ALTER ROLE app LOGIN` + secret, or a login
-  role that `SET ROLE app`) — do not "fix" a failed connection by connecting as `postgres`.
+- `app` is `NOLOGIN` and stays that way. FastAPI authenticates as **`app_login`** (`LOGIN`,
+  `NOINHERIT`) and becomes `app` via `connect_args={"server_settings": {"role": "app"}}`,
+  which asyncpg sends in the connection startup packet so no individual checkout can skip
+  it. `NOINHERIT` is the point: without the switch the connection has *no* privileges, so a
+  regression is total and immediate. The password is set by `scripts/bootstrap_local_db.sh`
+  from `.env`, **never** in a migration. Do not "fix" a failed connection by connecting as
+  `postgres`.
+- **`current_setting('is_superuser')` reads `off` after `SET ROLE app` even when the session
+  is `postgres`.** The startup assertion therefore checks `session_user` separately — the
+  superuser flag alone would wave through exactly the connection it exists to catch.
+- **psql does not interpolate `:'var'` in a `-c` string.** Feed SQL over stdin instead
+  (`bootstrap_local_db.sh` learned this the hard way).
 - The migration's RLS loop and grants cover only tables existing at that point. Every new table's
   migration needs its own `ENABLE`/`FORCE ROW LEVEL SECURITY` **and** `GRANT ... TO app`;
   `test_rls_everywhere` catches a missed RLS, nothing catches a missed grant.
 - `edge_runtime` is disabled in `supabase/config.toml` (segfaults locally; not used by this stack).
+- **The local stack already issues ES256 JWTs against a published JWKS** — no
+  `signing_keys_path`, no generated key file. Verification is asymmetric-only:
+  `ALLOWED_ALGORITHMS` excludes every `HS*`, because an `alg: HS256` token signed with the
+  *public* key is the standard forgery and refusing symmetric algorithms is the only
+  reliable defence. Never pass the token header's own `alg` to `jwt.decode`.
+- **`str()` on a str-mixin Enum yields `"UserRole.PROSPECT"`, not `"prospect"`.** Always
+  serialize with `.value`.
+- **SQLAlchemy's `text()` swallows the second colon in `:param::type`.** Cast enums with
+  `cast(:param AS user_role)` or the bind silently never binds.
+- **`from __future__ import annotations` + FastAPI:** a dependency type that is not a
+  module-level import fails to resolve, and the parameter silently degrades into a query
+  parameter. Symptom is a 422 that looks like a broken test, not a broken route.
+- **The purge excludes anyone holding `member`/`exec`/`finance_officer`/`admin`.** F-AUTH-13
+  says "prospect with no application after 30 days"; taken literally that deletes every exec
+  provisioned by `RoleInvite`, since they have no application and never will.
+- pg_cron is available locally and the purge is scheduled through it. The function is
+  `SECURITY DEFINER` with `EXECUTE` revoked from `app` — deleting an `auth.users` row is not
+  something a request handler may do.
+- The currency grep scans source only: `dist/` and `build/` are excluded because bundled
+  third-party code (supabase-js's realtime socket) contains the forbidden vocabulary. It
+  does still read comments — if it flags your prose, reword the prose.
+- pnpm 11 reads settings from `pnpm-workspace.yaml`, **not** the `pnpm` field in
+  `package.json`, and exits 1 on `ERR_PNPM_IGNORED_BUILDS`. Use
+  `pnpm install --ignore-scripts`; the vite build works without esbuild's postinstall.
+- **The API and the PWA are different origins, so CORS is load-bearing, not decoration.**
+  Allowed origins come from `web_base_url` + `extra_cors_origins`; `Idempotency-Key` must be
+  in `allow_headers` or every mutating call fails preflight. `allow_credentials` stays
+  **off** — bearer tokens are attached explicitly, and ambient cookies would hand CSRF a
+  door for no benefit. pytest speaks ASGI directly and never preflights, so a green suite
+  says nothing about whether a browser can reach the API: `tests/test_cors.py` is what does.
+- **A test that catches everything into `pytest.skip` can turn a broken stack into a green
+  run.** `app_client` deliberately lets startup failures raise. Watch the skip count.
+- `auth.users` enforces one row per address itself, so `handle_new_user`'s `ON CONFLICT`
+  fires only when a *profile* already carries the address. In that case the new auth user
+  gets no profile row at all and `/me` 401s — acceptable today, but if a flow ever needs
+  pre-created profiles, this is the collision to handle first.
+- A JWKS fetch that returns an empty key set is treated as a failed fetch, never as "the
+  project has no keys" — overwriting a good cache with nothing would 401 all traffic until
+  the cooldown expired.
 - `supabase db reset` ends with `failed to cache migrations catalog: … exit 139: Segmentation
   fault` on this machine. **Non-fatal and not a migration failure** — it is the pg-delta catalog
   *caching* step running after every migration has already applied (`Applying migration …` lines

@@ -129,6 +129,11 @@ class PointsTxnType(str, enum.Enum):
     REVERSAL = "reversal"
 
 
+class IdempotencyState(str, enum.Enum):
+    IN_FLIGHT = "in_flight"
+    COMPLETE = "complete"
+
+
 class RoleInviteStatus(str, enum.Enum):
     PENDING = "pending"
     CLAIMED = "claimed"
@@ -465,6 +470,25 @@ class AuditLog(Base):
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     source: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+
+
+class IdempotencyKey(Base):
+    """One row per (caller, Idempotency-Key). Replay returns the stored response (NFR-REL-01)."""
+
+    __tablename__ = "idempotency_key"
+    __table_args__ = (PrimaryKeyConstraint("user_id", "key", name="idempotency_key_pkey"),)
+
+    user_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    key: Mapped[str] = mapped_column(Text)
+    endpoint: Mapped[str] = mapped_column(Text)
+    request_hash: Mapped[str] = mapped_column(Text)
+    state: Mapped[IdempotencyState] = mapped_column(_pg_enum(IdempotencyState, "idempotency_state"))
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    # The raw body, so a replay reproduces the first response exactly — including a 204's
+    # empty one, which must still be replayable.
+    response_body: Mapped[str | None] = mapped_column(Text)
+    response_headers: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
 
 

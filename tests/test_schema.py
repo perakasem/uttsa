@@ -66,18 +66,29 @@ class TestRLS:
         ).fetchall()
         assert rows == [], f"tables without forced RLS: {[r[0] for r in rows]}"
 
-    def test_app_role_sees_nothing(self, db: psycopg.Connection) -> None:
-        # Deny-all: with RLS on and no policy, app gets zero rows despite its SELECT grant.
-        _seed_order_chain(db)
-        db.execute("SET ROLE app")
-        try:
-            assert db.execute("SELECT count(*) FROM users").fetchone() == (0,)
-            assert db.execute('SELECT count(*) FROM "order"').fetchone() == (0,)
-        finally:
-            db.execute("RESET ROLE")
+    # `app` was deny-all in chunk 0 because no policy existed yet. Chunk 1 gives it
+    # `TO app USING (true)` policies and moves the leaked-key simulation onto the roles a
+    # browser can actually hold — see tests/test_rls_app_policies.py::TestLeakedKeySeesNothing.
 
-    def test_app_role_cannot_insert(self, db: psycopg.Connection) -> None:
-        db.execute("SET ROLE app")
+    def test_anon_role_sees_nothing(self, db: psycopg.Connection) -> None:
+        # A leaked publishable key reads nothing. Two independent layers say so: anon holds
+        # no grant on these tables, and even with one, RLS gives it no policy.
+        _seed_order_chain(db)
+        for table in ("users", '"order"'):
+            db.execute("SET ROLE anon")
+            try:
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    db.execute(f"SELECT count(*) FROM {table}")
+            finally:
+                db.rollback()
+
+        policies = db.execute(
+            "SELECT tablename FROM pg_policies WHERE schemaname = 'public' AND 'anon' = ANY(roles)"
+        ).fetchall()
+        assert policies == [], f"anon must hold no policy: {policies}"
+
+    def test_anon_role_cannot_insert(self, db: psycopg.Connection) -> None:
+        db.execute("SET ROLE anon")
         try:
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 db.execute(
