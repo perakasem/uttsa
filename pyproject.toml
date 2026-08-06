@@ -17,6 +17,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    # `fastapi dev` lives in fastapi-cli, which only the `standard` extra pulls in. It is a
+    # dev group and not a runtime dependency on purpose: production runs uvicorn directly,
+    # and pytest speaks ASGI without a server at all — which is why a missing server went
+    # unnoticed through two green chunks.
+    "fastapi[standard]>=0.115",
     "pytest>=8",
     "pytest-asyncio>=0.25",
     "ruff>=0.9",
