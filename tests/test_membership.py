@@ -38,7 +38,7 @@ def make_member(
     points: int = 0,
 ) -> str:
     """Insert a membership directly. The approval path is covered in test_application_review."""
-    membership_id = f"UT-2026-{uuid.uuid4().int % 100000:05d}"
+    membership_id = f"UT-TEST-{uuid.uuid4().hex[:12]}"
     with psycopg.connect(ADMIN_DSN) as admin:
         admin.execute(
             "INSERT INTO member (user_id, membership_id, join_date, term_expiry, status,"

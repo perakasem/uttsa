@@ -6,9 +6,13 @@ import { SessionProvider } from "./auth/SessionProvider";
 import { SignIn } from "./auth/SignIn";
 import { Apply } from "./pages/Apply";
 import { Claim } from "./pages/Claim";
+import { EventDetailPage, Events } from "./pages/Events";
 import { Portal } from "./pages/Portal";
 import { Status } from "./pages/Status";
 import { ApplicationQueue } from "./pages/exec/ApplicationQueue";
+import { DiscountCodes } from "./pages/exec/DiscountCodes";
+import { EventEditor } from "./pages/exec/EventEditor";
+import { EventList } from "./pages/exec/EventList";
 import { RouteGuard } from "./routing/RouteGuard";
 
 export function App() {
@@ -32,7 +36,12 @@ export function App() {
                   {/* Portal owns its own sub-routes (card, points), so it needs the
                       wildcard — the guard already permits prefixes of a destination. */}
                   <Route path="/portal/*" element={<Portal />} />
+                  <Route path="/events" element={<Events />} />
+                  <Route path="/events/:eventId" element={<EventDetailPage />} />
                   <Route path="/exec/applications" element={<ApplicationQueue />} />
+                  <Route path="/exec/events" element={<EventList />} />
+                  <Route path="/exec/events/:eventId" element={<EventEditor />} />
+                  <Route path="/exec/discount-codes" element={<DiscountCodes />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </RouteGuard>

@@ -2,7 +2,8 @@
 
 React PWA · FastAPI · Supabase Postgres · Supabase Auth (magic link) · Supabase Storage
 
-Spec: `PRD.md`. Current phase plan: `PLAN.md`. Both are read on demand, not every session.
+Spec: `docs/prd.md`. Current phase plan: `docs/plan.md`. Both are read on demand, not every
+session. (Requirement IDs below cite them as `PRD.md` / `PLAN.md`; the files live in `docs/`.)
 
 ## Commands
 
@@ -32,6 +33,10 @@ supabase db push                     # apply to remote
 
 # seed the first admin
 uv run python -m api.cli seed-admin --email <addr>
+
+# scheduled jobs that send email, so they are not pg_cron (see Gotchas)
+uv run python -m api.cli membership-maintenance   # daily
+uv run python -m api.cli event-maintenance        # hourly: hold expiry + waitlist promotion
 ```
 
 ## Hard rules
@@ -44,6 +49,24 @@ you are about to write one, stop and surface it.
 
 **Server-authoritative math.** The client never computes money or points. Recompute
 `amount_due` server-side before every state transition. Reject any client-supplied amount.
+This is why no endpoint accepts a `gross` — the discount-code preview answers "what does
+this code do in this currency", never "what will I pay".
+
+**The price matrix is hand-entered, one cell per (tier, currency).** `PUT
+/exec/tiers/{id}/prices/{currency}` sets exactly one. There is deliberately no bulk endpoint
+and no bulk API method: a call carrying several currencies is a call that invites deriving
+one from another. **`ticket_tier.excluded_currencies` is what makes the publish check
+decidable** — without it "this tier does not accept THB" and "nobody entered the THB price
+yet" are the same state, and `publish_blockers` would have to guess. Both guesses are wrong:
+block publish forever, or publish a tier a THB buyer can select and then hit a null price.
+
+**`point_value` is a policy table, not a rate table.** One row per currency, each set
+independently by an **Admin** (§10 — not Exec: an exec who could re-tune the redemption value
+could discount an event without touching its price). Nothing reads both rows; a redemption
+reads the one matching the order's currency. `F-EVT-11` blocks publishing a currency with no
+row, and `DELETE /admin/points-config/{currency}` refuses while a published event accepts it
+— otherwise an admin could unconfigure THB after publish and recreate exactly the state
+F-EVT-11 exists to prevent.
 
 **Points and discount codes never stack.** Exactly one discount per order. Enforced by a DB
 `CHECK` and a 400 at the API.
@@ -125,6 +148,10 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
 ## Architecture pointers
 
 - Domain logic: `api/domain/` — `Money`, pricing, points ledger. Pure, no I/O, heavily tested.
+  `events.publish_blockers()` and `discounts.applied_to()` return **reasons, not booleans**:
+  "cannot publish" sends an exec to Slack, "tier 'Guest' has no THB price" sends them to the
+  cell.
+- Seat holds: `api/holds.py`. Scheduled work: `api/jobs.py` (+ `api/cli.py` entry points).
 - HTTP layer: `api/routes/` — thin. Auth, validation, delegation.
 - Migrations: `supabase/migrations/` — the only place schema changes. Alembic is not used.
 - Auth: `web/src/auth/` — `supabase-js`, magic link + Google, identity linking in profile.
@@ -217,6 +244,13 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
 - pg_cron is available locally and the purge is scheduled through it. The function is
   `SECURITY DEFINER` with `EXECUTE` revoked from `app` — deleting an `auth.users` row is not
   something a request handler may do.
+- **A job that sends email is not a pg_cron job.** pg_cron has no email, so anything whose
+  transition must be accompanied by a notification lives in `api/jobs.py`, runs as `app`, and
+  is scheduled through the CLI (`membership-maintenance`, `event-maintenance`). Splitting
+  such a job — the SQL half in pg_cron, the email half in Python — gives one fact two writers
+  that can disagree, and the failure is silent: a seat released by the database that nobody
+  was ever told about. `docs/plan.md` lists hold expiry and waitlist promotion as pg_cron
+  work; that wording is wrong and the code is right.
 - The currency grep scans source only: `dist/` and `build/` are excluded because bundled
   third-party code (supabase-js's realtime socket) contains the forbidden vocabulary. It
   does still read comments — if it flags your prose, reword the prose.
@@ -231,6 +265,18 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   says nothing about whether a browser can reach the API: `tests/test_cors.py` is what does.
 - **A test that catches everything into `pytest.skip` can turn a broken stack into a green
   run.** `app_client` deliberately lets startup failures raise. Watch the skip count.
+- **The test database is never reset between runs, so anything a test derives from a global
+  query gets slower and less deterministic every run.** Two consequences, both bitten:
+  * Generate unique test data from `uuid4().hex`, never from `uuid4().int % 100000`. A
+    five-digit space collided across a ~500-test suite and produced two unrelated
+    intermittent failures that read like logic bugs.
+  * `apply_and_get_id` (`tests/test_application_review.py`) fetches the **entire unfiltered
+    application queue** to find one row. **Open, unexplained:** during chunk 3,
+    `TestBatchApprove::test_batch_approves_many` failed once with a row reporting `ok=false`,
+    then passed in three consecutive full-suite runs and in isolation. Nothing in chunk 3
+    writes `membership_application`, `member`, or `membership_id_seq`, and the test's users
+    are freshly signed up, so no mechanism was found. If it recurs, start there — and
+    `supabase db reset` before concluding anything about a flake.
 - `auth.users` enforces one row per address itself, so `handle_new_user`'s `ON CONFLICT`
   fires only when a *profile* already carries the address. In that case the new auth user
   gets no profile row at all and `/me` 401s — acceptable today, but if a flow ever needs
@@ -245,10 +291,25 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   `edge_runtime`. Confirm success by the `Applying migration` lines and a green `pytest`, not by
   the absence of this warning. Do not "fix" it by reordering or splitting migrations.
 - Capacity is `SELECT … FOR UPDATE` on the event row inside the registration transaction.
-  Never read-then-write. An order holds `ticket_count` seats, not one.
+  Never read-then-write. An order holds `ticket_count` seats, not one. **`api/holds.py`
+  `reserve_seats()` is the only place seats are taken** — checkout, a waitlist claim, and a
+  POS sale all go through it, and `run_event_maintenance` takes the same lock so the job and
+  a live checkout cannot both conclude the last seat is theirs.
+- **Ticket rows exist at *hold* time, at `status = 'pending'`** (`F-GST-10`). That is what
+  makes indexes 9a/9b bite during checkout instead of 48h later. It is **not** issuance:
+  `qr_token` stays null and nothing is emailed.
 - Ticket issuance is **asynchronous** — up to 48h after registration, gated on a human. Any
   flow that assumes a ticket exists right after payment is wrong. Email is the primary
   delivery channel, not the portal.
+- **A `waiting`/`offered`/`claimed` waitlist entry holds a seat that has no ticket yet.**
+  `_promote_one_event` counts `offered` *and* `claimed` against capacity: counting only
+  `offered` re-offers a seat out from under someone who already accepted it, and two members
+  then check out for one place. Over-reserving is recoverable; double-selling is not.
+  **Chunk 4 handoff:** a claim that never reaches checkout therefore holds its seat
+  indefinitely — converting `claimed` into an order is chunk 4's job, and it wants to give
+  the claim its own expiry at the same time.
+- Waitlist `position` is monotonic and **never renumbered**; leaving leaves a gap. FIFO is
+  the ordering, not the density. Tell a member `ahead_of_you`, never their raw position.
 - Membership photos are **optional**. Any door-scanner UI that assumes a photo exists is wrong.
 - `pending_verification` orders hold seats indefinitely; `awaiting_payment` orders hold for 24h.
 - **No server-side application drafts.** The form is short, prefilled from the identity

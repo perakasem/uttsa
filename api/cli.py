@@ -21,7 +21,7 @@ from api.config import Settings, get_settings
 from api.db.models import UserRole
 from api.db.session import create_engine, create_session_factory
 from api.email import LoggingEmailSender
-from api.jobs import run_membership_maintenance
+from api.jobs import run_event_maintenance, run_membership_maintenance
 
 cli = typer.Typer(help="UTTSA portal operator commands.")
 
@@ -150,6 +150,34 @@ def membership_maintenance() -> None:
     fact should not have two writers.
     """
     asyncio.run(_membership_maintenance())
+
+
+async def _event_maintenance() -> None:
+    settings = get_settings()
+    engine = create_engine(settings)
+    factory = create_session_factory(engine)
+    sender = LoggingEmailSender()
+    try:
+        async with factory() as session:
+            report = await run_event_maintenance(session, sender, settings)
+            await session.commit()
+        typer.echo(
+            f"holds expired: {report.holds_expired} "
+            f"(seats released: {report.seats_released}); "
+            f"offers lapsed: {report.offers_lapsed}; offers made: {report.offers_made}"
+        )
+    finally:
+        await engine.dispose()
+
+
+@cli.command("event-maintenance")
+def event_maintenance() -> None:
+    """Expire stale holds and promote waitlists (F-EVT-04, F-EVT-05).
+
+    Schedule hourly, e.g. `10 * * * *`. Not pg_cron: promotion sends email, and one fact
+    should not have two writers — the same reasoning as `membership-maintenance`.
+    """
+    asyncio.run(_event_maintenance())
 
 
 if __name__ == "__main__":

@@ -110,6 +110,102 @@ export interface PointsEntry {
   event_id: string | null;
 }
 
+/**
+ * A money amount, always with its currency (F-MNY-04, PRD §6.2).
+ *
+ * There is no bare-number money type in this file and there must not be one. Every amount
+ * the API returns arrives labelled, and every amount rendered is rendered with its label —
+ * a figure without one is a bug, because CAD and THB are never comparable and a reader who
+ * has to guess will guess wrong.
+ */
+export interface Money {
+  minor: number;
+  currency: Currency;
+}
+
+export type Currency = "CAD" | "THB";
+export type EventStatus = "draft" | "published" | "closed" | "cancelled";
+export type Visibility = "exec_only" | "members_only" | "public";
+
+export interface Tier {
+  id: string;
+  name: string;
+  quantity: number | null;
+  sort_order: number;
+  /** Currencies this tier deliberately does not accept — distinct from "no price yet". */
+  excluded_currencies: Currency[];
+  prices: Money[];
+}
+
+export interface EventSummary {
+  id: string;
+  title_en: string;
+  title_th: string | null;
+  starts_at: string;
+  ends_at: string;
+  venue: string | null;
+  capacity: number;
+  seats_taken: number;
+  seats_remaining: number;
+  waitlist_enabled: boolean;
+  accepted_currencies: Currency[];
+  visibility: Visibility;
+  status: EventStatus;
+}
+
+export interface EventDetail extends EventSummary {
+  description_en: string | null;
+  description_th: string | null;
+  points_earn: number;
+  allow_unlinked_guests: boolean;
+  max_guests_per_order: number;
+  waitlist_claim_hours: number;
+  published_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  tiers: Tier[];
+  /** Empty means publishable. Every entry names the cell to fix (F-EVT-03, F-EVT-11). */
+  publish_blockers: string[];
+}
+
+export interface DiscountCodeView {
+  code_id: string;
+  code: string;
+  type: "percent" | "flat";
+  active: boolean;
+  percent_value: number | null;
+  /** One entry per currency a `flat` code defines. Empty for `percent`. */
+  amounts: Money[];
+  usage_limit: number;
+  per_member_limit: number;
+  used_count: number;
+  valid_from: string;
+  valid_to: string;
+  applicable_event_ids: string[];
+  created_at: string;
+}
+
+export interface WaitlistEntryView {
+  id: string;
+  event_id: string;
+  event_title: string;
+  starts_at: string;
+  position: number;
+  status: "waiting" | "offered" | "claimed" | "expired" | "released";
+  created_at: string;
+  notified_at: string | null;
+  claim_expires_at: string | null;
+  /** How many are ahead in the queue — `position` is a gapped ticket number, not a place. */
+  ahead_of_you: number | null;
+}
+
+export interface PointValueView {
+  currency: Currency;
+  minor_per_point: number;
+  updated_at: string;
+  updated_by: string | null;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -214,7 +310,109 @@ export const api = {
   points: () => request<{ balance: number; entries: PointsEntry[] }>("/me/points"),
   renew: (idempotencyKey: string) =>
     request<MembershipBlock>("/me/membership/renew", { method: "POST", idempotencyKey }),
+
+  // Events, member-facing (F-EVT-09). An `exec_only` event simply is not here.
+  events: () => request<EventSummary[]>("/events"),
+  event: (id: string) => request<EventDetail>(`/events/${id}`),
+
+  // Events, exec (F-EVT-01..11)
+  execEvents: (status?: EventStatus) =>
+    request<EventSummary[]>(`/exec/events${status ? `?status=${status}` : ""}`),
+  createEvent: (body: Record<string, unknown>, idempotencyKey: string) =>
+    request<EventDetail>("/exec/events", {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey,
+    }),
+  updateEvent: (id: string, changes: Record<string, unknown>, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/events/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+      idempotencyKey,
+    }),
+  publishEvent: (id: string, idempotencyKey: string) =>
+    request<{ status: EventStatus }>(`/exec/events/${id}/publish`, {
+      method: "POST",
+      idempotencyKey,
+    }),
+  cancelEvent: (id: string, reason: string | null, idempotencyKey: string) =>
+    request<{ tickets_voided: number; holders_notified: number }>(
+      `/exec/events/${id}/cancel`,
+      { method: "POST", body: JSON.stringify({ reason }), idempotencyKey },
+    ),
+  createTier: (eventId: string, body: Record<string, unknown>, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/events/${eventId}/tiers`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey,
+    }),
+  updateTier: (tierId: string, changes: Record<string, unknown>, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/tiers/${tierId}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+      idempotencyKey,
+    }),
+  deleteTier: (tierId: string, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/tiers/${tierId}`, { method: "DELETE", idempotencyKey }),
+
+  // One cell of the price matrix. Deliberately one currency per call: every cell is
+  // hand-entered (§6.2), and a call taking several invites deriving one from another.
+  setTierPrice: (tierId: string, currency: Currency, minor: number, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/tiers/${tierId}/prices/${currency}`, {
+      method: "PUT",
+      body: JSON.stringify({ amount_minor: minor }),
+      idempotencyKey,
+    }),
+  clearTierPrice: (tierId: string, currency: Currency, idempotencyKey: string) =>
+    request<EventDetail>(`/exec/tiers/${tierId}/prices/${currency}`, {
+      method: "DELETE",
+      idempotencyKey,
+    }),
+
+  // Discount codes (F-DSC)
+  discountCodes: () => request<DiscountCodeView[]>("/exec/discount-codes"),
+  createDiscountCode: (body: Record<string, unknown>, idempotencyKey: string) =>
+    request<DiscountCodeView>("/exec/discount-codes", {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey,
+    }),
+  deactivateDiscountCode: (codeId: string, idempotencyKey: string) =>
+    request<DiscountCodeView>(`/exec/discount-codes/${codeId}/deactivate`, {
+      method: "POST",
+      idempotencyKey,
+    }),
+
+  // Waitlist (F-EVT-05). Joining a queue is not a purchase, so it carries no currency —
+  // the buyer picks that at checkout, and a choice made days earlier would be a quote that
+  // went stale before it was used.
+  joinWaitlist: (eventId: string, idempotencyKey: string) =>
+    request<WaitlistEntryView>(`/events/${eventId}/waitlist`, {
+      method: "POST",
+      idempotencyKey,
+    }),
+  leaveWaitlist: (eventId: string, idempotencyKey: string) =>
+    request<void>(`/events/${eventId}/waitlist`, { method: "DELETE", idempotencyKey }),
+  myWaitlist: () => request<WaitlistEntryView[]>("/me/waitlist"),
+
+  // Points economy (F-PTS-08). Admin only; the event editor reads it to explain F-EVT-11.
+  pointValues: () => request<PointValueView[]>("/admin/points-config"),
 };
+
+/**
+ * Render an amount with its currency, always (§6.2).
+ *
+ * Both currencies use two minor digits (cents, satang). `Intl` supplies the symbol and the
+ * grouping; the currency code is what makes the figure unambiguous, so it is never dropped
+ * even when only one currency is on screen.
+ */
+export function formatMoney(amount: Money): string {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: amount.currency,
+    currencyDisplay: "code",
+  }).format(amount.minor / 100);
+}
 
 /** The consent version the form was built against, stamped into every submission. */
 export const CONSENT_VERSION: string = import.meta.env.VITE_CONSENT_VERSION ?? "2026-08-01";

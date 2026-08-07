@@ -121,6 +121,14 @@ class SyncStatus(str, enum.Enum):
     DUPLICATE_ADMIT = "duplicate_admit"
 
 
+class WaitlistStatus(str, enum.Enum):
+    WAITING = "waiting"
+    OFFERED = "offered"
+    CLAIMED = "claimed"
+    EXPIRED = "expired"
+    RELEASED = "released"
+
+
 class PointsTxnType(str, enum.Enum):
     EARN = "earn"
     REDEEM = "redeem"
@@ -287,6 +295,12 @@ class Event(Base):
         _pg_enum(EventVisibility, "event_visibility")
     )
     status: Mapped[EventStatus] = mapped_column(_pg_enum(EventStatus, "event_status"))
+    created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+    published_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    cancelled_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    cancellation_reason: Mapped[str | None] = mapped_column(Text)
+    # Per event: a dinner two days out cannot hold a released seat for a full day.
+    waitlist_claim_hours: Mapped[int] = mapped_column(Integer)
 
 
 class TicketTier(Base):
@@ -297,6 +311,11 @@ class TicketTier(Base):
     name: Mapped[str] = mapped_column(Text)
     quantity: Mapped[int | None] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer)
+    # F-EVT-03: an explicit exclusion is what distinguishes "this tier does not accept THB"
+    # from "nobody entered the THB price yet". Without it the publish check must guess.
+    excluded_currencies: Mapped[list[Currency]] = mapped_column(
+        ARRAY(_pg_enum(Currency, "currency"))
+    )
 
 
 class TierPrice(Base):
@@ -314,6 +333,17 @@ class DiscountCode(Base):
     __tablename__ = "discount_code"
     __table_args__ = (
         CheckConstraint("used_count <= usage_limit", name="discount_code_usage_within_limit"),
+        # F-DSC-03: normalization lives in the schema so the UNIQUE index on `code` really
+        # does mean one code — a handler that forgets upper() would mint a second.
+        CheckConstraint("code = upper(code)", name="discount_code_normalized"),
+        # F-DSC-05: the two types are different shapes. A percent code carries its value
+        # here; a flat code carries an amount per currency in discount_code_amount.
+        CheckConstraint(
+            "(type = 'percent' AND percent_value IS NOT NULL"
+            " AND percent_value BETWEEN 1 AND 100)"
+            " OR (type = 'flat' AND percent_value IS NULL)",
+            name="discount_code_shape",
+        ),
     )
 
     code_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
@@ -326,6 +356,9 @@ class DiscountCode(Base):
     valid_from: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
     valid_to: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
     applicable_event_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PGUUID(as_uuid=True)))
+    # Deactivated, never deleted: a redeemed code is part of the financial record.
+    active: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
 
 
 class DiscountCodeAmount(Base):
@@ -339,6 +372,45 @@ class DiscountCodeAmount(Base):
     amount_minor: Mapped[int] = mapped_column(BigInteger)
 
     amount = money_property("amount_minor", "currency")
+
+
+class DiscountCodeRedemption(Base):
+    """One row per (code, order) — F-DSC-01's per-member limit.
+
+    `used_count` answers "how many times has this code been used"; it cannot answer "how
+    many times has *this member* used it", which is a separate limit. Written by chunk 4
+    inside the order transaction alongside the `used_count` increment, so the two can never
+    disagree (F-DSC-02).
+    """
+
+    __tablename__ = "discount_code_redemption"
+    __table_args__ = (
+        PrimaryKeyConstraint("code_id", "order_id", name="discount_code_redemption_pkey"),
+    )
+
+    code_id: Mapped[UUID] = mapped_column(ForeignKey("discount_code.code_id", ondelete="CASCADE"))
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("order.id", ondelete="CASCADE"))
+    member_id: Mapped[UUID] = mapped_column(ForeignKey("member.user_id"))
+    redeemed_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+
+
+class PointValue(Base):
+    """What one point is worth, per currency (F-EVT-11, F-PTS-08).
+
+    A policy table, not a conversion rate (PRD §6.2). Each currency's value is set
+    independently by an Admin; nothing reads both rows and nothing derives one from the
+    other. A redemption reads exactly one row — the one matching the order's currency.
+
+    `minor_per_point` is minor units per point: 1 for CAD means 100 pts = $1.00.
+    """
+
+    __tablename__ = "point_value"
+
+    currency: Mapped[Currency] = mapped_column(_pg_enum(Currency, "currency"), primary_key=True)
+    minor_per_point: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+    # Bare uuid, no FK: config outlives the admin who set it (§13.3).
+    updated_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
 
 
 class Order(Base):
@@ -442,12 +514,26 @@ class Attendance(Base):
 
 
 class WaitlistEntry(Base):
+    """FIFO queue for a full event (F-EVT-05).
+
+    Order is `position` among `waiting`. Positions are assigned under the event row lock and
+    never renumbered — gaps are fine, the ordering is the product.
+    """
+
     __tablename__ = "waitlist_entry"
+    __table_args__ = (
+        UniqueConstraint("event_id", "position", name="waitlist_entry_event_position_key"),
+    )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     event_id: Mapped[UUID] = mapped_column(ForeignKey("event.id", ondelete="CASCADE"))
     member_id: Mapped[UUID] = mapped_column(ForeignKey("member.user_id"))
     position: Mapped[int] = mapped_column(Integer)
+    status: Mapped[WaitlistStatus] = mapped_column(_pg_enum(WaitlistStatus, "waitlist_status"))
+    created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+    # Stamped after the send, so an email outage retries rather than silently burning the
+    # member's claim window.
+    notified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     claimed_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     claim_expires_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
 

@@ -82,8 +82,24 @@ class TestRoutingDecisionIsNotScattered:
 
     def test_every_routed_destination_has_a_page(self) -> None:
         app = (WEB_SRC / "App.tsx").read_text()
-        for destination in ("/apply", "/status", "/portal/*", "/exec/applications"):
+        for destination in (
+            "/apply",
+            "/status",
+            "/portal/*",
+            "/exec/applications",
+            "/events",
+            "/exec/events",
+            "/exec/discount-codes",
+        ):
             assert f'path="{destination}"' in app, f"App.tsx never mounts {destination}"
+
+    def test_the_guard_permits_the_areas_beyond_the_home_destination(self) -> None:
+        # An exec lands on /exec/applications. Without these, walking to /exec/events
+        # bounces them straight back — the guard is the only thing that decides, so the
+        # areas have to be named here rather than worked around in a page.
+        guard = (WEB_SRC / "routing" / "RouteGuard.tsx").read_text()
+        for area in ("/exec", "/admin", "/events"):
+            assert f'"{area}"' in guard, f"the guard permits no route under {area}"
 
 
 class TestStylesExistForTheClassesUsed:

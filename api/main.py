@@ -21,7 +21,17 @@ from api.middleware.idempotency import (
     REPLAY_HEADER,
     IdempotencyMiddleware,
 )
-from api.routes import application_review, applications, invites, me, membership
+from api.routes import (
+    application_review,
+    applications,
+    discounts,
+    events,
+    invites,
+    me,
+    membership,
+    points_config,
+    waitlist,
+)
 
 
 def create_app(
@@ -74,6 +84,10 @@ def create_app(
     app.include_router(applications.router)
     app.include_router(application_review.router)
     app.include_router(membership.router)
+    app.include_router(events.router)
+    app.include_router(discounts.router)
+    app.include_router(points_config.router)
+    app.include_router(waitlist.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

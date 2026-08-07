@@ -49,11 +49,27 @@ export function destinationFor(me: Me): string {
   return "/portal";
 }
 
-/** Destinations a user may reach from their home destination without being bounced. */
-function isPermitted(pathname: string, destination: string): boolean {
+/**
+ * Areas a signed-in user may reach beyond their home destination.
+ *
+ * `privileged` is the whole exec surface: an exec landing on /exec/applications must be able
+ * to walk to /exec/events without being bounced home. Members get the event list, which is
+ * read-only and which the API has already filtered — an `exec_only` event 404s, so there is
+ * nothing here that needs to know about visibility.
+ */
+const MEMBER_AREAS = ["/events"];
+const PRIVILEGED_AREAS = ["/exec", "/admin", "/events"];
+
+function isPermitted(pathname: string, destination: string, privileged: boolean): boolean {
   if (pathname === destination) return true;
   // Sub-routes of the home destination: /portal/card, /exec/applications/123.
   if (pathname.startsWith(`${destination}/`)) return true;
+  const areas = privileged ? PRIVILEGED_AREAS : MEMBER_AREAS;
+  if (areas.some((area) => pathname === area || pathname.startsWith(`${area}/`))) {
+    // A member with no membership has no business on the event list; the guard's own
+    // routing already sends them to /apply or /status, and this keeps them there.
+    return privileged || destination === "/portal";
+  }
   // Reachable from anywhere: your own profile, and the privacy notice the form links to.
   return pathname.startsWith("/profile") || pathname.startsWith("/privacy");
 }
@@ -83,7 +99,8 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   if (!me) return <p>Loading…</p>;
 
   const destination = destinationFor(me);
-  if (!isPermitted(location.pathname, destination)) {
+  const privileged = me.roles.some((role) => PRIVILEGED.includes(role));
+  if (!isPermitted(location.pathname, destination, privileged)) {
     return <Navigate to={destination} replace />;
   }
 

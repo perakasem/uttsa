@@ -88,7 +88,10 @@ marked ⚑ — the ones where a wrong architectural call is expensive to unwind.
 - Two-tier seat hold (24h `awaiting_payment`, indefinite `pending_verification`)
 - Waitlist FIFO + 24h claim window
 - Discount codes incl. per-currency flat amounts and the no-stacking check
-- `pg_cron`: hold expiry, waitlist promotion
+- ~~`pg_cron`: hold expiry, waitlist promotion~~ → **`api/jobs.py::run_event_maintenance`,
+  run as `app` via `uv run python -m api.cli event-maintenance`.** Corrected during
+  execution: waitlist promotion sends email and pg_cron cannot, so splitting the two would
+  give one fact two writers that can disagree. Same reasoning as `membership-maintenance`.
 
 **Gate**
 - [ ] Publishing an event with a tier missing a THB price fails with a clear error

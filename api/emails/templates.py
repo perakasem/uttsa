@@ -104,3 +104,92 @@ def term_expiring(
             "becomes read-only until you renew.\n" + _footer(privacy_notice_url)
         ),
     )
+
+
+def waitlist_seat_offered(
+    to: str,
+    name: str,
+    event_title: str,
+    starts_at: datetime.datetime,
+    claim_expires_at: datetime.datetime,
+    claim_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-EVT-05. A seat came free and this member is next in the queue.
+
+    The deadline is stated plainly and in the subject line: the window is short, the offer
+    passes to the next person when it lapses, and a member who missed it because the email
+    was vague has a real complaint.
+
+    No price. `F-EVT-05` recomputes price, points, and discount at claim time, so quoting
+    anything here would be quoting a number that may not survive the claim.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"A seat is available for {event_title} — claim it by "
+        f"{claim_expires_at:%-d %b, %H:%M UTC}",
+        body=(
+            f"Hi {name},\n\n"
+            f"A seat has come free for {event_title} on {starts_at.date().isoformat()}, "
+            "and you are next on the waitlist.\n\n"
+            f"The seat is held for you until {claim_expires_at:%-d %B %Y, %H:%M UTC}. "
+            "After that it passes to the next person in the queue.\n\n"
+            f"Claim it here: {claim_url}\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def hold_expired(
+    to: str,
+    name: str,
+    event_title: str,
+    reference_code: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-EVT-04. An `awaiting_payment` order held its seats for 24h and paid nothing.
+
+    Deliberately quotes no amount. The order is gone and its seats are back in the pool;
+    naming a figure the member no longer owes invites them to pay it.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"Your registration for {event_title} has expired",
+        body=(
+            f"Hi {name},\n\n"
+            f"Your registration ({reference_code}) for {event_title} was held for 24 hours "
+            "awaiting payment. No payment was received, so the seats have been released.\n\n"
+            "Nothing has been charged and no points have been used. If you still want to "
+            "come, you are welcome to register again while seats remain.\n"
+            + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def event_cancelled(
+    to: str,
+    name: str | None,
+    event_title: str,
+    starts_at: datetime.datetime,
+    reason: str | None,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-EVT-06. Sent to every **ticket holder**, not just the buyer.
+
+    `name` is optional because a bearer ticket has no holder — the notice goes to the buyer,
+    who may be greeted generically. Nothing in this message names a money figure: a refund
+    is per currency (§6.2) and the finance officer owns that conversation (`F-PAY-10`).
+    """
+    greeting = f"Hi {name},\n\n" if name else "Hello,\n\n"
+    because = f"Reason given: {reason}\n\n" if reason else ""
+    return EmailMessage(
+        to=to,
+        subject=f"Cancelled: {event_title}",
+        body=(
+            f"{greeting}"
+            f"{event_title}, scheduled for {starts_at.date().isoformat()}, has been "
+            "cancelled and your ticket is no longer valid.\n\n"
+            f"{because}"
+            "If you paid for this ticket, the finance team will be in touch about a "
+            "refund. You do not need to do anything.\n" + _footer(privacy_notice_url)
+        ),
+    )

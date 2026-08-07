@@ -195,6 +195,119 @@ class TestErasureSemantics:
         assert rows == [], f"append-only ledgers must carry no FKs, found on: {rows}"
 
 
+class TestChunk3Schema:
+    """The columns and tables events, waitlists, and discount codes need (chunk 3)."""
+
+    def test_point_value_seeds_cad_only(self, db: psycopg.Connection) -> None:
+        # F-EVT-11: THB is absent on purpose. Its absence is what the publish check reports.
+        rows = db.execute("SELECT currency::text FROM point_value ORDER BY 1").fetchall()
+        assert rows == [("CAD",)]
+
+    def test_point_value_is_not_a_conversion_rate(self, db: psycopg.Connection) -> None:
+        # A guard on the shape, not the values: one row per currency, each independently
+        # set. There is no column pairing two currencies, which is what a rate would need.
+        columns = {
+            r[0]
+            for r in db.execute(
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_name = 'point_value'"
+            ).fetchall()
+        }
+        assert columns == {"currency", "minor_per_point", "updated_at", "updated_by"}
+
+    def test_new_tables_have_forced_rls_and_app_grants(self, db: psycopg.Connection) -> None:
+        # test_rls_everywhere catches a missed RLS; nothing else catches a missed grant.
+        for table in ("point_value", "discount_code_redemption"):
+            forced = db.execute(
+                "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class"
+                " WHERE oid = %s::regclass",
+                (table,),
+            ).fetchone()
+            assert forced == (True,), f"{table} lacks forced RLS"
+
+            grants = db.execute(
+                "SELECT privilege_type FROM information_schema.role_table_grants"
+                " WHERE grantee = 'app' AND table_name = %s",
+                (table,),
+            ).fetchall()
+            assert {g[0] for g in grants} == {"SELECT", "INSERT", "UPDATE", "DELETE"}
+
+            leaked = db.execute(
+                "SELECT grantee, privilege_type FROM information_schema.role_table_grants"
+                " WHERE table_name = %s"
+                "   AND grantee IN ('anon', 'authenticated', 'service_role')",
+                (table,),
+            ).fetchall()
+            assert leaked == [], f"{table} still grants a leaked key {leaked}"
+
+    def test_tier_can_exclude_a_currency(self, db: psycopg.Connection) -> None:
+        # F-EVT-03: "excluded" is a state a tier can be in, distinct from "price missing".
+        ids = _seed_order_chain(db, "CAD")
+        db.execute(
+            "UPDATE ticket_tier SET excluded_currencies = '{THB}'::currency[] WHERE id = %s",
+            (ids["tier_id"],),
+        )
+        excluded = db.execute(
+            "SELECT excluded_currencies::text[] FROM ticket_tier WHERE id = %s",
+            (ids["tier_id"],),
+        ).fetchone()
+        assert excluded == (["THB"],)
+
+    def test_discount_code_must_be_normalized(self, db: psycopg.Connection) -> None:
+        # F-DSC-03 enforced by the schema, so a handler that forgets upper() cannot mint a
+        # second row for the same code.
+        try:
+            with pytest.raises(psycopg.errors.CheckViolation):
+                db.execute(
+                    "INSERT INTO discount_code"
+                    " (code, type, percent_value, usage_limit, valid_from, valid_to)"
+                    " VALUES ('spring25', 'percent', 25, 10, now(), now() + interval '30d')"
+                )
+        finally:
+            db.rollback()
+
+    def test_flat_code_carries_no_percent_value(self, db: psycopg.Connection) -> None:
+        # F-DSC-05: the two types are different shapes. A flat code with a percent value is
+        # the state where one of them silently wins.
+        try:
+            with pytest.raises(psycopg.errors.CheckViolation):
+                db.execute(
+                    "INSERT INTO discount_code"
+                    " (code, type, percent_value, usage_limit, valid_from, valid_to)"
+                    " VALUES ('FLAT5', 'flat', 25, 10, now(), now() + interval '30d')"
+                )
+        finally:
+            db.rollback()
+
+    def test_one_live_waitlist_entry_per_member(self, db: psycopg.Connection) -> None:
+        ids = _seed_order_chain(db)
+        db.execute(
+            "INSERT INTO waitlist_entry (event_id, member_id, position) VALUES (%s, %s, 1)",
+            (ids["event_id"], ids["user_id"]),
+        )
+        try:
+            with pytest.raises(psycopg.errors.UniqueViolation):
+                db.execute(
+                    "INSERT INTO waitlist_entry (event_id, member_id, position) VALUES (%s, %s, 2)",
+                    (ids["event_id"], ids["user_id"]),
+                )
+        finally:
+            db.rollback()
+
+    def test_a_released_entry_frees_the_member_to_rejoin(self, db: psycopg.Connection) -> None:
+        # The partial filter is what permits leave-and-rejoin — at the back of the queue.
+        ids = _seed_order_chain(db)
+        db.execute(
+            "INSERT INTO waitlist_entry (event_id, member_id, position, status)"
+            " VALUES (%s, %s, 1, 'released')",
+            (ids["event_id"], ids["user_id"]),
+        )
+        db.execute(
+            "INSERT INTO waitlist_entry (event_id, member_id, position) VALUES (%s, %s, 2)",
+            (ids["event_id"], ids["user_id"]),
+        )
+
+
 class TestModelMigrationDrift:
     def test_models_match_migration(self, db: psycopg.Connection) -> None:
         engine = sqlalchemy.create_engine(
