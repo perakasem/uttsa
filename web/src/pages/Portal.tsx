@@ -13,6 +13,7 @@ import { api, ApiError, newIdempotencyKey } from "../api/client";
 import type { Profile } from "../api/client";
 import { useMe } from "../routing/RouteGuard";
 import { MemberCard } from "./MemberCard";
+import { OrderPage, Orders } from "./Orders";
 import { Points } from "./Points";
 
 export function Portal() {
@@ -63,6 +64,7 @@ export function Portal() {
 
       <nav>
         <Link to="/portal">Card</Link> · <Link to="/portal/points">Points</Link> ·{" "}
+        <Link to="/portal/orders">Orders</Link> · <Link to="/events">Events</Link> ·{" "}
         <Link to="/profile">Profile</Link>
       </nav>
 
@@ -105,6 +107,8 @@ export function Portal() {
             }
           />
           <Route path="/points" element={<Points />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:orderId" element={<OrderPage />} />
         </Routes>
       )}
     </main>

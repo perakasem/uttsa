@@ -127,6 +127,10 @@ class WaitlistStatus(str, enum.Enum):
     CLAIMED = "claimed"
     EXPIRED = "expired"
     RELEASED = "released"
+    # Terminal, and deliberately distinct from CLAIMED: the promotion job counts CLAIMED
+    # against capacity because no ticket exists for it yet, and must stop counting it once
+    # an order does (api/jobs.py `outstanding`).
+    CONVERTED = "converted"
 
 
 class PointsTxnType(str, enum.Enum):
@@ -413,6 +417,23 @@ class PointValue(Base):
     updated_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
 
 
+class PaymentInstruction(Base):
+    """How to pay, per currency (F-PAY-04, PRD §7.1).
+
+    Interac e-Transfer for CAD, Thai bank / PromptPay for THB. Two independent facts about
+    two banking systems, hand-entered by an Admin — not one fact expressed twice. An order
+    renders the row matching its own currency and never reads the other.
+    """
+
+    __tablename__ = "payment_instruction"
+
+    currency: Mapped[Currency] = mapped_column(_pg_enum(Currency, "currency"), primary_key=True)
+    body: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
+    # Bare uuid, no FK: config outlives the admin who set it (§13.3).
+    updated_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
+
+
 class Order(Base):
     __tablename__ = "order"
     __table_args__ = (
@@ -535,7 +556,11 @@ class WaitlistEntry(Base):
     # member's claim window.
     notified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     claimed_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    # Before the claim, the deadline to claim. After it, the deadline to check out — the
+    # claim route re-stamps it, which is what stops a claim holding a seat forever.
     claim_expires_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    # Which order this claim became, once it became one.
+    order_id: Mapped[UUID | None] = mapped_column(ForeignKey("order.id"))
 
 
 class PointsTransaction(Base):

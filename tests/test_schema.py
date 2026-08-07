@@ -198,10 +198,22 @@ class TestErasureSemantics:
 class TestChunk3Schema:
     """The columns and tables events, waitlists, and discount codes need (chunk 3)."""
 
-    def test_point_value_seeds_cad_only(self, db: psycopg.Connection) -> None:
+    def test_point_value_seeds_cad_only(self) -> None:
         # F-EVT-11: THB is absent on purpose. Its absence is what the publish check reports.
-        rows = db.execute("SELECT currency::text FROM point_value ORDER BY 1").fetchall()
-        assert rows == [("CAD",)]
+        #
+        # Asserted against the migration, not against the live table. "Seeds" is a property
+        # of the migration, and the test database is never reset between runs — any suite
+        # that has already run tests/test_events.py has committed whatever
+        # `set_point_values` last wanted, so reading the table here tests run order rather
+        # than the seed. That THB's absence is publishable-blocking is covered by the
+        # publish-blocker tests, which set up their own state.
+        migration = (
+            REPO_ROOT / "supabase/migrations/20260808000000_events_and_discounts.sql"
+        ).read_text()
+        seeds = [line for line in migration.splitlines() if "INSERT INTO point_value" in line]
+        assert len(seeds) == 1, f"expected exactly one point_value seed, found {seeds}"
+        assert "'CAD'" in seeds[0]
+        assert "THB" not in seeds[0]
 
     def test_point_value_is_not_a_conversion_rate(self, db: psycopg.Connection) -> None:
         # A guard on the shape, not the values: one row per currency, each independently
@@ -305,6 +317,131 @@ class TestChunk3Schema:
         db.execute(
             "INSERT INTO waitlist_entry (event_id, member_id, position) VALUES (%s, %s, 2)",
             (ids["event_id"], ids["user_id"]),
+        )
+
+
+class TestChunk4Schema:
+    """What checkout needs the database itself to guarantee (chunk 4).
+
+    These are the DB half of gates whose API half lives in `tests/test_checkout.py`. Both
+    halves are required: the API says *why*, the constraint says *never*. A check that
+    exists only in Python is a check a future handler can forget to call.
+    """
+
+    def _order_values(self, **overrides: object) -> dict[str, object]:
+        return {
+            "ticket_count": 1,
+            "gross_minor": 2500,
+            "discount_minor": 0,
+            "amount_due_minor": 2500,
+            "points_applied": 0,
+            "code_id": None,
+            **overrides,
+        }
+
+    def _insert_order(self, db: psycopg.Connection, user_id: uuid.UUID, **overrides: object):
+        values = self._order_values(**overrides)
+        return db.execute(
+            'INSERT INTO "order" (member_id, kind, currency, ticket_count, gross_minor,'
+            " discount_code_id, points_applied, discount_minor, amount_due_minor,"
+            " reference_code)"
+            " VALUES (%s, 'event', 'CAD', %s, %s, %s, %s, %s, %s, %s)",
+            (
+                user_id,
+                values["ticket_count"],
+                values["gross_minor"],
+                values["code_id"],
+                values["points_applied"],
+                values["discount_minor"],
+                values["amount_due_minor"],
+                f"REF-{uuid.uuid4().hex[:10]}",
+            ),
+        )
+
+    def test_an_honest_order_inserts(self, db: psycopg.Connection) -> None:
+        ids = _seed_order_chain(db)
+        self._insert_order(
+            db,
+            ids["user_id"],
+            gross_minor=5000,
+            discount_minor=500,
+            amount_due_minor=4500,
+            ticket_count=2,
+        )
+
+    def test_amount_due_must_follow_from_gross_and_discount(self, db: psycopg.Connection) -> None:
+        # NFR-SEC-03 in the schema. Even a handler with a bug cannot land a row whose
+        # total does not follow from its parts.
+        ids = _seed_order_chain(db)
+        with pytest.raises(psycopg.errors.CheckViolation, match="order_amount_due_is_derived"):
+            self._insert_order(db, ids["user_id"], amount_due_minor=1)
+
+    def test_a_discount_cannot_exceed_the_gross(self, db: psycopg.Connection) -> None:
+        # A discount larger than the gross is a refund nobody authorized. domain/discounts
+        # clamps to gross; this is the second half of that guarantee.
+        ids = _seed_order_chain(db)
+        with pytest.raises(psycopg.errors.CheckViolation, match="order_discount_within_gross"):
+            self._insert_order(db, ids["user_id"], discount_minor=9999, amount_due_minor=-7499)
+
+    def test_an_order_carries_at_least_one_ticket(self, db: psycopg.Connection) -> None:
+        ids = _seed_order_chain(db)
+        with pytest.raises(psycopg.errors.CheckViolation, match="order_ticket_count_positive"):
+            self._insert_order(db, ids["user_id"], ticket_count=0)
+
+    def test_points_applied_cannot_be_negative(self, db: psycopg.Connection) -> None:
+        ids = _seed_order_chain(db)
+        with pytest.raises(psycopg.errors.CheckViolation, match="order_points_non_negative"):
+            self._insert_order(db, ids["user_id"], points_applied=-1)
+
+    def test_points_and_a_code_cannot_both_be_set(self, db: psycopg.Connection) -> None:
+        # THE GATE, database half (constraint 7, decision D6). The API half is
+        # tests/test_checkout.py::test_points_and_a_code_together_are_refused.
+        ids = _seed_order_chain(db)
+        code_id = uuid.uuid4()
+        db.execute(
+            "INSERT INTO discount_code (code_id, code, type, percent_value, usage_limit,"
+            "                           valid_from, valid_to)"
+            " VALUES (%s, %s, 'percent', 10, 5, now() - interval '1d', now() + interval '30d')",
+            (code_id, f"D6{uuid.uuid4().hex[:8].upper()}"),
+        )
+        with pytest.raises(psycopg.errors.CheckViolation, match="order_one_discount"):
+            self._insert_order(db, ids["user_id"], code_id=code_id, points_applied=100)
+
+    def test_payment_instruction_holds_one_row_per_currency(self, db: psycopg.Connection) -> None:
+        # Same shape as point_value, and for the same reason: two independent facts about
+        # two banking systems. No column pairs the two currencies.
+        columns = {
+            r[0]
+            for r in db.execute(
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_name = 'payment_instruction'"
+            ).fetchall()
+        }
+        assert columns == {"currency", "body", "updated_at", "updated_by"}
+
+    def test_payment_instruction_rejects_a_blank_body(self, db: psycopg.Connection) -> None:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            db.execute("INSERT INTO payment_instruction (currency, body) VALUES ('THB', '   ')")
+
+    def test_a_waitlist_entry_can_point_at_the_order_it_became(
+        self, db: psycopg.Connection
+    ) -> None:
+        # `converted` is terminal and distinct from `claimed`: the promotion job counts
+        # `claimed` against capacity because no ticket exists for it yet, and must stop
+        # once one does.
+        labels = {
+            r[0]
+            for r in db.execute(
+                "SELECT enumlabel FROM pg_enum WHERE enumtypid = 'waitlist_status'::regtype"
+            ).fetchall()
+        }
+        assert "converted" in labels
+
+        ids = _seed_order_chain(db)
+        db.execute(
+            "INSERT INTO waitlist_entry (event_id, member_id, position, status, order_id)"
+            " VALUES (%s, %s, 1, 'converted', %s)",
+            (ids["event_id"], ids["user_id"], ids["order_id"]),
         )
 
 

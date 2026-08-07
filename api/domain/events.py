@@ -14,7 +14,35 @@ import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
+from api.db.models import EventStatus, EventVisibility, UserRole
 from api.domain.money import Currency
+
+# Who may see an `exec_only` event at all (F-EVT-09).
+PRIVILEGED_ROLES: tuple[UserRole, ...] = (
+    UserRole.EXEC,
+    UserRole.FINANCE_OFFICER,
+    UserRole.ADMIN,
+)
+
+
+def may_see(
+    roles: Collection[UserRole | str],
+    visibility: EventVisibility,
+    event_status: EventStatus,
+) -> bool:
+    """Whether this event exists *as far as this caller is concerned* (F-EVT-01, F-EVT-09).
+
+    Lives in the domain rather than in a route because checkout has to ask the same
+    question the event detail route does, and two copies of this answer is one copy too
+    many: the whole point of `F-EVT-09` is that a member gets a 404 on an `exec_only`
+    event, and a second implementation is exactly how one path starts returning 403.
+    """
+    held = {UserRole(r) for r in roles}
+    if held & set(PRIVILEGED_ROLES):
+        return True
+    if event_status is EventStatus.DRAFT:
+        return False  # F-EVT-01: drafts are invisible to members
+    return visibility is not EventVisibility.EXEC_ONLY
 
 
 @dataclass(frozen=True)
@@ -42,6 +70,14 @@ def publish_blockers(
     `configured_point_currencies` is which currencies have a `point_value` row. F-EVT-11:
     a currency cannot be enabled on an event without one, because a member could otherwise
     pick that currency, apply points, and hit a null rate at the worst possible moment.
+
+    **`payment_instruction` is deliberately NOT checked here**, though chunk 4 planning
+    proposed it by analogy with F-EVT-11. The analogy does not hold. A missing `point_value`
+    is an unhandled state — `pricing.quote` raises `PointsNotConfigured` rather than treat a
+    null rate as zero — whereas a missing payment instruction is handled: checkout still
+    prices the order, still holds the seats, and tells the member an exec will be in touch.
+    Blocking publish on a gracefully-degrading condition buys nothing and costs every event
+    a second piece of global config it must wait on.
     """
     accepted = sorted(set(accepted_currencies), key=lambda c: c.value)
     configured = set(configured_point_currencies)

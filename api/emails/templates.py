@@ -16,8 +16,19 @@ from __future__ import annotations
 import datetime
 
 from api.email import EmailMessage
+from api.domain.money import Money
 
 SIGN_OFF = "— UTTSA"
+
+
+def _money(amount: Money) -> str:
+    """Render an amount **always** with its currency code (PRD §6.2).
+
+    "Any view rendering a money figure without a currency label is a bug." An email saying
+    "you owe 45000" is that bug in the one place a member acts on it, and the two currencies
+    differ by two orders of magnitude, so the mistake is not a small one.
+    """
+    return f"{amount.minor / 100:.2f} {amount.currency.value}"
 
 
 def _footer(privacy_notice_url: str) -> str:
@@ -191,5 +202,49 @@ def event_cancelled(
             f"{because}"
             "If you paid for this ticket, the finance team will be in touch about a "
             "refund. You do not need to do anything.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def registration_received(
+    to: str,
+    name: str,
+    event_title: str,
+    reference_code: str,
+    amount_due: Money,
+    payment_instructions: str,
+    hold_expires_at: datetime.datetime,
+    privacy_notice_url: str,
+    warning: str | None = None,
+) -> EmailMessage:
+    """F-PAY-04 step 5: the order exists, the seats are held, and the member owes money.
+
+    The reference code is the join key the finance officer searches the bank by (`D2`), so
+    it is stated twice — once to read and once to paste. The instructions are the ones for
+    **this order's currency** and no other; the caller has already picked the single row.
+
+    Deliberately quotes the hold deadline. A member who does not know the seats lapse in 24
+    hours is a member who pays on day three and finds their order expired.
+    """
+    caution = f"\n{warning}\n" if warning else ""
+    return EmailMessage(
+        to=to,
+        subject=f"Registration received: {event_title} — {reference_code}",
+        body=(
+            f"Hi {name},\n\n"
+            f"Your registration for {event_title} is confirmed and your seats are held.\n\n"
+            f"Amount due: {_money(amount_due)}\n"
+            f"Reference code: {reference_code}\n\n"
+            "How to pay:\n"
+            f"{payment_instructions}\n\n"
+            f"Put {reference_code} in the message or memo field of the transfer. It is how "
+            "we match your payment to your registration.\n\n"
+            f"Your seats are held until {hold_expires_at.strftime('%Y-%m-%d %H:%M UTC')}. "
+            "If we have not received payment by then, the seats are released and you would "
+            "need to register again.\n"
+            f"{caution}\n"
+            "Once a finance officer has confirmed the payment against our account, your "
+            "tickets are emailed to each ticket holder. This can take up to 48 hours.\n"
+            + _footer(privacy_notice_url)
         ),
     )

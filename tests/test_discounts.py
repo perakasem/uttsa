@@ -276,9 +276,12 @@ class TestLimitsAndValidity:
         with psycopg.connect(ADMIN_DSN) as admin:
             order_id = uuid.uuid4()
             admin.execute(
+                # The discount has to be stated, not implied: chunk 4's
+                # order_amount_due_is_derived CHECK rejects a row whose total does not
+                # follow from its parts, and 2000 - 0 is not 1500.
                 'INSERT INTO "order" (id, member_id, kind, currency, ticket_count,'
-                " gross_minor, amount_due_minor, reference_code)"
-                " VALUES (%s, %s, 'event', 'CAD', 1, 2000, 1500, %s)",
+                " gross_minor, discount_minor, amount_due_minor, reference_code)"
+                " VALUES (%s, %s, 'event', 'CAD', 1, 2000, 500, 1500, %s)",
                 (order_id, member.user_id, f"REF-{order_id.hex[:10]}"),
             )
             admin.execute(

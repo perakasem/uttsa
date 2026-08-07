@@ -5,6 +5,7 @@ import { Profile } from "./auth/Profile";
 import { SessionProvider } from "./auth/SessionProvider";
 import { SignIn } from "./auth/SignIn";
 import { Apply } from "./pages/Apply";
+import { Checkout } from "./pages/Checkout";
 import { Claim } from "./pages/Claim";
 import { EventDetailPage, Events } from "./pages/Events";
 import { Portal } from "./pages/Portal";
@@ -38,6 +39,7 @@ export function App() {
                   <Route path="/portal/*" element={<Portal />} />
                   <Route path="/events" element={<Events />} />
                   <Route path="/events/:eventId" element={<EventDetailPage />} />
+                  <Route path="/events/:eventId/checkout" element={<Checkout />} />
                   <Route path="/exec/applications" element={<ApplicationQueue />} />
                   <Route path="/exec/events" element={<EventList />} />
                   <Route path="/exec/events/:eventId" element={<EventEditor />} />

@@ -43,3 +43,22 @@ class HolderConflict(Exception):
     def __init__(self, holder: str) -> None:
         super().__init__(f"{holder} already holds a ticket to this event")
         self.holder = holder
+
+
+class InsufficientPoints(Exception):
+    """A member tried to redeem more points than they hold (F-PTS-03)."""
+
+    def __init__(self, requested: int, balance: int) -> None:
+        super().__init__(f"{requested} points requested, balance is {balance}")
+        self.requested = requested
+        self.balance = balance
+
+
+class PointsNotConfigured(Exception):
+    """No `point_value` row for this currency, so a point has no value here (F-EVT-11).
+
+    Reaching this means the publish gate leaked: `F-EVT-11` blocks enabling a currency on
+    an event before `point_value[<currency>]` exists. It is raised rather than treated as a
+    zero rate because "a point is worth nothing in THB" and "nobody has set the THB rate
+    yet" are different facts, and only one of them should silently cost a member points.
+    """

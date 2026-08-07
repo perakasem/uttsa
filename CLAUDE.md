@@ -68,8 +68,32 @@ row, and `DELETE /admin/points-config/{currency}` refuses while a published even
 — otherwise an admin could unconfigure THB after publish and recreate exactly the state
 F-EVT-11 exists to prevent.
 
+**`payment_instruction` is the same shape as `point_value`** — one hand-entered row per
+currency, Admin-only, and nothing reads both. It is deliberately **not** a publish blocker,
+though the analogy with `F-EVT-11` suggests one. The analogy does not hold: a missing
+`point_value` is unhandled (`pricing.quote` raises rather than read a null rate as zero),
+whereas a missing payment instruction degrades gracefully — checkout still prices the order
+and still holds the seats. Blocking publish on a gracefully-degrading condition buys nothing.
+
 **Points and discount codes never stack.** Exactly one discount per order. Enforced by a DB
-`CHECK` and a 400 at the API.
+`CHECK` and a 400 at the API. `assert_single_discount` takes `object | None` on purpose:
+routes hold a uuid, `pricing.quote` holds a `CodeSpec`, and narrowing it would force one of
+them to keep a second copy of the rule.
+
+**`order.points_applied` stores only the points that bought something.** `max_points_redeem_pct`
+caps the discount, and the quote then clamps the points to `ceil(discount / minor_per_point)`
+— a member offering 5000 against a $2 cap spends what $2 costs, not 5000. Read literally
+`F-PAY-01`'s `min()` spends them all; that is a transcription of the formula, not the intent.
+`amount_due` is identical either way, so the difference only surfaces in the ledger later.
+
+**`confirm_order` is the single writer for confirmation.** The zero-due path calls it at
+checkout and the finance queue calls it later; points are deducted inside it and nowhere
+else, which is the only reason "deducted exactly once, in the confirmation transaction" is
+checkable. Extend that function — never add a second confirm path.
+
+**The order's event is reached through `ticket.event_id`, and there is no `order.event_id`.**
+A ticket row always exists from hold time (`F-GST-10`), so the join is always available. The
+column would give one fact two writers that can disagree.
 
 **Points are earned by the ticket holder, not the buyer.** `ticket.holder_user_id` is nullable:
 null means an unlinked guest, who is admitted at the door and earns nothing. One ticket per
@@ -151,7 +175,12 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   `events.publish_blockers()` and `discounts.applied_to()` return **reasons, not booleans**:
   "cannot publish" sends an exec to Slack, "tier 'Guest' has no THB price" sends them to the
   cell.
-- Seat holds: `api/holds.py`. Scheduled work: `api/jobs.py` (+ `api/cli.py` entry points).
+  `domain/events.may_see()` is the one implementation of `F-EVT-09` visibility — routes and
+  checkout both call it, because a second copy is how one path starts returning 403.
+- Seat holds: `api/holds.py`. Checkout: `api/orders.py` (holder resolution, order creation,
+  the state machine) over `pricing.quote` and `holds.reserve_seats`. Points ledger:
+  `api/points.py` — redemption only; earning, expiry, reversal and the drift check are
+  chunk 7. Scheduled work: `api/jobs.py` (+ `api/cli.py` entry points).
 - HTTP layer: `api/routes/` — thin. Auth, validation, delegation.
 - Migrations: `supabase/migrations/` — the only place schema changes. Alembic is not used.
 - Auth: `web/src/auth/` — `supabase-js`, magic link + Google, identity linking in profile.
@@ -270,6 +299,12 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   * Generate unique test data from `uuid4().hex`, never from `uuid4().int % 100000`. A
     five-digit space collided across a ~500-test suite and produced two unrelated
     intermittent failures that read like logic bugs.
+  * **A test asserting the *seeded* state of a global config table is asserting run order.**
+    `point_value` and `payment_instruction` are rewritten by other files and committed, so
+    "the migration seeds CAD only" is checked against the migration file itself. A test that
+    needs the seeded state back must restore it in a fixture, and one that needs "no
+    published event accepts THB" must establish that too — see
+    `test_points_config.py::cad_only` and `test_payment_instructions.py`.
   * `apply_and_get_id` (`tests/test_application_review.py`) fetches the **entire unfiltered
     application queue** to find one row. **Open, unexplained:** during chunk 3,
     `TestBatchApprove::test_batch_approves_many` failed once with a row reporting `ok=false`,
@@ -305,13 +340,32 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   `_promote_one_event` counts `offered` *and* `claimed` against capacity: counting only
   `offered` re-offers a seat out from under someone who already accepted it, and two members
   then check out for one place. Over-reserving is recoverable; double-selling is not.
-  **Chunk 4 handoff:** a claim that never reaches checkout therefore holds its seat
-  indefinitely — converting `claimed` into an order is chunk 4's job, and it wants to give
-  the claim its own expiry at the same time.
+  **Closed in chunk 4:** the claim route re-stamps `claim_expires_at`, so after a claim it
+  means *deadline to check out*; `_lapse_unclaimed_offers` sweeps `claimed` alongside
+  `offered`; and `orders.create_order` converts a claim, setting `converted` + `order_id`.
+  `converted` is terminal and distinct from `claimed` because the ticket rows now hold the
+  seat and counting the entry as well would reserve it twice.
+- **Open: the waitlist join guard and the promotion job disagree about what a seat is.**
+  `POST /events/{id}/waitlist` refuses to enqueue while `count(non-voided tickets) <
+  capacity`, counting tickets only, while `_promote_one_event` also counts outstanding
+  `offered`/`claimed` entries. So a seat reserved for someone who was offered it reads as
+  *available* to the join guard, which tells the next member "1 seat is still available —
+  register instead" — and registering takes that seat out from under them. Found during
+  chunk 4, out of its plan, not fixed. `tests/test_waitlist_checkout.py` works around it by
+  enqueueing everyone before a seat is freed.
 - Waitlist `position` is monotonic and **never renumbered**; leaving leaves a gap. FIFO is
   the ordering, not the density. Tell a member `ahead_of_you`, never their raw position.
 - Membership photos are **optional**. Any door-scanner UI that assumes a photo exists is wrong.
 - `pending_verification` orders hold seats indefinitely; `awaiting_payment` orders hold for 24h.
+  **The indefinite hold is a null `hold_expires_at` and nothing else** — `_expire_stale_holds`
+  filters on `IS NOT NULL`, so nulling it at `submit_proof` is the whole mechanism. Do not add
+  a second "do not expire" flag; two flags can disagree.
+- **Chunk 4 owns the `awaiting_payment → pending_verification` transition and takes an opaque
+  `image_ref`. Chunk 5 owns the private bucket, the upload, and the signed URLs.** Nothing in
+  `api/orders.py` interprets that string.
+- **`RETURNING` on an `UPDATE` yields the *new* row.** A status column selected there records
+  the value just written, not the one replaced — an audit trail built that way says
+  `expired → expired`. Read the old value in a CTE first (`jobs._lapse_unclaimed_offers`).
 - **No server-side application drafts.** The form is short, prefilled from the identity
   provider, and the OAuth redirect fires before it. Do not add a `draft` status.
 - Purge deletes `prospect` (30d) and `rejected` (14d). **Never `pending`.** Purge runs as

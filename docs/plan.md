@@ -113,6 +113,13 @@ marked ⚑ — the ones where a wrong architectural call is expensive to unwind.
 - `F-PAY-01` pricing function — pure, in the domain layer, exhaustively tested
 - Points **or** code, never both
 - Order creation, seat hold, reference code, payment instructions per currency
+- **Added during execution:** `payment_instruction`, an Admin-only table shaped like
+  `point_value` — `F-PAY-04` shows "the payment instructions for that currency" and there
+  was nowhere for them to live. It is deliberately *not* a publish blocker (see `CLAUDE.md`).
+- **Added during execution:** the waitlist claim → order conversion and the claim's own
+  expiry, closing the seat leak chunk 3 recorded in `api/jobs.py`.
+- **Split:** chunk 4 owns the `awaiting_payment → pending_verification` transition taking an
+  opaque object ref; the private bucket and signed URLs stay in chunk 5.
 
 **Gate**
 - [ ] `amount_due` recomputed server-side; a tampered payload → 400, no state change

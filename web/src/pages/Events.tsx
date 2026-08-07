@@ -1,8 +1,9 @@
 /**
  * The member event list and detail (F-EVT-01, F-EVT-03, F-EVT-09).
  *
- * Read-only. Registration is chunk 4, and a button that does nothing is worse than no
- * button: it teaches a member the feature is broken.
+ * The detail page links to checkout once there are seats to sell. It deliberately gained
+ * that link only when there was something behind it — a button that does nothing is worse
+ * than no button, because it teaches a member the feature is broken.
  *
  * Two rules govern what is on screen:
  *
@@ -202,6 +203,14 @@ export function EventDetailPage() {
           ))}
         </tbody>
       </table>
+
+      {/* Chunk 4 gives this button somewhere to go. Registration is gated server-side on
+          the buyer's role and membership (F-EVT-09); this only decides what to show. */}
+      {event.status === "published" && event.seats_remaining > 0 && (
+        <p>
+          <Link to={`/events/${event.id}/checkout`}>Register for this event</Link>
+        </p>
+      )}
 
       {event.status === "published" &&
         event.seats_remaining === 0 &&

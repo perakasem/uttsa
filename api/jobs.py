@@ -238,30 +238,45 @@ async def _expire_stale_holds(
 
 
 async def _lapse_unclaimed_offers(session: AsyncSession, system: Actor) -> int:
-    """An offer whose claim window closed passes to the next in line (F-EVT-05).
+    """An offer or claim whose window closed passes to the next in line (F-EVT-05).
 
     The seat is not released here — it is simply no longer reserved for this member, and
     `_promote_waitlists` (running next, in the same pass) hands it to whoever is now head
     of the queue.
+
+    **`claimed` is swept alongside `offered`.** Both hold a seat that has no ticket behind
+    it, and `_promote_one_event` counts both against capacity, so both need a way out. A
+    claim that never reaches checkout used to hold its seat indefinitely; chunk 4 gave the
+    claim its own expiry (the claim route re-stamps `claim_expires_at` on the way in) and
+    this is the sweep that acts on it. An entry that did reach checkout is `converted` and
+    is matched by neither filter.
     """
+    # The CTE is not decoration: `RETURNING` on an UPDATE yields the **new** row, so
+    # selecting `status` there would record every lapse as going from 'expired' to
+    # 'expired'. The old value has to be read before the write.
     lapsed = (
         await session.execute(
             text(
-                "UPDATE waitlist_entry SET status = 'expired'"
-                " WHERE status = 'offered'"
-                "   AND claim_expires_at IS NOT NULL AND claim_expires_at < now()"
-                " RETURNING id, event_id"
+                "WITH lapsing AS ("
+                "  SELECT id, status::text AS previous FROM waitlist_entry"
+                "   WHERE status IN ('offered', 'claimed')"
+                "     AND claim_expires_at IS NOT NULL AND claim_expires_at < now()"
+                "   FOR UPDATE"
+                ")"
+                " UPDATE waitlist_entry w SET status = 'expired'"
+                "   FROM lapsing l WHERE w.id = l.id"
+                " RETURNING w.id, w.event_id, l.previous"
             )
         )
     ).all()
-    for entry_id, event_id in lapsed:
+    for entry_id, event_id, previous in lapsed:
         await write_audit(
             session,
             system,
             action="waitlist.offer_lapsed",
             entity_type="waitlist_entry",
             entity_id=entry_id,
-            before={"status": "offered"},
+            before={"status": previous},
             after={"status": "expired", "event_id": str(event_id)},
             source="system",
         )

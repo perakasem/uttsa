@@ -85,13 +85,19 @@ def applied_to(gross: Money, code: CodeSpec) -> Money:
     return gross if discount > gross else discount
 
 
-def assert_single_discount(discount_code_id: uuid.UUID | None, points_applied: int) -> None:
+def assert_single_discount(discount_code: object | None, points_applied: int) -> None:
     """`F-DSC-06` / decision D6: exactly one discount per order, never both.
 
     The 400 half of constraint 7. The DB CHECK `order_one_discount` is the other half and
     both must fire — the API says why, the constraint says never.
+
+    The first argument is deliberately untyped beyond nullability: only its presence is in
+    question, and callers hold the code at different stages — a `uuid` in a route, a
+    `CodeSpec` in `pricing.quote`. Narrowing it to `uuid.UUID` would push one of them into
+    keeping a second copy of this rule, and a rule with two copies is a rule with two
+    behaviours.
     """
-    if discount_code_id is not None and points_applied > 0:
+    if discount_code is not None and points_applied > 0:
         raise ValueError(
             "points and discount codes do not stack — apply one or the other, not both"
         )

@@ -33,7 +33,7 @@ from api.auth.roles import has_any
 from api.config import Settings
 from api.db.models import EventStatus, EventVisibility, TicketStatus, User, UserRole
 from api.db.session import session_dependency
-from api.domain.events import TierSpec, publish_blockers
+from api.domain.events import TierSpec, may_see, publish_blockers
 from api.domain.money import Currency, MoneySchema
 from api.emails import templates
 
@@ -312,13 +312,12 @@ async def _blockers(
 
 
 def _may_see(user: User, visibility: EventVisibility, event_status: EventStatus) -> bool:
-    """Whether this event exists *as far as this caller is concerned* (F-EVT-01, F-EVT-09)."""
-    privileged = has_any(user.roles, PRIVILEGED)
-    if privileged:
-        return True
-    if event_status is EventStatus.DRAFT:
-        return False  # F-EVT-01: drafts are invisible to members
-    return visibility is not EventVisibility.EXEC_ONLY
+    """Whether this event exists *as far as this caller is concerned* (F-EVT-01, F-EVT-09).
+
+    A thin adapter over `domain.events.may_see`, which checkout also calls. The rule has
+    one implementation on purpose — see that function.
+    """
+    return may_see(user.roles, visibility, event_status)
 
 
 @router.get("/events", response_model=list[EventSummaryView])

@@ -253,15 +253,24 @@ async def claim_seat(
 
     The conditional UPDATE is the concurrency control and the expiry check at once: an
     entry that has lapsed, been claimed already, or belongs to someone else matches no row.
+
+    **The claim window is re-stamped, so `claim_expires_at` now means the deadline to check
+    out.** Before this, claiming was a terminal state that held a seat forever: the
+    promotion job counts `claimed` against capacity (it must — no ticket exists yet), and
+    nothing ever moved a claim on. A member who clicked "claim" and closed the tab took the
+    seat out of circulation permanently. `run_event_maintenance` lapses these alongside
+    unclaimed offers, and `orders.create_order` converts them.
     """
     claimed = (
         await session.execute(
             text(
                 "UPDATE waitlist_entry"
-                "   SET status = 'claimed', claimed_at = now()"
+                "   SET status = 'claimed', claimed_at = now(),"
+                "       claim_expires_at = now() + make_interval(hours => ("
+                "           SELECT waitlist_claim_hours FROM event WHERE id = event_id))"
                 " WHERE id = :id AND member_id = :member_id AND status = 'offered'"
                 "   AND claim_expires_at > now()"
-                " RETURNING event_id, claimed_at"
+                " RETURNING event_id, claimed_at, claim_expires_at"
             ),
             {"id": entry_id, "member_id": member.user_id},
         )

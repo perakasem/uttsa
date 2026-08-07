@@ -216,6 +216,98 @@ export class ApiError extends Error {
 }
 
 /** Mint one per user-initiated operation, then reuse it for every retry of that operation. */
+/** The three holder kinds (F-GST). Bearer collects nothing and is the preferred default. */
+export type HolderKind = "linked" | "unlinked" | "bearer";
+
+export type OrderStatus =
+  | "awaiting_payment"
+  | "pending_verification"
+  | "payment_confirmed"
+  | "issued"
+  | "checked_in"
+  | "cancelled"
+  | "voided"
+  | "expired"
+  | "rejected";
+
+/**
+ * One guest as the buyer typed them.
+ *
+ * **Both fields omitted is a bearer ticket** — a pass the buyer hands over at the door,
+ * which collects no third-party data at all (F-PRV-05). An email requires a name, because
+ * the name is all the door scanner has to show for an unlinked guest.
+ */
+export interface HolderInput {
+  email?: string | null;
+  name?: string | null;
+}
+
+export interface QuoteRequest {
+  tier_id: string;
+  currency: Currency;
+  guests: HolderInput[];
+  discount_code?: string | null;
+  points?: number;
+}
+
+export interface OrderRequest extends QuoteRequest {
+  /** F-PRV-05(a). Required once any guest resolves `unlinked`. */
+  permission_affirmed?: boolean;
+  waitlist_entry_id?: string | null;
+}
+
+export interface ResolvedHolder {
+  kind: HolderKind;
+  label: string;
+  email: string | null;
+  /** F-GST-04: only a linked holder earns anything, and the buyer sees this before paying. */
+  earns_points: boolean;
+}
+
+/** What an order would cost. Every figure is computed by the server (NFR-SEC-03). */
+export interface Quote {
+  gross: Money;
+  discount: Money;
+  amount_due: Money;
+  points_applied: number;
+  points_cap: Money | null;
+  discount_code: string | null;
+  ticket_count: number;
+  holders: ResolvedHolder[];
+  urgent: boolean;
+  warnings: string[];
+  permission_required: boolean;
+}
+
+export interface OrderTicket {
+  id: string;
+  kind: HolderKind;
+  holder_name: string | null;
+  holder_email: string | null;
+  status: "pending" | "issued" | "checked_in" | "voided";
+}
+
+export interface Order {
+  id: string;
+  event_id: string;
+  event_title: string;
+  starts_at: string;
+  reference_code: string;
+  currency: Currency;
+  ticket_count: number;
+  gross: Money;
+  discount: Money;
+  amount_due: Money;
+  points_applied: number;
+  status: OrderStatus;
+  urgent: boolean;
+  hold_expires_at: string | null;
+  created_at: string;
+  tickets: OrderTicket[];
+  /** The instructions for this order's currency and no other (F-PAY-04). */
+  payment_instructions: string | null;
+}
+
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
@@ -397,6 +489,35 @@ export const api = {
 
   // Points economy (F-PTS-08). Admin only; the event editor reads it to explain F-EVT-11.
   pointValues: () => request<PointValueView[]>("/admin/points-config"),
+
+  // Checkout (F-PAY, F-GST). The quote is read-only and the server owns every figure in
+  // it — nothing below sends an amount, because no request model has anywhere to put one.
+  quote: (eventId: string, body: QuoteRequest, idempotencyKey: string) =>
+    request<Quote>(`/events/${eventId}/quote`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey,
+    }),
+  createOrder: (eventId: string, body: OrderRequest, idempotencyKey: string) =>
+    request<Order>(`/events/${eventId}/orders`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey,
+    }),
+  myOrders: () => request<Order[]>("/me/orders"),
+  order: (orderId: string) => request<Order>(`/orders/${orderId}`),
+  submitProof: (orderId: string, imageRef: string, idempotencyKey: string) =>
+    request<Order>(`/orders/${orderId}/proof`, {
+      method: "POST",
+      body: JSON.stringify({ image_ref: imageRef }),
+      idempotencyKey,
+    }),
+  cancelOrder: (orderId: string, reason: string | null, idempotencyKey: string) =>
+    request<Order>(`/orders/${orderId}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+      idempotencyKey,
+    }),
 };
 
 /**
