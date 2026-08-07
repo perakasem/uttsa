@@ -308,6 +308,77 @@ export interface Order {
   payment_instructions: string | null;
 }
 
+/**
+ * Where the browser PUTs one proof file, and the key it hands back afterwards.
+ *
+ * The bytes never pass through FastAPI: the upload goes straight to private storage against
+ * this URL, and `submitProof` then names the key. `object_key` is minted server-side and is
+ * the only thing the API will accept — a key the client invented is refused.
+ */
+export interface ProofUploadTarget {
+  object_key: string;
+  upload_url: string;
+  expires_in: number;
+}
+
+/** Who a seat is for. `name` and `email` are null for a bearer ticket. */
+export interface QueueHolder {
+  ticket_id: string;
+  name: string | null;
+  email: string | null;
+  linked: boolean;
+}
+
+/** One row of the finance verification queue (F-PAY-06). */
+export interface VerificationEntry {
+  order_id: string;
+  reference_code: string;
+  buyer_name: string;
+  buyer_email: string;
+  event_id: string;
+  event_title: string;
+  starts_at: string;
+  amount_due: Money;
+  ticket_count: number;
+  points_applied: number;
+  submitted_at: string | null;
+  waiting_hours: number;
+  urgent: boolean;
+  has_proof: boolean;
+  holders: QueueHolder[];
+}
+
+/** A signed URL and how long it lives. Never the object key — that is the server's. */
+export interface ProofUrl {
+  url: string;
+  expires_in: number;
+}
+
+export interface Decision {
+  order_id: string;
+  status: string;
+  reference_code: string;
+  tickets_issued: number;
+  seats_released: number;
+}
+
+export interface BatchResult {
+  order_id: string;
+  ok: boolean;
+  error: string | null;
+}
+
+export interface BatchConfirmResponse {
+  results: BatchResult[];
+}
+
+export interface QueueFilters {
+  event_id?: string;
+  currency?: Currency;
+  urgent?: boolean;
+  min_age_hours?: number;
+}
+
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
@@ -506,6 +577,12 @@ export const api = {
     }),
   myOrders: () => request<Order[]>("/me/orders"),
   order: (orderId: string) => request<Order>(`/orders/${orderId}`),
+  proofUploadTarget: (orderId: string, filename: string, idempotencyKey: string) =>
+    request<ProofUploadTarget>(`/orders/${orderId}/proof-upload`, {
+      method: "POST",
+      body: JSON.stringify({ filename }),
+      idempotencyKey,
+    }),
   submitProof: (orderId: string, imageRef: string, idempotencyKey: string) =>
     request<Order>(`/orders/${orderId}/proof`, {
       method: "POST",
@@ -516,6 +593,48 @@ export const api = {
     request<Order>(`/orders/${orderId}/cancel`, {
       method: "POST",
       body: JSON.stringify({ reason }),
+      idempotencyKey,
+    }),
+
+  // ---- the finance verification queue (F-PAY-05, F-PAY-06, F-PAY-11) ----
+  //
+  // Finance and Admin only, enforced server-side. Nothing here is reachable to an exec, and
+  // the queue arrives already sorted by event start — that ordering is the requirement, so
+  // no caller re-sorts it.
+  verificationQueue: (filters: QueueFilters = {}) => {
+    const query = new URLSearchParams();
+    if (filters.event_id) query.set("event_id", filters.event_id);
+    if (filters.currency) query.set("currency", filters.currency);
+    if (filters.urgent !== undefined) query.set("urgent", String(filters.urgent));
+    if (filters.min_age_hours) query.set("min_age_hours", String(filters.min_age_hours));
+    const suffix = query.toString();
+    return request<VerificationEntry[]>(`/finance/verifications${suffix ? `?${suffix}` : ""}`);
+  },
+  /** Mint a signed URL on demand. It expires within the minute, so never prefetch a page of them. */
+  proofUrl: (orderId: string) =>
+    request<ProofUrl>(`/finance/verifications/${orderId}/proof`),
+  confirmVerification: (orderId: string, bankReference: string | null, idempotencyKey: string) =>
+    request<Decision>(`/finance/verifications/${orderId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ bank_reference: bankReference }),
+      idempotencyKey,
+    }),
+  rejectVerification: (orderId: string, reason: string, idempotencyKey: string) =>
+    request<Decision>(`/finance/verifications/${orderId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+      idempotencyKey,
+    }),
+  requestBetterProof: (orderId: string, reason: string, idempotencyKey: string) =>
+    request<Decision>(`/finance/verifications/${orderId}/request-proof`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+      idempotencyKey,
+    }),
+  batchConfirm: (orderIds: string[], bankReference: string | null, idempotencyKey: string) =>
+    request<BatchConfirmResponse>("/finance/verifications/confirm", {
+      method: "POST",
+      body: JSON.stringify({ order_ids: orderIds, bank_reference: bankReference }),
       idempotencyKey,
     }),
 };

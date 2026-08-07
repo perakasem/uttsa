@@ -19,8 +19,14 @@ the buyer's own address violates index 9b, and is the mistake this module's erro
 are written to head off.
 
 *A confirmation has one writer.* `confirm_order` is called by the zero-due path here and by
-chunk 5's finance queue later. Points are deducted inside it and nowhere else, which is what
-makes "points are deducted on finance confirmation, never at checkout" checkable.
+the finance queue in `api/routes/orders.py`. Points are deducted inside it and nowhere else,
+which is what makes "points are deducted on finance confirmation, never at checkout"
+checkable. Ticket QRs are minted there too, for the same reason: a token that exists without
+an `issued` row is a door that disagrees with the books.
+
+*The finance writers return, they do not send.* `confirm_order`, `reject_order` and
+`request_new_proof` each end in an email, and an email cannot be rolled back. They hand the
+caller everything the message needs and let it send after the commit.
 """
 
 from __future__ import annotations
@@ -44,11 +50,12 @@ from api.db.models import (
     EventVisibility,
     OrderKind,
     OrderStatus,
+    PaymentDecision,
     TicketStatus,
     User,
     WaitlistStatus,
 )
-from api.domain import discounts, pricing
+from api.domain import discounts, pricing, ticket_token
 from api.domain.discounts import CodeSpec, normalize
 from api.domain.errors import CurrencyUnavailable
 from api.domain.events import may_see
@@ -568,6 +575,9 @@ async def create_order(
     points_requested: int = 0,
     permission_affirmed: bool = False,
     waitlist_entry_id: uuid.UUID | None = None,
+    # Only reached on the zero-due path, which confirms inline. Required rather than
+    # defaulted: a free order whose tickets carry no QR is a member turned away at the door.
+    ticket_token_secret: str,
     now: datetime.datetime | None = None,
 ) -> CreatedOrder:
     """Price, hold the seats, and record the order. One transaction, caller-committed.
@@ -658,7 +668,13 @@ async def create_order(
     if zero_due:
         # F-PAY-01: "amount_due == 0 — skip payment and verification entirely." Confirm
         # immediately rather than parking a free order in a queue nobody needs to look at.
-        await confirm_order(session, order_id=order_id, actor=Actor.from_user(buyer))
+        # No officer: nobody decided, because there was nothing to pay.
+        await confirm_order(
+            session,
+            order_id=order_id,
+            actor=Actor.from_user(buyer),
+            ticket_token_secret=ticket_token_secret,
+        )
         status = OrderStatus.PAYMENT_CONFIRMED
 
     return CreatedOrder(
@@ -794,7 +810,77 @@ async def _reference_of(session: AsyncSession, order_id: uuid.UUID) -> str:
 
 # --------------------------------------------------------------------------------------
 # Transitions
+#
+# The three finance writers return what happened rather than acting on it. Every one of
+# them ends in an email, and an email cannot be rolled back: if the send lived inside the
+# transaction, a later failure would leave a holder holding a message about a ticket that
+# does not exist. So the caller commits, then sends.
 # --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Party:
+    """Somebody to write to. `user_id` is null for a holder who is not a member."""
+
+    user_id: uuid.UUID | None
+    email: str
+    name: str
+
+
+@dataclass(frozen=True)
+class IssuedTicket:
+    """One issued ticket and its QR, as the confirmation emails need it (`F-TKT-01`)."""
+
+    ticket_id: uuid.UUID
+    event_id: uuid.UUID
+    event_title: str
+    starts_at: datetime.datetime
+    holder_user_id: uuid.UUID | None
+    holder_email: str | None
+    holder_name: str | None
+    qr_token: str
+
+    @property
+    def is_bearer(self) -> bool:
+        """No holder at all — the pass goes to the buyer, and nobody is emailed directly.
+
+        `F-GST-14`: the buyer's portal shows their own ticket plus every bearer on their
+        orders. A bearer has no address to write to, and inventing one from the buyer's
+        would violate index 9b.
+        """
+        return self.holder_email is None
+
+
+@dataclass(frozen=True)
+class ConfirmedOrder:
+    order_id: uuid.UUID
+    reference_code: str
+    amount_due: Money
+    points_deducted: int
+    buyer: Party
+    tickets: list[IssuedTicket]
+
+
+@dataclass(frozen=True)
+class RejectedOrder:
+    order_id: uuid.UUID
+    reference_code: str
+    amount_due: Money
+    reason: str
+    seats_released: int
+    # Null only if the order somehow carries no ticket rows, which `F-GST-10` says cannot
+    # happen — a ticket exists from hold time. The caller skips promotion rather than
+    # crashing on the impossible case.
+    event_id: uuid.UUID | None
+    buyer: Party
+
+
+@dataclass(frozen=True)
+class RequestedProof:
+    order_id: uuid.UUID
+    reference_code: str
+    reason: str
+    buyer: Party
 
 
 async def _locked_status(
@@ -811,6 +897,28 @@ async def _locked_status(
     return OrderStatus(row.status), row.member_id
 
 
+async def _release_code_use(session: AsyncSession, order_id: uuid.UUID) -> None:
+    """Give a discount code's use back to an order that will never happen.
+
+    Shared by `cancel_order` and `reject_order` rather than copied into both: the
+    redemption row is what the per-member limit counts, so leaving it charges the member a
+    use for an order nobody honoured. Two copies of that rule is one copy that gets fixed.
+    """
+    code_id = (
+        await session.execute(
+            text(
+                "DELETE FROM discount_code_redemption WHERE order_id = :order_id RETURNING code_id"
+            ),
+            {"order_id": order_id},
+        )
+    ).scalar_one_or_none()
+    if code_id is not None:
+        await session.execute(
+            text("UPDATE discount_code SET used_count = used_count - 1 WHERE code_id = :id"),
+            {"id": code_id},
+        )
+
+
 async def submit_proof(
     session: AsyncSession, *, order_id: uuid.UUID, image_ref: str, actor: User
 ) -> None:
@@ -820,11 +928,20 @@ async def submit_proof(
     `hold_expires_at IS NOT NULL`, so nulling it here is the whole mechanism — there is no
     second flag saying "do not expire this one".
 
-    `image_ref` is an opaque object key. Chunk 5 owns the private bucket it points into and
-    the signed URLs that read it back; nothing here interprets it.
+    **Re-submission is permitted while already `pending_verification`** (`F-PAY-06`'s
+    request-new-proof). It appends a second `payment_proof` row and attempts no transition,
+    which is why the state machine needs no self-edge. The alternative — sending the order
+    back to `awaiting_payment` — would re-arm `hold_expires_at` and expire the seats of
+    somebody who has already paid.
+
+    `image_ref` is an opaque object key. **Nothing here interprets it**: the caller has
+    already checked with `api/storage.py` that the object exists, belongs to this order,
+    and is an image. That check is a route's job because it is I/O against another service.
     """
     current, _ = await _locked_status(session, order_id)
-    assert_transition(current, OrderStatus.PENDING_VERIFICATION)
+    resubmission = current is OrderStatus.PENDING_VERIFICATION
+    if not resubmission:
+        assert_transition(current, OrderStatus.PENDING_VERIFICATION)
 
     await session.execute(
         text("INSERT INTO payment_proof (order_id, image_ref) VALUES (:order_id, :image_ref)"),
@@ -845,26 +962,46 @@ async def submit_proof(
         entity_type="order",
         entity_id=order_id,
         before={"status": current.value},
-        after={"status": OrderStatus.PENDING_VERIFICATION.value},
+        after={
+            "status": OrderStatus.PENDING_VERIFICATION.value,
+            # An officer reading the trail needs to tell "they paid" from "they answered a
+            # request for a better screenshot" — same action, different conversation.
+            "resubmission": resubmission,
+        },
     )
 
 
-async def confirm_order(session: AsyncSession, *, order_id: uuid.UUID, actor: Actor) -> None:
-    """Confirm payment: deduct points, mark the order confirmed, mark its tickets issued.
+async def confirm_order(
+    session: AsyncSession,
+    *,
+    order_id: uuid.UUID,
+    actor: Actor,
+    ticket_token_secret: str,
+    officer_id: uuid.UUID | None = None,
+    bank_reference: str | None = None,
+) -> ConfirmedOrder:
+    """Confirm payment: deduct points, confirm the order, issue every ticket.
 
     **The single writer for confirmation.** Called by the zero-due path in `create_order`
-    today and by chunk 5's finance queue tomorrow — extend this function rather than
+    and by the finance queue in `api/routes/finance.py` — extend this function rather than
     writing a second one, because "points are deducted exactly once, inside the
     confirmation transaction" is only checkable while there is one place to check.
 
-    Ticket *issuance* is not finished here: `qr_token` stays null and no ticket email is
-    sent, because a signed event-scoped token is `F-TKT-01` (chunk 6). The rows move to
-    `issued` so the seat accounting is right; the door is not open until they have tokens.
+    Issuance is finished here: each ticket gets a signed, event-scoped `qr_token`
+    (`F-TKT-01`). What is *not* here is the sending. This function returns everything the
+    caller needs to write the emails, because a domain function that sends mail cannot be
+    rolled back — the transaction would abort and the holder would already hold a message
+    about a ticket that does not exist. Routes and jobs send; this commits.
+
+    `officer_id` is null on the zero-due path, which has no officer. That is not a gap in
+    the record: `payment_verification` says who decided, and "nobody decided, there was
+    nothing to pay" is the honest answer.
     """
     row = (
         await session.execute(
             text(
-                "SELECT status::text AS status, member_id, points_applied"
+                "SELECT status::text AS status, member_id, points_applied, reference_code,"
+                "       currency::text AS currency, amount_due_minor"
                 ' FROM "order" WHERE id = :id FOR UPDATE'
             ),
             {"id": order_id},
@@ -891,17 +1028,26 @@ async def confirm_order(session: AsyncSession, *, order_id: uuid.UUID, actor: Ac
         text('UPDATE "order" SET status = cast(:status AS order_status) WHERE id = :id'),
         {"status": OrderStatus.PAYMENT_CONFIRMED.value, "id": order_id},
     )
+
+    issued = await _issue_tickets(session, order_id, ticket_token_secret)
+
+    # The decision record. `payment_verification` has existed since chunk 0 and this is the
+    # first thing to write to it — the officer, the decision, and the bank reference they
+    # matched it against, which is what makes a confirmation auditable against the bank
+    # rather than only against our own state machine.
     await session.execute(
         text(
-            "UPDATE ticket SET status = cast(:issued AS ticket_status), issued_at = now()"
-            " WHERE order_id = :order_id AND status = cast(:pending AS ticket_status)"
+            "INSERT INTO payment_verification (order_id, officer_id, decision, bank_reference)"
+            " VALUES (:order_id, :officer_id, cast(:decision AS payment_decision), :reference)"
         ),
         {
-            "issued": TicketStatus.ISSUED.value,
-            "pending": TicketStatus.PENDING.value,
             "order_id": order_id,
+            "officer_id": officer_id,
+            "decision": PaymentDecision.CONFIRMED.value,
+            "reference": bank_reference,
         },
     )
+
     await write_audit(
         session,
         actor,
@@ -912,7 +1058,214 @@ async def confirm_order(session: AsyncSession, *, order_id: uuid.UUID, actor: Ac
         after={
             "status": OrderStatus.PAYMENT_CONFIRMED.value,
             "points_deducted": row.points_applied,
+            "tickets_issued": len(issued),
+            "bank_reference": bank_reference,
         },
+    )
+
+    buyer = await _buyer_of(session, row.member_id)
+    return ConfirmedOrder(
+        order_id=order_id,
+        reference_code=row.reference_code,
+        amount_due=Money(row.amount_due_minor, Currency(row.currency)),
+        points_deducted=row.points_applied,
+        buyer=buyer,
+        tickets=issued,
+    )
+
+
+async def _issue_tickets(
+    session: AsyncSession, order_id: uuid.UUID, ticket_token_secret: str
+) -> list[IssuedTicket]:
+    """Move this order's pending tickets to `issued` and mint each one a QR (`F-TKT-01`).
+
+    One token per ticket, each carrying its own `evt`, so a ticket cannot be walked across
+    the hall to a different door. Minted inside the confirmation transaction: a token that
+    exists without an `issued` row, or the reverse, is a door that disagrees with the books.
+    """
+    rows = (
+        await session.execute(
+            text(
+                "SELECT t.id, t.event_id, t.holder_user_id, t.holder_email, t.holder_name,"
+                "       e.title_en, e.starts_at, e.ends_at"
+                "  FROM ticket t JOIN event e ON e.id = t.event_id"
+                " WHERE t.order_id = :order_id AND t.status = cast(:pending AS ticket_status)"
+                " ORDER BY t.id"
+                "   FOR UPDATE OF t"
+            ),
+            {"order_id": order_id, "pending": TicketStatus.PENDING.value},
+        )
+    ).all()
+
+    issued: list[IssuedTicket] = []
+    for row in rows:
+        token, _ = ticket_token.mint(row.id, row.event_id, row.ends_at, ticket_token_secret)
+        await session.execute(
+            text(
+                "UPDATE ticket SET status = cast(:issued AS ticket_status),"
+                "       issued_at = now(), qr_token = :token"
+                " WHERE id = :id"
+            ),
+            {"issued": TicketStatus.ISSUED.value, "token": token, "id": row.id},
+        )
+        issued.append(
+            IssuedTicket(
+                ticket_id=row.id,
+                event_id=row.event_id,
+                event_title=row.title_en,
+                starts_at=row.starts_at,
+                holder_user_id=row.holder_user_id,
+                holder_email=row.holder_email,
+                holder_name=row.holder_name,
+                qr_token=token,
+            )
+        )
+    return issued
+
+
+async def _buyer_of(session: AsyncSession, member_id: uuid.UUID) -> Party:
+    row = (
+        await session.execute(
+            text("SELECT email, name_en FROM users WHERE id = :id"), {"id": member_id}
+        )
+    ).one()
+    return Party(user_id=member_id, email=row.email, name=row.name_en)
+
+
+async def reject_order(
+    session: AsyncSession, *, order_id: uuid.UUID, actor: Actor, reason: str
+) -> RejectedOrder:
+    """`F-PAY-05`: the officer could not find the payment. Release the seats, say why.
+
+    **No points are reversed and none should be**, however much the symmetry with
+    `confirm_order` suggests otherwise. Points are deducted at confirmation, so an order
+    sitting in `pending_verification` has spent nothing — writing a reversal here would
+    credit a member for points they still hold. `PointsTxnType.REVERSAL` stays unwritten
+    until there is a confirmed order to unwind (chunk 5b / F-PAY-10).
+
+    Returns the event id so the caller can promote the waitlist. That promotion is *not*
+    done here: it sends email, and the same reasoning that keeps mail out of
+    `confirm_order` keeps it out of this one.
+    """
+    if not reason.strip():
+        # F-PAY-05 says reject-*with-reason*. A blank one leaves a member holding no seats
+        # and no explanation, and the officer with nothing to point at later.
+        raise OrderError("a rejection must carry a reason the member can act on")
+
+    current, member_id = await _locked_status(session, order_id)
+    assert_transition(current, OrderStatus.REJECTED)
+
+    released = await holds.release_seats(session, order_id)
+    await _release_code_use(session, order_id)
+
+    row = (
+        await session.execute(
+            text(
+                "SELECT o.reference_code, o.currency::text AS currency, o.amount_due_minor,"
+                "       (SELECT event_id FROM ticket WHERE order_id = o.id LIMIT 1) AS event_id"
+                ' FROM "order" o WHERE o.id = :id'
+            ),
+            {"id": order_id},
+        )
+    ).one()
+
+    await session.execute(
+        text(
+            'UPDATE "order" SET status = cast(:status AS order_status), hold_expires_at = NULL'
+            " WHERE id = :id"
+        ),
+        {"status": OrderStatus.REJECTED.value, "id": order_id},
+    )
+    await session.execute(
+        text(
+            "INSERT INTO payment_verification (order_id, officer_id, decision, reason)"
+            " VALUES (:order_id, :officer_id, cast(:decision AS payment_decision), :reason)"
+        ),
+        {
+            "order_id": order_id,
+            "officer_id": actor.actor_id,
+            "decision": PaymentDecision.REJECTED.value,
+            "reason": reason,
+        },
+    )
+    await write_audit(
+        session,
+        actor,
+        action="order.payment_rejected",
+        entity_type="order",
+        entity_id=order_id,
+        before={"status": current.value},
+        after={
+            "status": OrderStatus.REJECTED.value,
+            "reason": reason,
+            "seats_released": released,
+        },
+    )
+
+    return RejectedOrder(
+        order_id=order_id,
+        reference_code=row.reference_code,
+        amount_due=Money(row.amount_due_minor, Currency(row.currency)),
+        reason=reason,
+        seats_released=released,
+        event_id=row.event_id,
+        buyer=await _buyer_of(session, member_id),
+    )
+
+
+async def request_new_proof(
+    session: AsyncSession, *, order_id: uuid.UUID, actor: Actor, reason: str
+) -> RequestedProof:
+    """`F-PAY-06`: the screenshot is unreadable, or it is not the right transfer.
+
+    **Deliberately not a state transition.** The order stays in `pending_verification`,
+    which means its seats stay held indefinitely — the member has paid, or believes they
+    have, and taking their seats away while asking them a question is the wrong answer.
+    `payment_decision` already carried `proof_requested`; what was missing was never an
+    order status, it was a decision record.
+    """
+    if not reason.strip():
+        raise OrderError("say what is wrong with the proof, or the member cannot fix it")
+
+    current, member_id = await _locked_status(session, order_id)
+    if current is not OrderStatus.PENDING_VERIFICATION:
+        raise IllegalTransition(current, OrderStatus.PENDING_VERIFICATION)
+
+    row = (
+        await session.execute(
+            text('SELECT reference_code FROM "order" WHERE id = :id'), {"id": order_id}
+        )
+    ).one()
+
+    await session.execute(
+        text(
+            "INSERT INTO payment_verification (order_id, officer_id, decision, reason)"
+            " VALUES (:order_id, :officer_id, cast(:decision AS payment_decision), :reason)"
+        ),
+        {
+            "order_id": order_id,
+            "officer_id": actor.actor_id,
+            "decision": PaymentDecision.PROOF_REQUESTED.value,
+            "reason": reason,
+        },
+    )
+    await write_audit(
+        session,
+        actor,
+        action="order.proof_requested",
+        entity_type="order",
+        entity_id=order_id,
+        before={"status": current.value},
+        # The status is unchanged on purpose, and saying so explicitly stops a later reader
+        # concluding the audit trail lost a transition.
+        after={"status": current.value, "reason": reason},
+    )
+
+    return RequestedProof(
+        order_id=order_id,
+        reference_code=row.reference_code,
+        reason=reason,
+        buyer=await _buyer_of(session, member_id),
     )
 
 
@@ -929,22 +1282,7 @@ async def cancel_order(
     assert_transition(current, OrderStatus.CANCELLED)
 
     released = await holds.release_seats(session, order_id)
-
-    # Give the code use back. The redemption row is what the per-member limit counts, so
-    # leaving it would charge the member a use for an order that never happened.
-    code_id = (
-        await session.execute(
-            text(
-                "DELETE FROM discount_code_redemption WHERE order_id = :order_id RETURNING code_id"
-            ),
-            {"order_id": order_id},
-        )
-    ).scalar_one_or_none()
-    if code_id is not None:
-        await session.execute(
-            text("UPDATE discount_code SET used_count = used_count - 1 WHERE code_id = :id"),
-            {"id": code_id},
-        )
+    await _release_code_use(session, order_id)
 
     await session.execute(
         text(

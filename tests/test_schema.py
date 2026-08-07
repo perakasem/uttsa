@@ -124,7 +124,7 @@ class TestAppendOnly:
         row_id = uuid.uuid4()
         db.execute(
             "INSERT INTO audit_log (id, actor_id, action, entity_type, source)"
-            " VALUES (%s, %s, 'test', 'test', 'pytest')",
+            " VALUES (%s, %s, 'test', 'test', 'system')",
             (row_id, uuid.uuid4()),
         )
         return row_id
@@ -174,7 +174,7 @@ class TestErasureSemantics:
         )
         db.execute(
             "INSERT INTO audit_log (actor_id, action, entity_type, source)"
-            " VALUES (%s, 'test', 'test', 'pytest')",
+            " VALUES (%s, 'test', 'test', 'system')",
             (actor_id,),
         )
         db.execute("DELETE FROM audit_actor WHERE actor_id = %s", (actor_id,))
@@ -443,6 +443,76 @@ class TestChunk4Schema:
             " VALUES (%s, %s, 1, 'converted', %s)",
             (ids["event_id"], ids["user_id"], ids["order_id"]),
         )
+
+
+class TestFinanceQueueSchema:
+    """Chunk 5's four schema changes (F-PAY-06, F-PAY-08, F-PAY-11, F-AUD-02)."""
+
+    def test_the_proof_bucket_is_private(self, db: psycopg.Connection) -> None:
+        row = db.execute(
+            "SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets"
+            " WHERE id = 'payment-proofs'"
+        ).fetchone()
+        assert row is not None, "the payment-proofs bucket was not created"
+        assert row[0] is False, "F-PAY-11: the proof bucket must never be public"
+        assert row[1] == 10485760
+        assert "image/jpeg" in row[2] and "text/html" not in row[2]
+
+    def test_no_policy_lets_a_leaked_key_reach_a_proof(self, db: psycopg.Connection) -> None:
+        # The absence of a policy IS the control: storage.objects denies by default, so
+        # anon/authenticated can do nothing with these objects under any circumstances.
+        # The only way in is a signed URL FastAPI mints after checking the caller's role.
+        forced = db.execute(
+            "SELECT relrowsecurity FROM pg_class WHERE oid = 'storage.objects'::regclass"
+        ).fetchone()
+        assert forced == (True,)
+
+        policies = db.execute(
+            "SELECT policyname, qual FROM pg_policies"
+            " WHERE schemaname = 'storage' AND tablename = 'objects'"
+        ).fetchall()
+        offenders = [p[0] for p in policies if p[1] and "payment-proofs" in p[1]]
+        assert offenders == [], f"a policy exposes the proof bucket: {offenders}"
+
+    def test_the_notification_stamps_start_null(self, db: psycopg.Connection) -> None:
+        # F-PAY-08: "notify once" is only checkable because these are null until a send.
+        ids = _seed_order_chain(db)
+        row = db.execute(
+            'SELECT urgent_notified_at, escalated_at FROM "order" WHERE id = %s',
+            (ids["order_id"],),
+        ).fetchone()
+        assert row == (None, None)
+
+    def test_the_queue_has_an_index_on_its_slice(self, db: psycopg.Connection) -> None:
+        definition = db.execute(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = 'order_pending_verification_idx'"
+        ).fetchone()
+        assert definition is not None
+        assert "pending_verification" in definition[0]
+
+    @pytest.mark.parametrize("source", ["portal", "pos", "system", "cli"])
+    def test_the_vocabulary_admits_every_source_f_aud_02_names(
+        self, db: psycopg.Connection, source: str
+    ) -> None:
+        db.execute(
+            "INSERT INTO audit_log (actor_id, action, entity_type, source)"
+            " VALUES (%s, 'test.source', 'test', %s)",
+            (uuid.uuid4(), source),
+        )
+
+    @pytest.mark.parametrize("source", ["api", "pg_cron", "", "PORTAL"])
+    def test_the_vocabulary_refuses_anything_else(
+        self, db: psycopg.Connection, source: str
+    ) -> None:
+        # 'api' and 'pg_cron' are the two spellings the code used before chunk 5. Rows
+        # already carrying them survive untouched — audit_log is append-only, which is why
+        # the constraint is NOT VALID — but nothing new may join them.
+        with pytest.raises(psycopg.errors.CheckViolation, match="audit_log_source_vocabulary"):
+            db.execute(
+                "INSERT INTO audit_log (actor_id, action, entity_type, source)"
+                " VALUES (%s, 'test.source', 'test', %s)",
+                (uuid.uuid4(), source),
+            )
 
 
 class TestModelMigrationDrift:

@@ -14,9 +14,10 @@ Every message links the versioned privacy notice (`F-PRV-12`).
 from __future__ import annotations
 
 import datetime
+from dataclasses import dataclass
 
+from api.domain.money import Money, sum_by_currency
 from api.email import EmailMessage
-from api.domain.money import Money
 
 SIGN_OFF = "— UTTSA"
 
@@ -245,6 +246,284 @@ def registration_received(
             f"{caution}\n"
             "Once a finance officer has confirmed the payment against our account, your "
             "tickets are emailed to each ticket holder. This can take up to 48 hours.\n"
+            + _footer(privacy_notice_url)
+        ),
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Chunk 5: the finance verification queue (F-PAY-05..09, F-TKT-01)
+# --------------------------------------------------------------------------------------
+
+
+def payment_confirmed_holder(
+    to: str,
+    name: str | None,
+    event_title: str,
+    starts_at: datetime.datetime,
+    ticket_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-TKT-01: one email per holder, carrying their own ticket — not the buyer's.
+
+    **Email is the primary delivery channel**, because issuance is asynchronous and the
+    holder is not on the site when it happens. They may not even have an account: an
+    unlinked guest gets this message and nothing else, which is the single exception
+    `F-GST-11` carves out of "unlinked guests are never a comms audience".
+
+    `name` is optional for the same reason `event_cancelled` allows it — a guest the buyer
+    named only by email has no name to greet.
+
+    The QR lives behind `ticket_url` rather than in the body. A pasted token is a
+    credential in a mail client's search index, and the link is what chunk 6 replaces with
+    a PDF and a Wallet pass without rewriting this message.
+    """
+    greeting = f"Hi {name},\n\n" if name else "Hello,\n\n"
+    return EmailMessage(
+        to=to,
+        subject=f"Your ticket for {event_title}",
+        body=(
+            f"{greeting}"
+            f"You have a ticket for {event_title} on {starts_at.date().isoformat()}.\n\n"
+            f"Your ticket and its QR code: {ticket_url}\n\n"
+            "Show the QR code at the door. It is yours alone and works only at this "
+            "event.\n\n"
+            "If you cannot open the link on the night, bring photo ID — an exec can find "
+            "you by name.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def payment_confirmed_buyer(
+    to: str,
+    name: str,
+    event_title: str,
+    reference_code: str,
+    amount_paid: Money,
+    ticket_count: int,
+    points_deducted: int,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-05: the officer matched the payment. The buyer's receipt, not a ticket.
+
+    Says where the other tickets went without naming the guests. The buyer already knows
+    who they invited, and repeating a guest's address back into a third mailbox spreads
+    third-party PII for no benefit (`F-GST-11`).
+    """
+    others = ticket_count - 1
+    distribution = (
+        f"{ticket_count} tickets were issued. Each holder has been emailed their own.\n"
+        if others > 0
+        else "Your ticket has been emailed to you.\n"
+    )
+    spent = f"Points used: {points_deducted}\n" if points_deducted else ""
+    return EmailMessage(
+        to=to,
+        subject=f"Payment confirmed: {event_title} — {reference_code}",
+        body=(
+            f"Hi {name},\n\n"
+            f"We have matched your payment for {event_title} against our account. Your "
+            "registration is confirmed.\n\n"
+            f"Reference code: {reference_code}\n"
+            f"Amount paid: {_money(amount_paid)}\n"
+            f"{spent}"
+            f"\n{distribution}"
+            "\nIf a ticket has not arrived, check the spam folder first, then reply to "
+            "this email.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def payment_rejected(
+    to: str,
+    name: str,
+    event_title: str,
+    reference_code: str,
+    reason: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-05: the officer could not find the payment. The seats are gone.
+
+    The reason is the whole message. A member who is told only "rejected" cannot tell a
+    typo in the reference code from a transfer that never left their bank, and the seats
+    have already been released either way.
+
+    Quotes no amount, for the same reason `hold_expired` does not: the order is over, and
+    naming a figure invites them to send it again into the same gap.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"We could not confirm your payment for {event_title}",
+        body=(
+            f"Hi {name},\n\n"
+            f"A finance officer reviewed your registration ({reference_code}) for "
+            f"{event_title} and could not confirm the payment.\n\n"
+            f"Reason: {reason}\n\n"
+            "The seats have been released and nothing has been charged. Any points or "
+            "discount code you used are back on your account.\n\n"
+            "If you believe the payment did go through, reply to this email with the date "
+            "and the last four digits of the account it came from, and we will look "
+            "again.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def proof_requested(
+    to: str,
+    name: str,
+    event_title: str,
+    reference_code: str,
+    reason: str,
+    upload_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-06: the officer needs a better screenshot. **The seats are still held.**
+
+    Saying so is the point of the message. This is the one finance outcome that changes
+    nothing about the order, and a member who reads it as a rejection will either register
+    a second time or give up on a seat that is still theirs.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"We need another look at your payment for {event_title}",
+        body=(
+            f"Hi {name},\n\n"
+            f"A finance officer looked at the payment proof for your registration "
+            f"({reference_code}) and needs a clearer one.\n\n"
+            f"What we need: {reason}\n\n"
+            "**Your seats are still held** and your registration is unchanged. Nothing "
+            "expires while we wait.\n\n"
+            f"Upload another screenshot here: {upload_url}\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class PendingVerification:
+    """One row of the finance queue, as the digest and the escalation render it.
+
+    Carries `amount_due` as a `Money` rather than a number so the templates below cannot
+    accidentally add two currencies together — the type refuses.
+    """
+
+    reference_code: str
+    buyer_name: str
+    event_title: str
+    starts_at: datetime.datetime
+    amount_due: Money
+    waiting_hours: int
+    urgent: bool
+
+
+def _queue_lines(pending: list[PendingVerification]) -> str:
+    return "\n".join(
+        f"  {'[URGENT] ' if row.urgent else ''}{row.reference_code}  "
+        f"{row.event_title} ({row.starts_at.date().isoformat()})  "
+        f"{row.buyer_name}  {_money(row.amount_due)}  waiting {row.waiting_hours}h"
+        for row in pending
+    )
+
+
+def _totals_per_currency(pending: list[PendingVerification]) -> str:
+    """Per-currency subtotals, and **never** a combined figure (§6.2, `F-ANL-05`).
+
+    There is no rate between CAD and THB anywhere in this system, so a single "total
+    outstanding" could only be produced by inventing one. Each currency is its own line and
+    they are not added together — `sum_by_currency` is what makes that structural rather
+    than a habit.
+    """
+    totals = sum_by_currency(row.amount_due for row in pending)
+    return "\n".join(f"  {_money(total)}" for total in totals.values())
+
+
+def finance_digest(
+    to: str,
+    name: str,
+    pending: list[PendingVerification],
+    queue_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-08: the recurring nudge. Finance is nudged, not trusted to poll.
+
+    Ordered by **event start**, ascending, the same as the queue itself — the event
+    tomorrow outranks the order submitted first, and a digest sorted differently from the
+    screen it links to teaches the officer to distrust one of them.
+    """
+    urgent_count = sum(1 for row in pending if row.urgent)
+    headline = f"{len(pending)} registration(s) awaiting verification"
+    if urgent_count:
+        headline += f", {urgent_count} of them urgent"
+    return EmailMessage(
+        to=to,
+        subject=f"UTTSA finance queue: {headline}",
+        body=(
+            f"Hi {name},\n\n"
+            f"{headline}. Soonest event first:\n\n"
+            f"{_queue_lines(pending)}\n\n"
+            "Outstanding, per currency:\n"
+            f"{_totals_per_currency(pending)}\n\n"
+            f"Work the queue here: {queue_url}\n\n"
+            "An order marked URGENT is for an event starting within 48 hours. Those "
+            "members may reach the door before their ticket does.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def urgent_verification(
+    to: str,
+    name: str,
+    pending: PendingVerification,
+    queue_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-08: an immediate, separate message — not a line in the next digest.
+
+    The digest runs on a cadence; an event 40 hours out does not. This is sent once per
+    order, which is what `order.urgent_notified_at` is for.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"Urgent verification: {pending.event_title} — {pending.reference_code}",
+        body=(
+            f"Hi {name},\n\n"
+            f"A registration is waiting on verification for {pending.event_title}, which "
+            f"starts on {pending.starts_at.date().isoformat()} — within 48 hours.\n\n"
+            f"Reference code: {pending.reference_code}\n"
+            f"Buyer: {pending.buyer_name}\n"
+            f"Amount due: {_money(pending.amount_due)}\n\n"
+            f"Verify it here: {queue_url}\n\n"
+            "If this is not confirmed before doors, the member arrives without a ticket "
+            "and has to be found by name at check-in.\n" + _footer(privacy_notice_url)
+        ),
+    )
+
+
+def verification_escalated(
+    to: str,
+    name: str,
+    pending: list[PendingVerification],
+    queue_url: str,
+    privacy_notice_url: str,
+) -> EmailMessage:
+    """F-PAY-08: the daily escalation to Admin for anything older than 36 hours.
+
+    Addressed to Admin rather than to finance because the thing being reported is that
+    finance has not acted. §14 names a single finance officer as a pipeline risk; this is
+    the message that makes the stall visible to somebody who can add a second one.
+    """
+    return EmailMessage(
+        to=to,
+        subject=f"Escalation: {len(pending)} registration(s) unverified for over 36 hours",
+        body=(
+            f"Hi {name},\n\n"
+            f"{len(pending)} registration(s) have been waiting on finance verification for "
+            "more than 36 hours:\n\n"
+            f"{_queue_lines(pending)}\n\n"
+            "Outstanding, per currency:\n"
+            f"{_totals_per_currency(pending)}\n\n"
+            f"The queue is here: {queue_url}\n\n"
+            "Members in this list have paid and are holding seats without tickets. If the "
+            "finance officers are unavailable, an admin can verify these directly.\n"
             + _footer(privacy_notice_url)
         ),
     )

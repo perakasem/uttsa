@@ -10,7 +10,7 @@
  * code is the most prominent thing on it: it is the join key a finance officer searches the
  * bank by, and an order paid without it is an order nobody can match.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { api, ApiError, formatMoney, newIdempotencyKey } from "../api/client";
@@ -102,6 +102,10 @@ export function OrderPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  // An object already in the bucket, and the key that submits it. Survives a failed submit
+  // so a retry re-sends the same claim instead of uploading the file a second time.
+  const pendingProof = useRef<{ objectKey: string; key: string } | null>(null);
 
   const load = useCallback(() => {
     if (!orderId) return;
@@ -115,6 +119,37 @@ export function OrderPage() {
   }, [orderId]);
 
   useEffect(load, [load]);
+
+  /**
+   * The three-step proof flow (F-PAY-11).
+   *
+   * The bytes never touch the API: the browser asks for a short-lived upload URL scoped to
+   * one object key, PUTs the file straight to the private bucket, and only then tells the
+   * API which key to look at. The PUT is a bare `fetch` on purpose — it addresses Supabase
+   * Storage, not FastAPI, and must carry no bearer token of ours.
+   *
+   * Each key names a *logical operation* and is reused across that operation's retries
+   * (NFR-REL-01). The submit key is minted once the object exists, because "submit this
+   * object" is what is being retried — a key minted per click would replay the previous
+   * refusal at a member who has since chosen a different file.
+   */
+  async function uploadProof(id: string, file: File) {
+    if (!pendingProof.current) {
+      const target = await api.proofUploadTarget(id, file.name, newIdempotencyKey());
+      const put = await fetch(target.upload_url, {
+        method: "PUT",
+        body: file,
+        headers: { "content-type": file.type },
+      });
+      if (!put.ok) {
+        throw new Error("The upload did not finish. Check your connection and try again.");
+      }
+      pendingProof.current = { objectKey: target.object_key, key: newIdempotencyKey() };
+    }
+    await api.submitProof(id, pendingProof.current.objectKey, pendingProof.current.key);
+    pendingProof.current = null;
+    setProofFile(null);
+  }
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -189,17 +224,30 @@ export function OrderPage() {
             transfer. It is how we match your payment to this order.
           </p>
           <p>
-            Once you have paid, tell us here. A finance officer checks it against the bank,
-            and your tickets are emailed to each holder within 48 hours.
+            Once you have paid, upload a screenshot or receipt here. A finance officer checks
+            it against the bank, and your tickets are emailed to each holder within 48 hours.
+          </p>
+          <p>
+            <label htmlFor="proof">Payment screenshot or receipt</label>
+            <input
+              id="proof"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              disabled={busy}
+              onChange={(event) => {
+                // A new file is a new upload, so the half-finished one is forgotten along
+                // with the key that named it.
+                pendingProof.current = null;
+                setProofFile(event.target.files?.[0] ?? null);
+              }}
+            />
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !proofFile}
             onClick={() =>
               run(
-                // One key for this operation, reused across retries (NFR-REL-01). The
-                // uploaded object arrives in a later chunk; this records the claim.
-                () => api.submitProof(order.id, `proofs/${order.id}`, newIdempotencyKey()),
+                () => uploadProof(order.id, proofFile as File),
                 "Thanks — a finance officer will check this against the bank.",
               )
             }

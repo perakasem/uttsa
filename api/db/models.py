@@ -457,6 +457,10 @@ class Order(Base):
     reference_code: Mapped[str] = mapped_column(Text, unique=True)
     hold_expires_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     urgent: Mapped[bool] = mapped_column(Boolean)
+    # F-PAY-08: written after the notification is sent, so a mail outage retries rather than
+    # losing the nudge. Their nullness is what makes "notify once" checkable.
+    urgent_notified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    escalated_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     created_at: Mapped[datetime.datetime] = mapped_column(TIMESTAMP(timezone=True))
 
     gross = money_property("gross_minor", "currency")

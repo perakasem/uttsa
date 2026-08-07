@@ -46,7 +46,11 @@ class Settings(BaseSettings):
 
     supabase_url: str
     supabase_anon_key: str = ""
-    # CLI and scheduled jobs only. Never imported by a route module.
+    # Never used to reach *data*: no route builds a PostgREST or database client with this.
+    # The CLI, scheduled jobs, and `api/storage.py` are the only importers — the last
+    # because minting a signed URL for a private object is inherently request-time work,
+    # and the alternative (a storage policy) would decide access somewhere the caller's
+    # role is not known. See F-PAY-11 and the storage section of CLAUDE.md.
     supabase_service_role_key: str = ""
 
     jwt_issuer: str = ""
@@ -59,6 +63,19 @@ class Settings(BaseSettings):
     # precisely so a symmetric token can never be waved through as an access token.
     card_token_secret: str = ""
     card_token_ttl_seconds: int = Field(default=300, ge=30, le=300)  # F-MEM-02: TTL <= 5 min
+
+    # Signs the ticket QR (F-TKT-01). A third secret, not a reuse of the card's: the two
+    # tokens have different lifetimes, different subjects and different verifiers, and
+    # sharing a key is what would let one be presented as the other.
+    ticket_token_secret: str = ""
+
+    # Payment proofs (F-PAY-11). The bucket is private and carries no storage policy, so
+    # the only way to an object is a signed URL minted after FastAPI checks the role.
+    proof_bucket: str = "payment-proofs"
+    # F-PAY-11 says <= 60s. A ceiling, not a default — same shape as card_token_ttl_seconds.
+    proof_url_ttl_seconds: int = Field(default=60, ge=10, le=60)
+    proof_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
+    storage_timeout_seconds: float = Field(default=15.0, gt=0)
 
     # The consent version the form must be submitted against (F-PRV-02).
     consent_version: str = "2026-08-01"
@@ -148,6 +165,7 @@ def assert_signing_secrets(settings: Settings) -> None:
     """
     named = (
         ("CARD_TOKEN_SECRET", settings.card_token_secret),
+        ("TICKET_TOKEN_SECRET", settings.ticket_token_secret),
         ("APPLICATION_HISTORY_SALT", settings.application_history_salt),
     )
     missing = [name for name, value in named if not value or value == "change-me"]

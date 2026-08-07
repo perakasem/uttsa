@@ -112,7 +112,7 @@ class TestPurgeSideEffects:
         stale = _account(db, age_days=31)
         db.execute(
             "INSERT INTO audit_log (actor_id, action, entity_type, source)"
-            " VALUES (%s, 'something.happened', 'test', 'pytest')",
+            " VALUES (%s, 'something.happened', 'test', 'system')",
             (stale,),
         )
         _purge(db)
@@ -153,7 +153,7 @@ class TestPurgeSideEffects:
         db.execute(
             "INSERT INTO audit_log (actor_id, action, entity_type, after, source)"
             " VALUES (%s, 'application.rejected', 'membership_application',"
-            "         '{\"status\": \"rejected\"}'::jsonb, 'api')",
+            "         '{\"status\": \"rejected\"}'::jsonb, 'portal')",
             (rejected,),
         )
         _purge(db)
@@ -175,7 +175,9 @@ class TestPurgeSideEffects:
         assert entry is not None
         assert entry[0] == "account.purged"
         assert entry[1]["reason"] == "prospect_30d"
-        assert entry[2] == "pg_cron"
+        # F-AUD-02's vocabulary is portal | pos | system | cli. 'pg_cron' named the
+        # scheduler; the word for "not a human" is 'system'.
+        assert entry[2] == "system"
 
     def test_application_and_invites_cascade(self, db: psycopg.Connection) -> None:
         rejected = _account(db, roles="{applicant}", application=("rejected", 20))

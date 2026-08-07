@@ -10,10 +10,12 @@ import pytest
 from sqlalchemy.pool import NullPool
 
 from api.config import (
+    MIN_SECRET_BYTES,
     ConfigurationError,
     Settings,
     assert_connection_role,
     assert_session_mode,
+    assert_signing_secrets,
 )
 from api.db.session import build_engine_kwargs
 
@@ -83,6 +85,46 @@ class TestTheAppRefusesToBoot:
         with pytest.raises(ConfigurationError, match="6543"):
             async with LifespanManager(app):
                 pass  # pragma: no cover - reaching here is the failure
+
+
+class TestSigningSecrets:
+    """Three secrets, each refused independently (F-MEM-02, F-TKT-01, F-PRV-11)."""
+
+    SECRETS = ("card_token_secret", "ticket_token_secret", "application_history_salt")
+    GOOD = "a-secret-long-enough-to-clear-the-hmac-sha256-block-size-limit"
+
+    def _settings(self, **overrides: str) -> Settings:
+        values = dict.fromkeys(self.SECRETS, self.GOOD)
+        values.update(overrides)
+        return Settings(database_url=SESSION_URL, supabase_url="http://127.0.0.1:54321", **values)
+
+    def test_all_three_present_boots(self) -> None:
+        assert_signing_secrets(self._settings())
+
+    @pytest.mark.parametrize("secret", SECRETS)
+    @pytest.mark.parametrize("bad", ["", "change-me"])
+    def test_a_blank_or_placeholder_secret_refuses_to_boot(self, secret: str, bad: str) -> None:
+        # A blank secret does not fail — it signs, and every artefact in the world verifies
+        # against it. Parametrized per secret so adding a fourth cannot silently skip one.
+        with pytest.raises(ConfigurationError, match=secret.upper()):
+            assert_signing_secrets(self._settings(**{secret: bad}))
+
+    @pytest.mark.parametrize("secret", SECRETS)
+    def test_a_short_secret_refuses_to_boot(self, secret: str) -> None:
+        # Below HMAC-SHA256's block size PyJWT only warns, and a warning is not a control.
+        short = "x" * (MIN_SECRET_BYTES - 1)
+        with pytest.raises(ConfigurationError, match=str(MIN_SECRET_BYTES)):
+            assert_signing_secrets(self._settings(**{secret: short}))
+
+    def test_the_example_env_names_every_secret_the_boot_requires(self) -> None:
+        # The refusal is only useful if a new deployment can discover what to set. A secret
+        # enforced at boot but absent from .env.example is a first-run failure with no fix
+        # in the repo.
+        from pathlib import Path
+
+        example = (Path(__file__).resolve().parent.parent / ".env.example").read_text()
+        for secret in self.SECRETS:
+            assert secret.upper() in example, f"{secret.upper()} missing from .env.example"
 
 
 class TestConnectionRole:

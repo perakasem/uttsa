@@ -28,6 +28,44 @@ from tests.test_events import (
     set_price,
 )
 
+# For tests that call orders.confirm_order directly. Routes read the real one from
+# settings; these do not go through a route, so they need something to sign with.
+TICKET_SECRET = "test-ticket-secret-not-a-real-one-and-well-over-thirty-two-bytes"
+
+# A minimal PNG. Real bytes, because the proof route asks Storage what actually landed
+# rather than trusting the key it was handed (F-PAY-11).
+PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 60
+
+
+async def upload_proof(
+    app_client: httpx.AsyncClient, member: Any, order_id: str, **overrides: Any
+) -> httpx.Response:
+    """Drive the whole proof flow: mint an upload URL, PUT the file, submit the key.
+
+    Deliberately the real path rather than a fabricated `image_ref`. The route verifies
+    the object exists in the bucket, so a test that skips the upload is testing the
+    refusal, not the flow.
+    """
+    target = await app_client.post(
+        f"/orders/{order_id}/proof-upload",
+        json={"filename": overrides.pop("filename", "receipt.png")},
+        headers=idem(member),
+    )
+    assert target.status_code == 200, target.text
+    body = target.json()
+
+    async with httpx.AsyncClient(timeout=15.0) as raw:
+        put = await raw.put(
+            body["upload_url"], content=PROOF_BYTES, headers={"content-type": "image/png"}
+        )
+        assert put.status_code == 200, put.text
+
+    return await app_client.post(
+        f"/orders/{order_id}/proof",
+        json={"image_ref": body["object_key"], **overrides},
+        headers=idem(member),
+    )
+
 
 async def bookable_event(
     app_client: httpx.AsyncClient,

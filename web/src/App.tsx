@@ -13,6 +13,7 @@ import { Status } from "./pages/Status";
 import { ApplicationQueue } from "./pages/exec/ApplicationQueue";
 import { DiscountCodes } from "./pages/exec/DiscountCodes";
 import { EventEditor } from "./pages/exec/EventEditor";
+import { FinanceQueue } from "./pages/exec/FinanceQueue";
 import { EventList } from "./pages/exec/EventList";
 import { RouteGuard } from "./routing/RouteGuard";
 
@@ -44,6 +45,7 @@ export function App() {
                   <Route path="/exec/events" element={<EventList />} />
                   <Route path="/exec/events/:eventId" element={<EventEditor />} />
                   <Route path="/exec/discount-codes" element={<DiscountCodes />} />
+                  <Route path="/exec/finance" element={<FinanceQueue />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </RouteGuard>

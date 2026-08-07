@@ -26,6 +26,7 @@ from api.routes import (
     applications,
     discounts,
     events,
+    finance,
     invites,
     me,
     membership,
@@ -92,6 +93,7 @@ def create_app(
     app.include_router(payment_instructions.router)
     app.include_router(waitlist.router)
     app.include_router(orders.router)
+    app.include_router(finance.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

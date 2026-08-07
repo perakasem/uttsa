@@ -53,7 +53,8 @@ class TestWriteAudit:
             "SELECT action, entity_type, after, source FROM audit_log WHERE actor_id = %s",
             (actor.id,),
         ).fetchone()
-        assert log == ("role_invite.issued", "role_invite", {"target_role": "exec"}, "api")
+        # F-AUD-02's default: a request handler acting for a signed-in human is `portal`.
+        assert log == ("role_invite.issued", "role_invite", {"target_role": "exec"}, "portal")
 
         snapshot = db.execute(
             "SELECT name, email, role_at_time FROM audit_actor WHERE actor_id = %s", (actor.id,)
@@ -106,12 +107,12 @@ class TestWriteAudit:
             "account.purged",
             "users",
             entity_id,
-            source="pg_cron",
+            source="system",
         )
         await session.commit()
         assert db.execute(
             "SELECT actor_id, source FROM audit_log WHERE entity_id = %s", (entity_id,)
-        ).fetchone() == (SYSTEM_ACTOR_ID, "pg_cron")
+        ).fetchone() == (SYSTEM_ACTOR_ID, "system")
 
 
 class TestErasure:

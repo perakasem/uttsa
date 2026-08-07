@@ -21,7 +21,11 @@ from api.config import Settings, get_settings
 from api.db.models import UserRole
 from api.db.session import create_engine, create_session_factory
 from api.email import LoggingEmailSender
-from api.jobs import run_event_maintenance, run_membership_maintenance
+from api.jobs import (
+    run_event_maintenance,
+    run_finance_notifications,
+    run_membership_maintenance,
+)
 
 cli = typer.Typer(help="UTTSA portal operator commands.")
 
@@ -178,6 +182,38 @@ def event_maintenance() -> None:
     should not have two writers — the same reasoning as `membership-maintenance`.
     """
     asyncio.run(_event_maintenance())
+
+
+async def _finance_notifications() -> None:
+    settings = get_settings()
+    engine = create_engine(settings)
+    factory = create_session_factory(engine)
+    sender = LoggingEmailSender()
+    try:
+        async with factory() as session:
+            report = await run_finance_notifications(session, sender, settings)
+            await session.commit()
+        typer.echo(
+            f"digests sent: {report.digests_sent}; "
+            f"urgent orders notified: {report.urgent_sent}; "
+            f"orders escalated: {report.escalations_sent}"
+        )
+    finally:
+        await engine.dispose()
+
+
+@cli.command("finance-notifications")
+def finance_notifications() -> None:
+    """Nudge finance and escalate stale verifications to Admin (F-PAY-08).
+
+    Schedule on the digest cadence, which F-PAY-08 puts at every 4h in business hours —
+    e.g. `0 9,13,17 * * *`. The urgent notice and the 36h escalation ride the same pass;
+    both are stamped once per order, so a more frequent schedule sends them sooner without
+    sending them twice.
+
+    Not pg_cron: every one of the three passes is an email.
+    """
+    asyncio.run(_finance_notifications())
 
 
 if __name__ == "__main__":

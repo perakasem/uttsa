@@ -69,7 +69,7 @@ class TestAppendOnlyPoliciesStayNarrow:
         try:
             db.execute(
                 "INSERT INTO audit_log (actor_id, action, entity_type, source)"
-                " VALUES (%s, 'test', 'test', 'pytest')",
+                " VALUES (%s, 'test', 'test', 'portal')",
                 (uuid.uuid4(),),
             )
         finally:

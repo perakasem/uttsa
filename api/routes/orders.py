@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api import orders
+from api import orders, storage
 from api.auth.dependencies import CurrentUser, require_active_member
 from api.auth.roles import has_any
 from api.config import Settings
@@ -87,11 +87,28 @@ class OrderRequest(QuoteRequest):
     waitlist_entry_id: uuid.UUID | None = None
 
 
+class ProofUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Only the extension survives. The object key itself is minted server-side, so a
+    # member cannot name a path outside their own order's folder.
+    filename: str = Field(min_length=1, max_length=255)
+
+
+class ProofUploadView(BaseModel):
+    """Where to PUT the file, and the key to hand back once it lands."""
+
+    object_key: str
+    upload_url: str
+    expires_in: int
+
+
 class ProofRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # An opaque object key. Chunk 5 owns the private bucket it points into, the upload, and
-    # the signed URLs that read it back; nothing here interprets it.
+    # The key returned by `/proof-upload`. **The route verifies it before delegating**:
+    # `api/orders.py` still treats it as opaque, but the bytes never passed through this
+    # process, so somebody has to ask Storage what actually landed.
     image_ref: str = Field(min_length=1)
 
 
@@ -275,6 +292,7 @@ async def create_order(
     `F-EVT-09` gates who may **register**, and `require_active_member` is the other half:
     an expired member reaches a read-only portal, not a checkout.
     """
+    settings: Settings = request.app.state.settings
     try:
         event = await orders.load_event(session, event_id, user)
         created = await orders.create_order(
@@ -288,6 +306,8 @@ async def create_order(
             points_requested=body.points,
             permission_affirmed=body.permission_affirmed,
             waitlist_entry_id=body.waitlist_entry_id,
+            # A zero-due order confirms inline and its tickets are issued for real.
+            ticket_token_secret=settings.ticket_token_secret,
         )
     except _REFUSALS as exc:
         raise _as_http(exc) from exc
@@ -295,7 +315,6 @@ async def create_order(
     view = await _order_view(session, created.order_id, user)
 
     if created.status is OrderStatus.AWAITING_PAYMENT:
-        settings: Settings = request.app.state.settings
         # A registration with no payment instructions is a member holding a reference code
         # and nowhere to send it. Surfacing the gap beats sending a blank section.
         instructions = view.payment_instructions or (
@@ -346,16 +365,65 @@ async def get_order(
         raise _as_http(exc) from exc
 
 
+@router.post("/orders/{order_id}/proof-upload", response_model=ProofUploadView)
+async def proof_upload_target(
+    order_id: uuid.UUID,
+    body: ProofUploadRequest,
+    user: CurrentUser,
+    member: ActiveMember,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(session_dependency)],
+) -> ProofUploadView:
+    """A short-lived URL the browser PUTs one screenshot to (`F-PAY-11`).
+
+    The image bytes never reach this process: the browser uploads straight to the private
+    bucket, then posts the returned key to `/proof`. The URL authorizes one write at one
+    path, so it cannot be replayed against another order's folder.
+    """
+    settings: Settings = request.app.state.settings
+    await _assert_buyer(session, order_id, user)
+    try:
+        key = storage.object_key_for(order_id, body.filename)
+        target = await storage.create_upload_url(settings, key)
+    except storage.ProofRejected as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except storage.StorageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"proof storage: {exc}"
+        ) from exc
+    return ProofUploadView(
+        object_key=target.object_key,
+        upload_url=target.upload_url,
+        expires_in=target.expires_in,
+    )
+
+
 @router.post("/orders/{order_id}/proof", response_model=OrderView)
 async def submit_proof(
     order_id: uuid.UUID,
     body: ProofRequest,
     user: CurrentUser,
     member: ActiveMember,
+    request: Request,
     session: Annotated[AsyncSession, Depends(session_dependency)],
 ) -> OrderView:
-    """`F-PAY-04`: the member paid off-platform. The hold becomes indefinite."""
+    """`F-PAY-04`: the member paid off-platform. The hold becomes indefinite.
+
+    The object is checked here, before delegating. Without it a member could claim a proof
+    they never uploaded and park an order in the finance queue indefinitely — the direct
+    upload means this process saw none of the bytes, so it has to ask.
+    """
+    settings: Settings = request.app.state.settings
     await _assert_buyer(session, order_id, user)
+    try:
+        await storage.assert_proof_of(settings, order_id, body.image_ref)
+    except storage.ProofRejected as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except storage.StorageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"proof storage: {exc}"
+        ) from exc
+
     try:
         await orders.submit_proof(session, order_id=order_id, image_ref=body.image_ref, actor=user)
     except _REFUSALS as exc:

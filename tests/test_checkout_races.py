@@ -27,7 +27,7 @@ from api import orders
 from api.audit import Actor
 from api.db.models import User, UserRole
 from api.domain.money import Currency
-from tests.test_checkout import bookable_event, buyer_with, idem
+from tests.test_checkout import TICKET_SECRET, bookable_event, buyer_with, idem
 from tests.test_events import ADMIN_DSN
 
 
@@ -84,6 +84,7 @@ async def attempt_order(
                 code=code,
                 points_requested=points,
                 permission_affirmed=True,
+                ticket_token_secret=TICKET_SECRET,
             )
             await session.commit()
             return "won"
@@ -220,6 +221,7 @@ class TestConcurrentPointsRedemption:
                     # to one event, and this test is about points, not seats.
                     guests=[],
                     points_requested=1500,
+                    ticket_token_secret=TICKET_SECRET,
                 )
                 order_ids.append(created.order_id)
                 await session.commit()
@@ -240,7 +242,10 @@ class TestConcurrentPointsRedemption:
                 try:
                     await barrier.wait()
                     await orders.confirm_order(
-                        session, order_id=order_id, actor=Actor.from_user(buyer)
+                        session,
+                        order_id=order_id,
+                        actor=Actor.from_user(buyer),
+                        ticket_token_secret=TICKET_SECRET,
                     )
                     await session.commit()
                     return "won"

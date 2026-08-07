@@ -1,4 +1,5 @@
-"""Scheduled maintenance: memberships (F-MEM-05) and events (F-EVT-04, F-EVT-05).
+"""Scheduled maintenance: memberships (F-MEM-05), events (F-EVT-04, F-EVT-05) and the
+finance nudges (F-PAY-08).
 
 `docs/plan.md` lists hold expiry and waitlist promotion as pg_cron work. They are here
 instead, and the reason is the same one recorded below for the membership job: **waitlist
@@ -26,6 +27,7 @@ an authorization decision (F-MEM-05).
 from __future__ import annotations
 
 import datetime
+import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import text
@@ -33,6 +35,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.audit import Actor, write_audit
 from api.config import Settings
+from api.db.models import UserRole
+from api.domain.money import Currency, Money
 from api.email import EmailSender
 from api.emails import templates
 
@@ -245,7 +249,7 @@ async def _lapse_unclaimed_offers(session: AsyncSession, system: Actor) -> int:
     of the queue.
 
     **`claimed` is swept alongside `offered`.** Both hold a seat that has no ticket behind
-    it, and `_promote_one_event` counts both against capacity, so both need a way out. A
+    it, and `promote_one_event` counts both against capacity, so both need a way out. A
     claim that never reaches checkout used to hold its seat indefinitely; chunk 4 gave the
     claim its own expiry (the claim route re-stamps `claim_expires_at` on the way in) and
     this is the sweep that acts on it. An entry that did reach checkout is `converted` and
@@ -300,17 +304,23 @@ async def _promote_waitlists(
 
     offers_made = 0
     for event_id in candidates:
-        offers_made += await _promote_one_event(session, sender, settings, system, event_id)
+        offers_made += await promote_one_event(session, sender, settings, system, event_id)
     return offers_made
 
 
-async def _promote_one_event(
+async def promote_one_event(
     session: AsyncSession,
     sender: EmailSender,
     settings: Settings,
     system: Actor,
     event_id: object,
 ) -> int:
+    """Offer any free seats at one event to the head of its waitlist. Returns offers made.
+
+    Public because the finance reject path calls it too (`F-PAY-05`: "release seats,
+    promote waitlist"). Freeing a seat and telling the next person about it is one fact,
+    and splitting it across two callers is how a seat comes free that nobody hears about.
+    """
     # The same lock the hold path takes (api/holds.py). Without it this job and a live
     # checkout can both look at the last seat and both conclude it is theirs — the job
     # offering it to the head of the queue while a buyer walks off with it.
@@ -419,3 +429,304 @@ async def _promote_one_event(
         )
 
     return len(head)
+
+
+# ======================================================================================
+# Finance notifications (F-PAY-08)
+#
+# "Finance must be nudged, not trusted to poll" (PRD §7). Three notifications, and their
+# difference is entirely about memory:
+#
+#   * the **digest** is stateless — it lists whatever is pending each time it runs, so the
+#     cadence is the cron schedule's business and this module holds no clock;
+#   * the **urgent notice** and the **36h escalation** are once-per-order, which is what
+#     `order.urgent_notified_at` and `order.escalated_at` exist for. A job with no memory
+#     would re-send both on every tick until somebody acted, and an officer who learns that
+#     the urgent mail repeats stops reading it.
+#
+# Both stamps are written *after* the send, the same ordering the membership notice and the
+# waitlist offer already use: a mail provider outage must cost a retry, never a silent loss.
+# ======================================================================================
+
+# F-PAY-08: "daily escalation to Admin for anything older than 36h". The clock is the one
+# the queue itself displays as `waiting_hours` — time since the proof landed, falling back to
+# order creation for an order that has been parked without one.
+ESCALATION_HOURS = 36
+
+
+@dataclass(frozen=True)
+class FinanceNotificationReport:
+    """`digests_sent` counts **emails**; the other two count **orders**.
+
+    The digest is one message per officer about the whole queue, while the urgent notice and
+    the escalation are about specific orders — and it is the order count that answers "did
+    this one get its nudge", which is the question the stamps make checkable.
+    """
+
+    digests_sent: int
+    urgent_sent: int
+    escalations_sent: int
+
+
+async def run_finance_notifications(
+    session: AsyncSession,
+    sender: EmailSender,
+    settings: Settings,
+) -> FinanceNotificationReport:
+    """Nudge finance, and escalate to Admin what finance has not reached (F-PAY-08).
+
+    Not pg_cron, for the reason this whole module exists: every one of these three passes is
+    an email, and pg_cron has no email. Splitting the "which orders are overdue" half into a
+    database function would give one fact two writers that can disagree.
+
+    Runs as `app`. Correctness does not depend on this having run — a missed pass costs a
+    late nudge, and never a seat, a ticket, or an authorization decision. The queue at
+    `/exec/finance` is authoritative and always reachable.
+
+    Urgent first, escalations second, digest last: the two targeted messages are the ones
+    with deadlines attached, and the digest is a summary of a queue neither of them changed.
+    """
+    system = Actor.system("finance-notifications")
+    queue_url = f"{settings.web_base_url.rstrip('/')}/exec/finance"
+
+    urgent_sent = await _send_urgent_notices(session, sender, settings, system, queue_url)
+    escalations_sent = await _send_escalations(session, sender, settings, system, queue_url)
+    digests_sent = await _send_digest(session, sender, settings, queue_url)
+
+    return FinanceNotificationReport(
+        digests_sent=digests_sent,
+        urgent_sent=urgent_sent,
+        escalations_sent=escalations_sent,
+    )
+
+
+@dataclass(frozen=True)
+class _PendingOrder:
+    """One queue row, plus the id the stamps need. The templates only ever see `row`."""
+
+    order_id: uuid.UUID
+    row: templates.PendingVerification
+
+
+async def _pending_rows(
+    session: AsyncSession,
+    *,
+    only_urgent_unnotified: bool = False,
+    unescalated_older_than_hours: int | None = None,
+) -> list[_PendingOrder]:
+    """Everything awaiting verification, soonest event first.
+
+    The same shape as `api/routes/finance.py::verification_queue`, and deliberately so — a
+    digest ordered differently from the screen it links to teaches the officer to distrust
+    one of them. The `JOIN LATERAL` is what keeps an order's several tickets from multiplying
+    its row; there is no `order.event_id` to join on, by design.
+
+    `amount_due` is built as a `Money`, never an int: `templates` totals these per currency
+    through `sum_by_currency`, and the type is what refuses to add CAD to THB.
+
+    Both filters cast **both sides**. A bare `:param IS NULL` inside `text()` gives asyncpg
+    nothing to infer a type from and raises `AmbiguousParameterError`, which reads like a
+    driver bug and is a missing annotation.
+    """
+    rows = (
+        await session.execute(
+            text(
+                "SELECT o.id, o.reference_code, o.currency::text AS currency,"
+                "       o.amount_due_minor, o.urgent,"
+                "       coalesce(u.preferred_name, u.name_en) AS buyer_name,"
+                "       e.title_en, e.starts_at,"
+                "       extract(epoch FROM now() - coalesce(p.uploaded_at, o.created_at))"
+                "         / 3600 AS waiting_hours"
+                '  FROM "order" o'
+                "  JOIN users u ON u.id = o.member_id"
+                "  JOIN LATERAL ("
+                "        SELECT event_id FROM ticket WHERE order_id = o.id LIMIT 1"
+                "  ) t ON true"
+                "  JOIN event e ON e.id = t.event_id"
+                "  LEFT JOIN LATERAL ("
+                "        SELECT uploaded_at FROM payment_proof"
+                "         WHERE order_id = o.id ORDER BY uploaded_at DESC LIMIT 1"
+                "  ) p ON true"
+                " WHERE o.status = 'pending_verification'"
+                "   AND (NOT cast(:only_urgent AS boolean)"
+                "        OR (o.urgent AND o.urgent_notified_at IS NULL))"
+                "   AND (cast(:older_than_hours AS integer) IS NULL"
+                "        OR (o.escalated_at IS NULL"
+                "            AND coalesce(p.uploaded_at, o.created_at) <= now()"
+                "                - make_interval(hours => cast(:older_than_hours AS integer))))"
+                " ORDER BY e.starts_at ASC, o.created_at ASC"
+            ),
+            {
+                "only_urgent": only_urgent_unnotified,
+                "older_than_hours": unescalated_older_than_hours,
+            },
+        )
+    ).all()
+
+    return [
+        _PendingOrder(
+            order_id=row.id,
+            row=templates.PendingVerification(
+                reference_code=row.reference_code,
+                buyer_name=row.buyer_name,
+                event_title=row.title_en,
+                starts_at=row.starts_at,
+                amount_due=Money(row.amount_due_minor, Currency(row.currency)),
+                waiting_hours=int(row.waiting_hours),
+                urgent=row.urgent,
+            ),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class _Recipient:
+    email: str
+    name: str
+
+
+async def _recipients(session: AsyncSession, role: UserRole) -> list[_Recipient]:
+    """Everyone holding one role. `str()` on a str-mixin Enum is not its value — use `.value`."""
+    rows = (
+        await session.execute(
+            text(
+                "SELECT email, coalesce(preferred_name, name_en) AS name FROM users"
+                " WHERE cast(:role AS user_role) = ANY(roles)"
+                " ORDER BY email"
+            ),
+            {"role": role.value},
+        )
+    ).all()
+    return [_Recipient(email=row.email, name=row.name) for row in rows]
+
+
+async def _send_urgent_notices(
+    session: AsyncSession,
+    sender: EmailSender,
+    settings: Settings,
+    system: Actor,
+    queue_url: str,
+) -> int:
+    """An immediate, separate message per urgent order — not a line in the next digest.
+
+    The digest runs on a cadence; an event 40 hours out does not. Sent to every finance
+    officer, because §14 names a single officer as a pipeline risk and this is precisely the
+    message that must not sit unread in one inbox.
+    """
+    pending = await _pending_rows(session, only_urgent_unnotified=True)
+    if not pending:
+        return 0
+
+    officers = await _recipients(session, UserRole.FINANCE_OFFICER)
+    for entry in pending:
+        for officer in officers:
+            await sender.send(
+                templates.urgent_verification(
+                    to=officer.email,
+                    name=officer.name,
+                    pending=entry.row,
+                    queue_url=queue_url,
+                    privacy_notice_url=settings.privacy_notice_url,
+                )
+            )
+        # Stamped after the sends. An order with no officers to tell is stamped too: the
+        # queue is what makes it visible, and re-running this every tick would not conjure
+        # a recipient. `test_the_stamp_records_who_heard_about_it` reads the count back.
+        await session.execute(
+            text('UPDATE "order" SET urgent_notified_at = now() WHERE id = :id'),
+            {"id": entry.order_id},
+        )
+        await write_audit(
+            session,
+            system,
+            action="order.urgent_notified",
+            entity_type="order",
+            entity_id=entry.order_id,
+            after={"reference_code": entry.row.reference_code, "officers": len(officers)},
+            source="system",
+        )
+
+    return len(pending)
+
+
+async def _send_escalations(
+    session: AsyncSession,
+    sender: EmailSender,
+    settings: Settings,
+    system: Actor,
+    queue_url: str,
+) -> int:
+    """Anything unverified for over 36 hours, to **Admin** rather than to finance.
+
+    The thing being reported is that finance has not acted, so a message to finance would be
+    addressed to the party the report is about. One mail per admin listing every stale order:
+    a stalled pipeline is one situation, not N.
+    """
+    pending = await _pending_rows(session, unescalated_older_than_hours=ESCALATION_HOURS)
+    if not pending:
+        return 0
+
+    admins = await _recipients(session, UserRole.ADMIN)
+    for admin in admins:
+        await sender.send(
+            templates.verification_escalated(
+                to=admin.email,
+                name=admin.name,
+                pending=[entry.row for entry in pending],
+                queue_url=queue_url,
+                privacy_notice_url=settings.privacy_notice_url,
+            )
+        )
+
+    for entry in pending:
+        await session.execute(
+            text('UPDATE "order" SET escalated_at = now() WHERE id = :id'),
+            {"id": entry.order_id},
+        )
+        await write_audit(
+            session,
+            system,
+            action="order.escalated",
+            entity_type="order",
+            entity_id=entry.order_id,
+            after={
+                "reference_code": entry.row.reference_code,
+                "waiting_hours": entry.row.waiting_hours,
+                "admins": len(admins),
+            },
+            source="system",
+        )
+
+    return len(pending)
+
+
+async def _send_digest(
+    session: AsyncSession,
+    sender: EmailSender,
+    settings: Settings,
+    queue_url: str,
+) -> int:
+    """The recurring nudge to every finance officer. Returns the number of emails sent.
+
+    **Silent when the queue is empty.** An officer taught that the four-hourly mail usually
+    says "0 pending" stops opening the one that does not, which is the opposite of what a
+    nudge is for. Stateless by design: no stamp, because "whatever is pending right now" is
+    the entire contract, and a missed run self-corrects on the next one.
+    """
+    pending = await _pending_rows(session)
+    if not pending:
+        return 0
+
+    officers = await _recipients(session, UserRole.FINANCE_OFFICER)
+    for officer in officers:
+        await sender.send(
+            templates.finance_digest(
+                to=officer.email,
+                name=officer.name,
+                pending=[entry.row for entry in pending],
+                queue_url=queue_url,
+                privacy_notice_url=settings.privacy_notice_url,
+            )
+        )
+    return len(officers)

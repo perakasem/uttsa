@@ -37,6 +37,7 @@ uv run python -m api.cli seed-admin --email <addr>
 # scheduled jobs that send email, so they are not pg_cron (see Gotchas)
 uv run python -m api.cli membership-maintenance   # daily
 uv run python -m api.cli event-maintenance        # hourly: hold expiry + waitlist promotion
+uv run python -m api.cli finance-notifications    # every 4h, business hours: digest + escalation
 ```
 
 ## Hard rules
@@ -275,11 +276,21 @@ comms audience. Bearer tickets collect no third-party data — prefer them in th
   something a request handler may do.
 - **A job that sends email is not a pg_cron job.** pg_cron has no email, so anything whose
   transition must be accompanied by a notification lives in `api/jobs.py`, runs as `app`, and
-  is scheduled through the CLI (`membership-maintenance`, `event-maintenance`). Splitting
+  is scheduled through the CLI (`membership-maintenance`, `event-maintenance`,
+  `finance-notifications`). Splitting
   such a job — the SQL half in pg_cron, the email half in Python — gives one fact two writers
   that can disagree, and the failure is silent: a seat released by the database that nobody
   was ever told about. `docs/plan.md` lists hold expiry and waitlist promotion as pg_cron
   work; that wording is wrong and the code is right.
+- **`F-PAY-08`'s three notifications differ by memory, not by content.** The digest is
+  stateless — it lists whatever is pending on each run, so the cadence is the cron schedule's
+  business and `run_finance_notifications` holds no clock. The urgent notice and the 36h
+  escalation are once *per order*, and `order.urgent_notified_at` / `order.escalated_at` are
+  the whole mechanism; both are stamped **after** the send, so a mail outage costs a retry
+  rather than a member nobody was told about. The digest is silent on an empty queue — an
+  officer taught that the 4-hourly mail usually says "0 pending" stops opening the one that
+  does not. The escalation is addressed to **Admin**, because what it reports is that finance
+  has not acted.
 - The currency grep scans source only: `dist/` and `build/` are excluded because bundled
   third-party code (supabase-js's realtime socket) contains the forbidden vocabulary. It
   does still read comments — if it flags your prose, reword the prose.

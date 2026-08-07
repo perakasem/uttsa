@@ -39,7 +39,14 @@ export function destinationFor(me: Me): string {
   // will (F-AUTH-13 makes the same point about the purge). Routing on
   // `application_status === null` alone would send the exec team to /apply.
   const privileged = me.roles.some((role) => PRIVILEGED.includes(role));
-  if (privileged) return me.roles.includes("member") ? "/portal" : "/exec/applications";
+  if (privileged) {
+    if (me.roles.includes("member")) return "/portal";
+    // Roles are a set, not a ladder: `finance_officer` is independent of `exec`, and the
+    // review queue is exec/admin only. A privileged account that is neither holds finance
+    // and nothing else, so sending it to /exec/applications sends it to a 403.
+    const reviewer = me.roles.includes("exec") || me.roles.includes("admin");
+    return reviewer ? "/exec/applications" : "/exec/finance";
+  }
 
   if (me.application_status === null) return "/apply";
   if (me.application_status === "pending" || me.application_status === "rejected") {

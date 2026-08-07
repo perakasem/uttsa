@@ -60,7 +60,11 @@ async def write_audit(
     *,
     before: dict[str, Any] | None = None,
     after: dict[str, Any] | None = None,
-    source: str = "api",
+    # F-AUD-02 names a closed set: portal | pos | system | cli, enforced by a CHECK on the
+    # column. "api" was not in it — a request handler acting for a signed-in human is
+    # `portal`, and `pos` is reserved for the Phase 2 till. Jobs pass `system`, the CLI
+    # passes `cli`; neither may rely on this default.
+    source: str = "portal",
 ) -> None:
     """Append one audit entry and refresh the actor's identity snapshot."""
     resolved = actor if isinstance(actor, Actor) else Actor.from_user(actor)
