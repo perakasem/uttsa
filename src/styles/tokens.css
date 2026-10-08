@@ -1,0 +1,210 @@
+/* The single source of every colour, type, spacing, radius and size value in the app.
+ *
+ * Values come from docs/design/ (HANDOFF.md and the inline styles of screens/*.dc.html).
+ * Scales are named by their pixel value in the design — `--text-14`, `--space-12`,
+ * `--radius-20` — so a screen's `font-size:14px` maps to a token by eye, with no lookup
+ * table. Semantic aliases sit on top where the design gives a role a name ("card",
+ * "button", "verdict").
+ *
+ * tests/tokens.test.ts fails the build if a raw colour or length appears anywhere else. */
+:root {
+  /* Colour ------------------------------------------------------------------------- */
+
+  /* Ground and surfaces */
+  --color-ground: #fbf5ee;
+  --color-surface: #ffffff;
+  --color-chip: #f3ece3;
+  --color-card-inactive: #efe8df;
+  --color-rule-warm: #ddd4c8;
+  --color-scanner: #101317;
+
+  /* Toronto blue: primary text, primary buttons, the card, the valid verdict */
+  --color-ink: #07325b;
+  /* Text greys */
+  --color-ink-secondary: #3d4651;
+  --color-ink-muted: #5a6573;
+  --color-ink-faint: #8a929c;
+  --color-ink-disabled: #a9b0b8;
+  --color-placeholder: #b9afa3;
+
+  /* Sao Ching Cha red: brand mark, invalid verdict, destructive actions */
+  --color-red: #c7281a;
+  --color-red-pressed: #a32014;
+
+  /* Flagged or self-reported items */
+  --color-warning: #8a4b00;
+
+  /* Blue at low alpha, over the ground: tints, rules, field borders */
+  --color-ink-tint-subtle: rgb(7 50 91 / 0.05);
+  --color-ink-tint: rgb(7 50 91 / 0.07);
+  --color-line-faint: rgb(7 50 91 / 0.08);
+  --color-line: rgb(7 50 91 / 0.12);
+  --color-line-field: rgb(7 50 91 / 0.2);
+  --color-line-field-strong: rgb(7 50 91 / 0.25);
+  --color-line-strong: rgb(7 50 91 / 0.3);
+  --color-line-dashed: rgb(7 50 91 / 0.35);
+
+  /* Ground colour at alpha, over the blue card and the verdicts */
+  --color-on-ink: #fbf5ee;
+  --color-on-ink-line-faint: rgb(251 245 238 / 0.16);
+  --color-on-ink-tint: rgb(251 245 238 / 0.18);
+  --color-on-ink-line: rgb(251 245 238 / 0.24);
+  --color-on-ink-border: rgb(251 245 238 / 0.4);
+  --color-on-ink-soft: rgb(251 245 238 / 0.55);
+  --color-on-ink-dashed: rgb(251 245 238 / 0.6);
+
+  /* Red at low alpha */
+  --color-red-tint: rgb(199 40 26 / 0.08);
+  --color-red-line: rgb(199 40 26 / 0.35);
+
+  /* The QR is never styled: black on white with a quiet zone (HANDOFF "Behaviour notes") */
+  --color-qr-dark: #000000;
+  --color-qr-light: #ffffff;
+
+  /* Verdict roles */
+  --color-verdict-valid: var(--color-ink);
+  --color-verdict-invalid: var(--color-red);
+
+  /* Type --------------------------------------------------------------------------- */
+
+  /* Anuphan carries only the Thai subset (see fonts.css), so it sits after Switzer: Latin
+   * renders in Switzer, Thai falls through to Anuphan. No monospace anywhere. */
+  --font-sans: 'Switzer', 'Anuphan', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-thai: 'Anuphan', 'Switzer', system-ui, sans-serif;
+
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-15: 0.9375rem;
+  --text-16: 1rem;
+  --text-17: 1.0625rem;
+  --text-18: 1.125rem;
+  --text-20: 1.25rem;
+  --text-22: 1.375rem;
+  --text-26: 1.625rem;
+  --text-30: 1.875rem;
+  --text-32: 2rem;
+  --text-34: 2.125rem;
+  --text-36: 2.25rem;
+  --text-40: 2.5rem;
+  --text-44: 2.75rem;
+  --text-92: 5.75rem;
+  --text-admin-title: clamp(2.25rem, 4vw, 3.5rem);
+
+  --text-verdict: var(--text-92);
+  --text-amount: var(--text-44);
+  --text-screen-title: var(--text-34);
+  --text-card-name: var(--text-26);
+  --text-body: var(--text-16);
+  --text-label: var(--text-12);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-0-9: 0.9;
+  --leading-1: 1;
+  --leading-1-05: 1.05;
+  --leading-1-1: 1.1;
+  --leading-1-2: 1.2;
+  --leading-1-35: 1.35;
+  --leading-1-4: 1.4;
+  --leading-1-45: 1.45;
+  --leading-1-5: 1.5;
+
+  /* Uppercase labels at 0.12em (HANDOFF "Type") */
+  --tracking-caps: 0.12em;
+  --tracking-caps-wide: 0.14em;
+  --tracking-slight: 0.02em;
+  --tracking-tight-1: -0.01em;
+  --tracking-tight-1-5: -0.015em;
+  --tracking-tight-2: -0.02em;
+  --tracking-tight-2-5: -0.025em;
+  --tracking-tight-3: -0.03em;
+  --tracking-tight-4-5: -0.045em;
+
+  /* Spacing ------------------------------------------------------------------------ */
+
+  --space-0: 0;
+  --space-1: 0.0625rem;
+  --space-2: 0.125rem;
+  --space-3: 0.1875rem;
+  --space-4: 0.25rem;
+  --space-6: 0.375rem;
+  --space-7: 0.4375rem;
+  --space-8: 0.5rem;
+  --space-10: 0.625rem;
+  --space-11: 0.6875rem;
+  --space-12: 0.75rem;
+  --space-14: 0.875rem;
+  --space-16: 1rem;
+  --space-18: 1.125rem;
+  --space-20: 1.25rem;
+  --space-22: 1.375rem;
+  --space-24: 1.5rem;
+  --space-28: 1.75rem;
+  --space-32: 2rem;
+  --space-34: 2.125rem;
+  --space-36: 2.25rem;
+  --space-40: 2.5rem;
+  --space-44: 2.75rem;
+  --space-48: 3rem;
+  --space-56: 3.5rem;
+  --space-64: 4rem;
+  --space-72: 4.5rem;
+  --space-84: 5.25rem;
+  --space-admin-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --space-admin-section: clamp(1.75rem, 5vw, 4rem);
+
+  /* Radii -------------------------------------------------------------------------- */
+
+  --radius-4: 0.25rem;
+  --radius-7: 0.4375rem;
+  --radius-8: 0.5rem;
+  --radius-10: 0.625rem;
+  --radius-11: 0.6875rem;
+  --radius-12: 0.75rem;
+  --radius-14: 0.875rem;
+  --radius-16: 1rem;
+  --radius-20: 1.25rem;
+  --radius-24: 1.5rem;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  --radius-card: var(--radius-24);
+  --radius-list: var(--radius-20);
+  --radius-button: var(--radius-14);
+  --radius-admin-control: var(--radius-10);
+
+  /* Borders and elevation ---------------------------------------------------------- */
+
+  --border-1: 1px;
+  --border-1-5: 1.5px;
+  --border-2: 2px;
+  --border-4: 4px;
+
+  /* The design's only shadows: hairline rings that read as an edge, not as depth. */
+  --shadow-ring: 0 0 0 1px var(--color-line-faint);
+  --shadow-list: 0 1px 2px rgb(7 50 91 / 0.06), 0 0 0 1px rgb(7 50 91 / 0.06);
+
+  --opacity-dim: 0.72;
+
+  /* Sizes -------------------------------------------------------------------------- */
+
+  /* Touch targets are at least 44px; primary phone buttons 56–60px (HANDOFF "Shape") */
+  --size-tap: 2.75rem;
+  --size-control-sm: 2.25rem;
+  --size-control: 2.5rem;
+  --size-control-md: 3rem;
+  --size-button: 3.5rem;
+  --size-button-lg: 3.75rem;
+  --size-qr: 16.25rem;
+  --size-icon-sm: 1.125rem;
+  --size-icon: 2.5rem;
+
+  --measure-phone: 24.375rem;
+  --measure-form: 23.75rem;
+  --measure-admin: 77.5rem;
+}

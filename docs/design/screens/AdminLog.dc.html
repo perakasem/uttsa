@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin — redemption log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 28px 20px; border-right: 1px solid rgba(7,50,91,0.12); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; gap: 10px; align-items: center; padding: 0 8px">
+<svg width="18" height="22" viewBox="0 0 20 24" aria-hidden="true"><rect x="0" y="0" width="20" height="3" fill="#C7281A"></rect><rect x="3" y="0" width="3" height="24" fill="#C7281A"></rect><rect x="14" y="0" width="3" height="24" fill="#C7281A"></rect></svg>
+<span style="font-size: 15px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span>
+<span style="font-size: 13px; color: #5A6573">Admin</span>
+</div>
+<nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+<a href="Dashboard.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Overview</a>
+<a href="AdminMembers.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Members</a>
+<a href="AdminPartners.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Partners and rewards</a>
+<a href="AdminStaff.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Scanner links</a>
+<a href="AdminLog.dc.html" aria-current="page" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: rgba(7,50,91,0.07); font-size: 14px; font-weight: 600; color: #07325B; text-decoration: none">Redemption log</a>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px clamp(20px, 4vw, 56px) 64px; display: flex; flex-direction: column; gap: 24px; max-width: 1240px">
+
+<header style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.05">Redemption log</h1>
+<span style="font-size: 14px; color: #5A6573">Every scan, including rejections · 533 rows in range</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #07325B; background: #07325B; color: #FBF5EE; font-family: inherit; font-size: 14px; font-weight: 600">Export CSV</button>
+</header>
+
+<div role="group" aria-label="Filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="lf-range" style="font-size: 12px; font-weight: 600">Dates</label>
+<select id="lf-range" style="min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FFFFFF; font-family: inherit; font-size: 14px; color: #07325B"><option>Last 8 weeks</option><option>This month</option><option>Custom…</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="lf-partner" style="font-size: 12px; font-weight: 600">Partner</label>
+<select id="lf-partner" style="min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FFFFFF; font-family: inherit; font-size: 14px; color: #07325B"><option>All partners</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="lf-result" style="font-size: 12px; font-weight: 600">Result</label>
+<select id="lf-result" style="min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FFFFFF; font-family: inherit; font-size: 14px; color: #07325B"><option>All results</option><option>Valid</option><option>Rejected</option><option>Flagged repeats</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="lf-method" style="font-size: 12px; font-weight: 600">Method</label>
+<select id="lf-method" style="min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FFFFFF; font-family: inherit; font-size: 14px; color: #07325B"><option>All methods</option><option>Scan</option><option>Manual</option><option>Self-reported</option></select>
+</div>
+</div>
+
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 980px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
+<thead>
+<tr style="text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px 0; border-bottom: 1px solid rgba(7,50,91,0.3)">Time</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Member</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Partner · reward</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Scanner link</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Method</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Result</th>
+<th scope="col" style="font-weight: 500; padding: 0 0 10px 12px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Bill</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="12">
+<tr style="background: {{l.bg}}">
+<td style="padding: 11px 12px 11px 0; border-bottom: 1px solid rgba(7,50,91,0.12); font-variant-numeric: tabular-nums;font-size: 13px; color: #3D4651; white-space: nowrap">{{l.time}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12)">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="font-weight: 500">{{l.member}}</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 12px; color: #5A6573">{{l.id}}</span>
+</div>
+</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12)">{{l.partner}} <span style="color: #5A6573">· {{l.reward}}</span></td>
+<td style="padding: 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: #3D4651; font-size: 13px">{{l.staff}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: #3D4651">{{l.method}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); font-weight: 600; color: {{l.color}}">{{l.result}}</td>
+<td style="padding: 11px 0 11px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px">{{l.bill}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
+<span style="font-size: 13px; color: #5A6573">Showing 1–12 of 533</span>
+<div style="display: flex; gap: 8px">
+<button type="button" disabled="disabled" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(7,50,91,0.15); background: transparent; color: #8A929C; font-family: inherit; font-size: 13px; font-weight: 600">Previous</button>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(7,50,91,0.25); background: transparent; color: #07325B; font-family: inherit; font-size: 13px; font-weight: 600">Next</button>
+</div>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = '#07325B', bad = '#C7281A', flag = '#8A4B00';
+    const rows = [
+      ['8 Oct 19:42:08', 'Ploy Rattanakorn', '0427-1186', 'Lunas', '10% off', 'Lunas · 7c1e', 'Scan', 'Valid', '—'],
+      ['8 Oct 19:31:55', 'Unrecognised', '—', 'Khao Soi Lane', '15% off', 'Khao Soi Lane · 4f2a', 'Scan', 'Unrecognised', '—'],
+      ['8 Oct 19:24:12', 'Fah Chantarasiri', '0427-1150', 'Mango Sticky Studio', '10% off', '— member', 'Self-reported', 'Valid', '$8.50'],
+      ['8 Oct 19:18:40', 'Nat Wongsakul', '0427-1203', 'Soi 7 Noodle Bar', '12% off', 'Soi 7 · b09d', 'Manual', 'Valid', '$22.50'],
+      ['8 Oct 18:50:12', 'Krit Thammasak', '0427-1041', 'Khao Soi Lane', '15% off', 'Khao Soi Lane · 4f2a', 'Scan', 'Flagged repeat', '—'],
+      ['8 Oct 18:49:47', 'Krit Thammasak', '0427-1041', 'Khao Soi Lane', '15% off', 'Khao Soi Lane · 4f2a', 'Scan', 'Valid', '$41.00'],
+      ['8 Oct 18:47:03', 'Mali Sriwong', '0427-0988', 'Baan Grocer', '10% off', 'Baan Grocer · 2e88', 'Scan', 'Expired code', '—'],
+      ['8 Oct 17:02:31', 'Fah Chantarasiri', '0427-1150', 'Lunas', '10% off', 'Lunas · 7c1e', 'Scan', 'Valid', '$12.75'],
+      ['8 Oct 13:25:09', 'Earn Boonmee', '0427-0872', 'Paper Lantern Books', '15% off', 'Paper Lantern · 91a3', 'Scan', 'Member inactive', '—'],
+      ['8 Oct 12:41:50', 'Bank Siripong', '0427-1097', 'Soi 7 Noodle Bar', '12% off', 'Soi 7 · b09d', 'Scan', 'Valid', '—'],
+      ['7 Oct 20:14:22', 'Pim Vongvanij', '0427-1178', 'Khao Soi Lane', '15% off', '— member', 'Self-reported', 'Valid', '$33.40'],
+      ['7 Oct 15:30:44', 'Bank Siripong', '0427-1097', 'Baan Grocer', '10% off', 'Baan Grocer · 2e88', 'Manual', 'Valid', '$58.20']
+    ];
+    const log = rows.map(([time, member, id, partner, reward, staff, method, result, bill]) => ({
+      time, member, id, partner, reward, staff, method, result, bill,
+      color: result === 'Valid' ? ok : (result === 'Flagged repeat' ? flag : bad),
+      bg: result === 'Flagged repeat' ? 'rgba(138,75,0,0.06)' : 'transparent'
+    }));
+    return { log };
+  }
+}
+</script>
+</body>
+</html>

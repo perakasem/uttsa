@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin sign-in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<section aria-hidden="true" style="flex: 1 1 420px; box-sizing: border-box; min-height: 280px; background: #07325B; color: #FBF5EE; padding: clamp(28px, 5vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 40px">
+<div style="display: flex; gap: 12px; align-items: center">
+<svg width="22" height="26" viewBox="0 0 20 24"><rect x="0" y="0" width="20" height="3" fill="#C7281A"></rect><rect x="3" y="0" width="3" height="24" fill="#C7281A"></rect><rect x="14" y="0" width="3" height="24" fill="#C7281A"></rect></svg>
+<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span>
+<span style="font-size: 14px; opacity: 0.7">Admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 460px">
+<span style="font-size: clamp(36px, 4vw, 56px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.02">Members, partners and every redemption, in one place.</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 12px; opacity: 0.7">University of Toronto Thai Student Association</span>
+</div>
+</section>
+
+<main style="flex: 1 1 480px; box-sizing: border-box; padding: clamp(28px, 5vw, 64px); display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.05">Sign in to Admin</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3D4651">For organisers only. Use the Google account an existing admin added.</p>
+</div>
+
+<a href="Dashboard.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 12px; background: #07325B; color: #FBF5EE; font-size: 16px; font-weight: 600; text-decoration: none"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 4px; border: 1px dashed rgba(251,245,238,0.6); box-sizing: border-box"></span>Continue with Google</a>
+
+<sc-if value="{{showDenied}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 14px 16px; border-radius: 12px; background: rgba(199,40,26,0.08); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 600; color: #A32014">That account isn’t an admin</span>
+<span style="font-size: 13px; line-height: 1.5; color: #3D4651">pim.v@gmail.com has no admin access. Ask an existing organiser to add it, or try another Google account.</span>
+</div>
+</sc-if>
+
+<div style="padding-top: 20px; border-top: 1px solid rgba(7,50,91,0.12); display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: #5A6573">
+<span>Looking for your member card? Open it on your phone.</span>
+<span>Partner staff sign in from their scanner invite.</span>
+</div>
+</div>
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showDenied":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { showDenied: this.props.showDenied ?? false };
+  }
+}
+</script>
+</body>
+</html>

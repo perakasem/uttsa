@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Member card — active</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Anuphan:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+@keyframes uttsaRefresh{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.uttsa-refresh{transform-origin:left center;animation:uttsaRefresh 30s linear infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 64px 20px 0">
+
+<section aria-label="Member card" style="background: {{cardColor}}; color: #FBF5EE; border-radius: 24px; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="display: flex; gap: 10px; align-items: center">
+<svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true"><rect x="0" y="0" width="20" height="3" fill="#C7281A"></rect><rect x="3" y="0" width="3" height="24" fill="#C7281A"></rect><rect x="14" y="0" width="3" height="24" fill="#C7281A"></rect></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span><span lang="th" style="font-family: Anuphan, sans-serif; font-size: 11px; opacity: 0.72">UofT Thai Student Association</span></div>
+</div>
+<div style="display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500">
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #FBF5EE"></span>
+<span>Active</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 16px; line-height: 0">
+<svg width="228" height="228" viewBox="-4 -4 33 33" shape-rendering="crispEdges" role="img" aria-label="Member QR code"><rect x="-4" y="-4" width="33" height="33" fill="#FFFFFF"></rect><path fill="#000000" d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h3v1h-3zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h2v1h-2zM13 1h2v1h-2zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM12 2h5v1h-5zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h3v1h-3zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM9 7h1v1h-1zM11 7h2v1h-2zM14 7h2v1h-2zM0 8h1v1h-1zM2 8h1v1h-1zM6 8h2v1h-2zM19 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM0 9h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM8 9h1v1h-1zM10 9h3v1h-3zM15 9h1v1h-1zM17 9h2v1h-2zM21 9h1v1h-1zM23 9h1v1h-1zM0 10h2v1h-2zM6 10h3v1h-3zM10 10h2v1h-2zM14 10h3v1h-3zM18 10h2v1h-2zM21 10h2v1h-2zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h2v1h-2zM5 11h1v1h-1zM8 11h3v1h-3zM12 11h1v1h-1zM14 11h5v1h-5zM21 11h1v1h-1zM0 12h7v1h-7zM11 12h2v1h-2zM14 12h2v1h-2zM17 12h2v1h-2zM22 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h2v1h-2zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h2v1h-2zM18 13h1v1h-1zM23 13h1v1h-1zM0 14h2v1h-2zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h2v1h-2zM12 14h5v1h-5zM19 14h2v1h-2zM24 14h1v1h-1zM2 15h3v1h-3zM7 15h1v1h-1zM10 15h3v1h-3zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM21 15h1v1h-1zM23 15h1v1h-1zM0 16h4v1h-4zM5 16h3v1h-3zM10 16h1v1h-1zM12 16h1v1h-1zM16 16h7v1h-7zM24 16h1v1h-1zM8 17h1v1h-1zM15 17h2v1h-2zM20 17h1v1h-1zM23 17h1v1h-1zM0 18h7v1h-7zM8 18h2v1h-2zM11 18h4v1h-4zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM9 20h4v1h-4zM15 20h6v1h-6zM23 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h1v1h-1zM15 21h1v1h-1zM19 21h2v1h-2zM22 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h3v1h-3zM14 22h3v1h-3zM19 22h3v1h-3zM23 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h2v1h-2zM15 23h2v1h-2zM0 24h7v1h-7zM8 24h1v1h-1zM10 24h2v1h-2zM14 24h3v1h-3zM18 24h3v1h-3zM24 24h1v1h-1z"></path></svg>
+</div>
+<div style="width: 260px; display: flex; flex-direction: column; gap: 7px">
+<div style="height: 2px; background: rgba(251,245,238,0.18); border-radius: 1px; overflow: hidden">
+<div class="uttsa-refresh" style="height: 2px; background: #FBF5EE; width: 100%"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-variant-numeric: tabular-nums;font-size: 11px; letter-spacing: 0.02em; opacity: 0.72">
+<span>Live code</span>
+<span>Refreshes every 30s</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px; padding-top: 4px; border-top: 1px solid rgba(251,245,238,0.16)">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.66">Member</span><span style="font-size: 26px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.1">&lt;Member Name&gt;</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.66">Member ID</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 16px; font-weight: 500">0427-1186</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.66">Valid to</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 16px; font-weight: 500">30 Apr 2027</span>
+</div>
+</div>
+</div>
+
+</section>
+
+
+
+<div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px">
+<span style="font-size: 13px; line-height: 1.4; color: #3D4651">Got the discount without a scan?</span>
+<a href="SelfReport.dc.html" style="flex-shrink: 0; min-height: 44px; display: flex; align-items: center; padding: 0 18px; border-radius: 999px; border: 1.5px solid #07325B; color: #07325B; font-size: 14px; font-weight: 600; text-decoration: none">Redeemed</a>
+</div>
+
+<nav aria-label="Primary" style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid rgba(7,50,91,0.12); padding: 6px 0 30px">
+<a href="Main.dc.html" aria-current="page" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #07325B; text-decoration: none">Card</a>
+<a href="Rewards.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #5A6573; text-decoration: none">Rewards</a>
+<a href="History.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #5A6573; text-decoration: none">History</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cardColor":{"editor":"color","default":"#07325B","options":["#07325B","#C7281A","#14181D"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cardColor: this.props.cardColor ?? '#07325B' };
+  }
+}
+</script>
+</body>
+</html>

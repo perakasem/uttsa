@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Member card — inactive</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Anuphan:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 64px 20px 0">
+
+<section aria-label="Member card, inactive" style="background: #EFE8DF; color: #3D4651; border: 1px solid #DDD4C8; border-radius: 24px; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="display: flex; gap: 10px; align-items: center">
+<svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true"><rect x="0" y="0" width="20" height="3" fill="#A79E93"></rect><rect x="3" y="0" width="3" height="24" fill="#A79E93"></rect><rect x="14" y="0" width="3" height="24" fill="#A79E93"></rect></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span><span lang="th" style="font-family: Anuphan, sans-serif; font-size: 11px; color: rgb(90, 101, 115)">UofT Thai Student Association</span></div>
+</div>
+<div style="display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; color: #C7281A">
+<span style="width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #C7281A; box-sizing: border-box"></span>
+<span>Inactive</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div style="width: 260px; height: 260px; box-sizing: border-box; border: 1.5px dashed #B9AFA3; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; text-align: center">
+<span style="font-size: 17px; font-weight: 600; color: #3D4651">No active code</span>
+<span style="font-size: 14px; line-height: 1.45; color: #5A6573; text-wrap: pretty">Your membership isn’t active, so partners can’t verify this card.</span>
+</div>
+<div style="width: 260px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums;font-size: 11px; color: #5A6573">
+<span>Code paused</span>
+<span>Lapsed 30 Apr 2026</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px; padding-top: 4px; border-top: 1px solid #DDD4C8">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 14px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">Member</span>
+<span style="font-size: 26px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.1">Ploy Rattanakorn</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">Member ID</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 16px; font-weight: 500">0427-1186</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">Status</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 16px; font-weight: 500">Inactive</span>
+</div>
+</div>
+</div>
+
+</section>
+
+<a href="mailto:[ORGANISER EMAIL]" style="margin-top: 16px; min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #07325B; color: #FBF5EE; font-size: 16px; font-weight: 600; text-decoration: none">Contact organisers</a>
+
+<nav aria-label="Primary" style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid rgba(7,50,91,0.12); padding: 6px 0 30px">
+<a href="Main.dc.html" aria-current="page" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #07325B; text-decoration: none">Card</a>
+<a href="Rewards.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #5A6573; text-decoration: none">Rewards</a>
+<a href="History.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #5A6573; text-decoration: none">History</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

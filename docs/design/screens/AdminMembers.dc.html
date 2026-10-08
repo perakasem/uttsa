@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin — members</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 28px 20px; border-right: 1px solid rgba(7,50,91,0.12); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; gap: 10px; align-items: center; padding: 0 8px">
+<svg width="18" height="22" viewBox="0 0 20 24" aria-hidden="true"><rect x="0" y="0" width="20" height="3" fill="#C7281A"></rect><rect x="3" y="0" width="3" height="24" fill="#C7281A"></rect><rect x="14" y="0" width="3" height="24" fill="#C7281A"></rect></svg>
+<span style="font-size: 15px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span>
+<span style="font-size: 13px; color: #5A6573">Admin</span>
+</div>
+<nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+<a href="Dashboard.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Overview</a>
+<a href="AdminMembers.dc.html" aria-current="page" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: rgba(7,50,91,0.07); font-size: 14px; font-weight: 600; color: #07325B; text-decoration: none">Members</a>
+<a href="AdminPartners.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Partners and rewards</a>
+<a href="AdminStaff.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Scanner links</a>
+<a href="AdminLog.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Redemption log</a>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px clamp(20px, 4vw, 56px) 64px; display: flex; flex-direction: column; gap: 28px; max-width: 1240px">
+
+<header style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.05">Members</h1>
+<span style="font-size: 14px; color: #5A6573">412 on the roster · 398 active · 14 inactive</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #07325B; background: transparent; color: #07325B; font-family: inherit; font-size: 14px; font-weight: 600">Import CSV</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #07325B; background: #07325B; color: #FBF5EE; font-family: inherit; font-size: 14px; font-weight: 600">Add member</button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div style="flex: 1 1 260px; max-width: 360px; display: flex; flex-direction: column">
+<label for="msearch" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search members</label>
+<input id="msearch" type="search" placeholder="Search name, email or ID" style="min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FFFFFF; font-family: inherit; font-size: 14px; color: #07325B">
+</div>
+<div role="group" aria-label="Filter by status" style="display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(7,50,91,0.06)">
+<button type="button" aria-pressed="true" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: #FFFFFF; color: #07325B; font-family: inherit; font-size: 13px; font-weight: 600">All</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #3D4651; font-family: inherit; font-size: 13px; font-weight: 500">Active</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #3D4651; font-family: inherit; font-size: 13px; font-weight: 500">Inactive</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #3D4651; font-family: inherit; font-size: 13px; font-weight: 500">Setup pending</button>
+</div>
+</div>
+
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
+<thead>
+<tr style="text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px 0; border-bottom: 1px solid rgba(7,50,91,0.3)">Member</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">ID</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Status</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Valid to</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Setup</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Redemptions</th>
+<th scope="col" style="padding: 0 0 10px 12px; border-bottom: 1px solid rgba(7,50,91,0.3)"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{members}}" as="m" hint-placeholder-count="10">
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(7,50,91,0.12)">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">{{m.name}}</span>
+<span style="font-size: 13px; font-weight: 400; color: #5A6573">{{m.email}}</span>
+</div>
+</th>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); font-variant-numeric: tabular-nums;font-size: 13px">{{m.id}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); font-weight: 600; color: {{m.color}}">{{m.status}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); font-variant-numeric: tabular-nums;font-size: 13px; color: #3D4651">{{m.expiry}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: #3D4651">{{m.link}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px">{{m.n}}</td>
+<td style="padding: 8px 0 8px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right">
+<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(7,50,91,0.25); background: transparent; color: #07325B; font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap">{{m.action}}</button>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 13px; color: #5A6573">Showing 10 of 412</span>
+</section>
+
+<aside aria-label="Add member" style="flex: 1 1 300px; max-width: 380px; box-sizing: border-box; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 0 0 1px rgba(7,50,91,0.08)">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Add member</h2>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A6573">Adding emails their setup link straight away.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="am-name" style="font-size: 13px; font-weight: 600">Full name</label>
+<input id="am-name" type="text" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FBF5EE; font-family: inherit; font-size: 14px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="am-email" style="font-size: 13px; font-weight: 600">Email</label>
+<input id="am-email" type="email" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FBF5EE; font-family: inherit; font-size: 14px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="am-exp" style="font-size: 13px; font-weight: 600">Valid to <span style="font-weight: 400; color: #5A6573">(optional)</span></label>
+<input id="am-exp" type="date" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(7,50,91,0.2); background: #FBF5EE; font-family: inherit; font-size: 14px; color: #07325B">
+<span style="font-size: 12px; color: #5A6573">Leave empty to keep active until deactivated.</span>
+</div>
+<button type="button" style="min-height: 48px; border-radius: 10px; border: 0; background: #07325B; color: #FBF5EE; font-family: inherit; font-size: 15px; font-weight: 600">Add and send link</button>
+<div style="padding-top: 16px; border-top: 1px solid rgba(7,50,91,0.1); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600">Adding many?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #5A6573">Import a CSV with columns <span style="font-variant-numeric: tabular-nums;font-size: 12px; color: #07325B">name, email, valid_to</span>. You’ll see a preview before any links go out.</span>
+</div>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = '#07325B', off = '#C7281A';
+    const rows = [
+      ['Ploy Rattanakorn', 'ploy.r@mail.utoronto.ca', '0427-1186', 'Active', '30 Apr 2027', 'Opened', 12],
+      ['Nat Wongsakul', 'nat.wongsakul@mail.utoronto.ca', '0427-1203', 'Active', '30 Apr 2027', 'Opened', 9],
+      ['Krit Thammasak', 'krit.t@mail.utoronto.ca', '0427-1041', 'Active', '—', 'Opened', 21],
+      ['Mali Sriwong', 'mali.sriwong@mail.utoronto.ca', '0427-0988', 'Inactive', '30 Apr 2026', 'Opened', 4],
+      ['Ton Phromsiri', 'ton.phromsiri@mail.utoronto.ca', '0427-1219', 'Active', '30 Apr 2027', 'Sent, not opened', 0],
+      ['Fah Chantarasiri', 'fah.c@mail.utoronto.ca', '0427-1150', 'Active', '30 Apr 2027', 'Opened', 6],
+      ['Bank Siripong', 'bank.siripong@mail.utoronto.ca', '0427-1097', 'Active', '—', 'Opened', 15],
+      ['June Kittikun', 'june.kittikun@mail.utoronto.ca', '0427-1224', 'Active', '30 Apr 2027', 'Sent, not opened', 0],
+      ['Earn Boonmee', 'earn.boonmee@mail.utoronto.ca', '0427-0872', 'Inactive', '30 Apr 2025', 'Opened', 2],
+      ['Pim Vongvanij', 'pim.v@mail.utoronto.ca', '0427-1178', 'Active', '30 Apr 2027', 'Opened', 7]
+    ];
+    const members = rows.map(([name, email, id, status, expiry, raw, n]) => {
+      const done = raw === 'Opened';
+      return {
+        name, email, id, status, expiry, n,
+        link: done ? 'Done' : 'Link sent',
+        color: status === 'Active' ? ok : off,
+        action: status === 'Active' ? (done ? 'Deactivate' : 'Resend link') : 'Reactivate'
+      };
+    });
+    return { members };
+  }
+}
+</script>
+</body>
+</html>

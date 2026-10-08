@@ -1,0 +1,59 @@
+{
+  "_comment": "Generated once with Python's hmac module, independent of both src/lib/code.ts (Web Crypto) and the SQL signer (pgcrypto). Both are tested against these. Never regenerate them from either implementation.",
+  "vectors": [
+    {
+      "note": "zero secret, window 0",
+      "secret_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "member_code": "M-4F7K2",
+      "window": 0,
+      "message": "M-4F7K2:0",
+      "sig": "3791aa04974e7c06",
+      "code": "v1.M-4F7K2.3791aa04974e7c06"
+    },
+    {
+      "note": "sequential secret, 2026-era window",
+      "secret_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "member_code": "M-4F7K2",
+      "window": 59000000,
+      "message": "M-4F7K2:59000000",
+      "sig": "1f158104d9203617",
+      "code": "v1.M-4F7K2.1f158104d9203617"
+    },
+    {
+      "note": "all-ones secret",
+      "secret_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "member_code": "M-ZZZZZ",
+      "window": 59123456,
+      "message": "M-ZZZZZ:59123456",
+      "sig": "75c866e6325ee273",
+      "code": "v1.M-ZZZZZ.75c866e6325ee273"
+    },
+    {
+      "note": "window 1",
+      "secret_hex": "6b1f0e2a9c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdde",
+      "member_code": "M-A2C4E",
+      "window": 1,
+      "message": "M-A2C4E:1",
+      "sig": "c3ae514893243b5e",
+      "code": "v1.M-A2C4E.c3ae514893243b5e"
+    },
+    {
+      "note": "adjacent window must differ",
+      "secret_hex": "6b1f0e2a9c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdde",
+      "member_code": "M-A2C4E",
+      "window": 2,
+      "message": "M-A2C4E:2",
+      "sig": "3e7ddf9acc983801",
+      "code": "v1.M-A2C4E.3e7ddf9acc983801"
+    },
+    {
+      "note": "window past 2^32: no 32-bit truncation",
+      "secret_hex": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+      "member_code": "M-23456",
+      "window": 4294967296,
+      "message": "M-23456:4294967296",
+      "sig": "a219750ca04fa6e2",
+      "code": "v1.M-23456.a219750ca04fa6e2"
+    }
+  ]
+}

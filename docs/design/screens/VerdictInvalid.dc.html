@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Partner verdict — invalid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FBF5EE}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div role="alert" style="width: 390px; height: 844px; box-sizing: border-box; background: #C7281A; color: #FBF5EE; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 84px 28px 34px">
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="none" stroke="#FBF5EE" stroke-width="4"></circle><path d="M25 25l22 22M47 25L25 47" fill="none" stroke="#FBF5EE" stroke-width="5" stroke-linecap="round"></path></svg>
+<h1 style="margin: 0; font-size: 92px; font-weight: 700; letter-spacing: -0.045em; line-height: 0.9">Invalid</h1>
+<p style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.1">{{reason}}</p>
+</div>
+
+<div style="margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(251,245,238,0.3)">
+<p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.35; text-wrap: pretty">{{advice}}</p>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px">
+<div style="font-variant-numeric: tabular-nums;font-size: 12px; opacity: 0.85">No discount · Logged 7:42:08 pm</div>
+<a href="VerdictScanning.dc.html" style="min-height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #FBF5EE; color: #C7281A; font-size: 17px; font-weight: 600; text-decoration: none">Scan again</a>
+<button type="button" style="min-height: 56px; border-radius: 14px; border: 1.5px solid rgba(251,245,238,0.6); background: transparent; color: #FBF5EE; font-family: inherit; font-size: 16px; font-weight: 600">Look up by member ID</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"reasonType":{"editor":"enum","options":["expired","inactive","unrecognised"],"default":"expired"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const copy = {
+      expired: { reason: 'Code expired', advice: 'Ask the member to reopen their card and scan the live code.' },
+      inactive: { reason: 'Membership inactive', advice: 'This member isn’t current. The discount doesn’t apply.' },
+      unrecognised: { reason: 'Not a UTTSA code', advice: 'This code isn’t from a UTTSA card. Try the member ID instead.' }
+    };
+    return copy[this.props.reasonType ?? 'expired'] || copy.expired;
+  }
+}
+</script>
+</body>
+</html>

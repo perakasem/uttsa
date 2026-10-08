@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Partner scanner — scanning</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FBF5EE}a:hover{color:#FFFFFF}
+@keyframes uttsaSweep{0%{transform:translateY(0)}50%{transform:translateY(256px)}100%{transform:translateY(0)}}
+.uttsa-sweep{animation:uttsaSweep 2.4s ease-in-out infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #101317; color: #FBF5EE; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 64px 24px 34px">
+
+<header style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">&lt;Merchant Name&gt;</span><span style="font-size: 12px; color: rgb(169, 176, 184)">UTTSA scanner</span></div>
+<div style="display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums;font-size: 12px; color: #A9B0B8">
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #FBF5EE"></span>
+<span>Online</span>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+<div aria-label="Camera viewfinder" style="position: relative; width: 264px; height: 264px">
+<div style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-left: 4px solid #FBF5EE; border-top: 4px solid #FBF5EE; border-top-left-radius: 18px"></div>
+<div style="position: absolute; right: 0; top: 0; width: 40px; height: 40px; border-right: 4px solid #FBF5EE; border-top: 4px solid #FBF5EE; border-top-right-radius: 18px"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 40px; height: 40px; border-left: 4px solid #FBF5EE; border-bottom: 4px solid #FBF5EE; border-bottom-left-radius: 18px"></div>
+<div style="position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; border-right: 4px solid #FBF5EE; border-bottom: 4px solid #FBF5EE; border-bottom-right-radius: 18px"></div>
+<div class="uttsa-sweep" style="position: absolute; left: 20px; right: 20px; top: 4px; height: 2px; background: rgba(251,245,238,0.55)"></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Scan member card</span>
+<span style="font-size: 14px; color: #A9B0B8">Hold the phone about a hand’s width away.</span>
+</div>
+</div>
+
+<button type="button" style="min-height: 56px; border-radius: 14px; border: 1.5px solid rgba(251,245,238,0.4); background: transparent; color: #FBF5EE; font-family: inherit; font-size: 16px; font-weight: 600">Enter member ID instead</button>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

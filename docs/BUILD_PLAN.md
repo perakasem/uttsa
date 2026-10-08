@@ -1,0 +1,123 @@
+# Build plan
+
+Six gates, in order. At each gate: run the checks, report pass or fail for each, list anything under "Needs design", and stop until told to continue.
+
+## Gate 0: Scaffold
+
+- Vite + React + TypeScript app with PWA plugin and the routes from ARCHITECTURE as empty pages
+- Supabase project linked, local stack running, typed client in `src/lib/supabase.ts`
+- `src/styles/tokens.css` holding every colour, type, spacing and radius value. Use neutral placeholders if `docs/design/` is empty
+
+Checks
+
+- [ ] `npm run dev`, `npm test` and `npm run build` all succeed
+- [ ] `supabase db reset` runs clean
+- [ ] No colour, font size or spacing value appears outside `tokens.css`
+
+## Gate 1: Schema and functions
+
+No UI in this gate.
+
+- Migrations for all tables, row-level security, and the six functions
+- Seed: one admin, two partners with a reward each, three members (active, inactive, expired)
+- `src/lib/code.ts` with unit tests, sharing test vectors with the database tests
+
+Checks (database tests)
+
+- [ ] A code for the current window returns `valid` and inserts one row
+- [ ] A code from the previous window returns `valid`; one from four windows ago returns `expired_code`
+- [ ] A code with a wrong signature returns `unrecognised`
+- [ ] An inactive member and an expired member return `inactive_member`
+- [ ] A second valid scan within 60 seconds returns `repeat = true` and inserts nothing
+- [ ] A bad partner token raises an error and logs nothing
+- [ ] `lookup_member` logs `method = manual` and is refused past 10 calls a minute
+- [ ] `self_report`, `undo_self_report` and `report_bill` work for the owner and fail for another member
+- [ ] A member cannot select another member's row, secret or redemptions
+- [ ] An anonymous client cannot select from any table
+- [ ] The TypeScript and SQL signatures match on the shared test vectors
+
+## Gate 2: Member setup and sign-in
+
+- `invite-member` Edge Function and the "add member" form on `/admin`
+- `/setup`: confirm details, connect Google
+- `/login`: Google, plus the emailed-link fallback
+- Session persistence and route guards
+
+Checks
+
+- [ ] An admin adds a member and the invite email arrives
+- [ ] The link leads through setup to `/` with the member `active`
+- [ ] Sign out, then sign in with Google, lands on `/`
+- [ ] A Google account with no member row sees "not a member yet"
+- [ ] Reloading the app the next day opens `/` with no login screen
+
+## Gate 3: Card
+
+- `/` with name, member code, rotating QR, active and inactive states
+- `/rewards`
+
+Checks
+
+- [ ] The QR changes on each 30-second boundary
+- [ ] Pasting the QR's text into a `verify_scan` call returns `valid`
+- [ ] An inactive member sees the inactive state and no QR
+- [ ] The card matches the reference screen, or is listed under "Needs design"
+
+If rotation is not passing here, apply the cut line in ARCHITECTURE and move on.
+
+## Gate 4: Scanner
+
+- Admin Partners on `/admin`: create and edit partners and their reward (A2), matching `docs/design/screens/AdminPartners.dc.html`
+- `create_partner_link` on `/admin`
+- `/scan`: token capture, camera, verdict states, manual lookup
+
+Checks, on two real phones
+
+- [ ] Opening a partner link shows a live camera with no further taps beyond the permission prompt
+- [ ] Scanning a live card shows `valid` with the member's name and reward in under 2 seconds
+- [ ] A screenshot of the card scanned 2 minutes later shows `expired`
+- [ ] A deactivated member shows `inactive`
+- [ ] Manual lookup by member code works
+- [ ] Generating a new link makes the old one stop working
+- [ ] An admin creates a partner with a reward on `/admin`, and it appears in a member's `/rewards`
+- [ ] Reopening `/scan` the next day goes straight to the camera
+
+## Gate 5: History, self-report, bill prompt
+
+- `/history`
+- "Redeemed" button: partner picker, `self_report`, then `/bill/:id`
+- `/bill/:id`: amount, the one-line reason, skip, and undo for self-reports
+- Realtime: a valid scan moves the card to `/bill/:id`
+- Onboarding popup explaining the bill prompt, shown once
+
+Checks
+
+- [ ] A scan on the partner phone moves the member phone to the bill screen within 2 seconds
+- [ ] Entering an amount saves it; skipping leaves a prompt in history
+- [ ] "Redeemed" logs a `self_reported` row and opens the bill screen
+- [ ] Undo removes that row
+- [ ] The scan from Gate 4 appears in history
+
+## Gate 6: Dashboard and export
+
+- Views `v_partner_summary` and `v_weekly`
+- `/admin` dashboard, with scanned, manual and self-reported counts shown separately
+- CSV export of `redemptions`
+- CSV import for members
+
+Checks
+
+- [ ] Counts match the redemptions made during Gates 4 and 5, against the right partners
+- [ ] Self-reported redemptions are not mixed into the scanned count
+- [ ] The export contains every row, including rejected scans
+- [ ] A 10-row CSV import creates 10 invited members and sends 10 emails
+- [ ] A non-admin Google account cannot open `/admin`
+
+## After P0
+
+Run the full acceptance list in the PRD once more, end to end. Only then, in this order:
+
+1. Offline card (M5)
+2. Partner monthly spend confirmation (P6)
+3. Spend estimate on the dashboard (L4)
+4. Partner-facing counts (L3)

@@ -1,0 +1,152 @@
+@import './fonts.css';
+@import './tokens.css';
+
+/* Every value here is a token. This is the base layer only — element defaults the design
+ * applies everywhere. Each screen's own layout lands with its gate, matched to
+ * docs/design/screens/. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: var(--space-0);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-1-5);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  width: 100%;
+  max-width: var(--measure-phone);
+  margin-inline: auto;
+  padding-inline: var(--space-24);
+  padding-block: var(--space-64) var(--space-34);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  flex: 1;
+}
+
+h1 {
+  margin: var(--space-0);
+  font-size: var(--text-screen-title);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-1-05);
+  letter-spacing: var(--tracking-tight-2-5);
+}
+
+h2 {
+  margin: var(--space-0);
+  font-size: var(--text-17);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-1-2);
+}
+
+p {
+  margin: var(--space-0);
+  color: var(--color-ink-secondary);
+}
+
+a {
+  color: var(--color-ink);
+}
+
+a:hover {
+  color: var(--color-red);
+}
+
+/* Numbers never shift width as they change: amounts, counts, the member code. */
+time,
+data,
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  min-height: var(--size-button);
+  padding-inline: var(--space-20);
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font: inherit;
+  font-size: var(--text-17);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+input,
+select {
+  min-height: var(--size-control-md);
+  padding-inline: var(--space-12);
+  border: var(--border-1) solid var(--color-line-field);
+  border-radius: var(--radius-admin-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-14);
+}
+
+th,
+td {
+  padding: var(--space-10) var(--space-12);
+  border-block-end: var(--border-1) solid var(--color-line);
+  text-align: start;
+}
+
+th {
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* Scaffold nav and placeholders: removed as each gate builds its screen. */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-block-end: var(--border-1) solid var(--color-line);
+  font-size: var(--text-13);
+}
+
+nav a[aria-current='page'] {
+  font-weight: var(--weight-bold);
+}
+
+.placeholder {
+  border: var(--border-1) dashed var(--color-line-dashed);
+  border-radius: var(--radius-list);
+  padding: var(--space-24);
+  color: var(--color-ink-muted);
+  font-size: var(--text-14);
+}

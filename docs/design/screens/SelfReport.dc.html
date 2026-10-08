@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redeemed — pick partner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 56px 0 0; overflow: hidden">
+
+<div style="padding: 0 12px; display: flex; align-items: center; justify-content: space-between">
+<a href="Main.dc.html" style="min-height: 44px; display: flex; align-items: center; padding: 0 8px; font-size: 15px; font-weight: 600; text-decoration: none">Cancel</a>
+</div>
+
+<header style="padding: 8px 20px 18px; display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1">Where did you redeem?</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A6573">For when staff gave the discount without scanning. Tap the partner to log it.</p>
+</header>
+
+<ul style="list-style: none; margin: 0 16px; padding: 0 16px; background: #FFFFFF; border-radius: 20px; box-shadow: 0 1px 2px rgba(7,50,91,0.06), 0 0 0 1px rgba(7,50,91,0.06)">
+<sc-for list="{{partners}}" as="p" hint-placeholder-count="6">
+<li style="border-top: {{p.rule}}">
+<a href="BillSelfReport.dc.html" style="min-height: 64px; display: flex; align-items: center; gap: 12px; color: #07325B; text-decoration: none">
+<span aria-hidden="true" style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px; background: {{p.tile}}; color: #FBF5EE; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{p.initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">{{p.name}}</span>
+<span style="font-size: 12px; color: #5A6573">{{p.kind}}</span>
+</span>
+<span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{p.pct}}</span>
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="#5A6573" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</a>
+</li>
+</sc-for>
+</ul>
+
+<p style="margin: 16px 20px 0; font-size: 12px; line-height: 1.5; color: #5A6573">Logged as self-reported. You can undo on the next screen.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const blue = '#07325B', red = '#C7281A';
+    const rows = [
+      ['Baan Grocer', 'BG', blue, 'Grocery', '10%'],
+      ['Khao Soi Lane', 'KS', red, 'Restaurant', '15%'],
+      ['Lunas', 'L', blue, 'Café', '10%'],
+      ['Mango Sticky Studio', 'MS', red, 'Dessert', '10%'],
+      ['Paper Lantern Books', 'PL', blue, 'Bookshop', '15%'],
+      ['Soi 7 Noodle Bar', 'S7', red, 'Restaurant', '12%']
+    ];
+    const partners = rows.map(([name, initials, tile, kind, pct], i) => ({ name, initials, tile, kind, pct, rule: i === 0 ? '0' : '1px solid rgba(7,50,91,0.08)' }));
+    return { partners };
+  }
+}
+</script>
+</body>
+</html>

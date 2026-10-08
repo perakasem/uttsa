@@ -1,0 +1,216 @@
+Membership Rewards System — PRD
+Oct 7, 2026 · @Pera
+Summary
+A web app where members show a rotating digital card and partner businesses verify it in one scan, with every redemption logged. The MVP covers flat member discounts only: the scan answers "is this a current member?" and records that the discount was used.
+Three things define success for the sprint:
+• A member gets from an emailed link to a working card through one short account setup, with no app store.
+• A partner gets from opening the app to a verdict in one scan.
+• Every redemption lands in a log that admins can count by partner and export.
+Users and roles
+Role
+Who
+Needs
+Landing screen
+Member
+Anyone on the member roster
+Show the card, see what it gets them, see what they have used
+Card
+Partner staff
+Whoever is at the till
+Verify a member in seconds without training
+Scanner
+Admin
+Membership organisers
+Add members and partners, define rewards, read the numbers
+Dashboard
+MVP scope
+P0 ships in the sprint. P1 ships only if P0 passes acceptance with time left.
+Member portal
+ID
+Requirement
+Priority
+M1
+The emailed magic link opens account setup: confirm name, details and email, then connect a sign-in provider such as Google. No passwords. Later sign-ins use a login page with the same provider. Session persists at least 30 days.
+P0
+M2
+The card is the first screen after sign-in: name, member ID, rotating code, and a clear active or inactive state.
+P0
+M3
+Rewards list: each partner, its offer, and any terms.
+P0
+M4
+Redemption history: date, partner, reward.
+P0
+M5
+Installable to the home screen, and the card still renders with no connection.
+P1
+M6
+A "Redeemed" button on the card for when a partner honours the discount without scanning. The member picks the partner, the redemption is logged as self-reported, and the bill screen follows. That screen offers an undo, which removes the self-reported entry. Self-reports are not capped.
+P0
+Partner portal
+ID
+Requirement
+Priority
+P1
+Link-only access: each partner has a private, revocable link that opens the scanner. No account or password. Session persists on the till device.
+P0
+P2
+The scanner is the first screen, with the camera already open.
+P0
+P3
+A scan returns a full-screen verdict: valid with the member's name and the reward to apply, or invalid with a reason (expired code, inactive member, unrecognised).
+P0
+P4
+A valid scan logs the redemption automatically. No confirm step while rewards are flat discounts.
+P0
+P5
+Manual fallback: look a member up by ID when a scan fails. Logged as a manual redemption.
+P0
+P6
+Monthly check-in outside service hours: confirm or correct the estimated member spend. Nothing is typed at the till.
+P1
+Admin
+ID
+Requirement
+Priority
+A1
+Add members one at a time or by CSV import. Adding a member sends their magic link.
+P0
+A2
+Create partners and the reward each one offers.
+P0
+A3
+Generate and revoke each partner's scanner link.
+P0
+A4
+Deactivate a member. Their card fails verification on the next scan.
+P0
+A5
+Redemption dashboard and CSV export (see Logging and analytics).
+P0
+Card verification and anti-fraud
+The card code carries the member ID plus a signature that changes every 30 seconds, and the server checks both on every scan.
+\text{code} = \text{memberID} \;\Vert\; \operatorname{trunc}\!\Big(\operatorname{HMAC}\big(k_m,\ \lfloor t / 30 \rfloor\big)\Big)
+Here k_m is a per-member secret and t is Unix time in seconds. A checksum of the ID alone is not enough: it never changes, so it stops forged IDs but a screenshot of it works forever. Time has to be an input to the signature.
+Threat
+Handling in MVP
+Guessed or forged member ID
+Signature fails without the member's secret
+Screenshot passed to a non-member
+Code expires; server accepts the current window and one either side for clock drift
+Deactivated or lapsed member
+Server checks status on every scan
+Same code scanned twice in a minute
+Logged once; repeats inside a short window are flagged, not blocked
+Member hands over their unlocked phone
+Not solved. Staff see the member's name on the verdict screen
+Screenshots and offline use
+Rotating codes break saved screenshots on purpose, so the replacement has to be just as quick:
+• The session persists, so reopening the app lands on the card with no login.
+• The secret is stored on the device, so the card keeps rotating with no connection (M5). Only the partner's scanner needs to be online.
+• When a member's phone cannot show a card at all, staff use manual lookup (P5).
+• Apple and Google Wallet passes are out of scope for the sprint.
+Cut line
+If rotation is not working by the midpoint of the sprint, ship a signed static code with the member's name on the verdict screen. The scanner and the verify endpoint stay the same, so rotation can be added later without touching the partner side.
+Logging and analytics
+Every scan writes one row, including rejected scans, because rejections are the fraud signal.
+Field
+Notes
+Member
+Empty when the code was unrecognised
+Partner and reward
+The reward active at that partner at scan time
+Timestamp
+Server time
+Staff account
+Which partner link performed the scan
+Method
+Scan, manual lookup, or self-reported by the member
+Result
+Valid, or the rejection reason
+Bill amount
+Entered by the member on the post-scan screen. Empty in most rows
+ID
+Requirement
+Priority
+L1
+Admin dashboard: redemptions per partner, redemptions per week, unique members redeeming. Self-reported redemptions are counted separately from scanned ones.
+P0
+L2
+CSV export of the raw log.
+P0
+L3
+Partners see their own counts.
+P1
+L4
+After each valid scan, the member's card switches to a post-scan screen asking for the bill, skippable, with one line on why it matters: reported spend is what keeps the discounts negotiable. An onboarding popup explains the same thing once. Unanswered prompts stay available in history. Estimated spend per partner is the sampled average bill × redemption count, shown with its sample size and response rate, for deal renegotiation.
+P1
+Friction budget
+These paths are requirements, not aspirations. A feature that adds a tap to one of them needs a reason.
+Path
+Budget
+Member, first time: email to working card
+Tap the link, complete one setup screen, land on the card
+Member, returning: open app to card
+Zero taps after opening. No typing
+Partner, first time: email to live scanner
+Tap the link, allow the camera once
+Partner, returning: open app to verdict
+One scan, under 5 seconds end to end
+Verdict readability
+Legible at arm's length: colour, one word, member name
+Out of scope for the sprint
+• One-time and limited-use rewards. Rewards carry a type field from day one so these can be added without a migration.
+• Apple and Google Wallet passes.
+• Self-serve member signup and membership payments. Admins add members.
+• Partners editing their own rewards.
+• Native apps and point-of-sale integration.
+Acceptance criteria
+The sprint is done when each of these passes on two real phones, one acting as member and one as partner.
+[ ] An admin adds a member, and that member completes setup from the email, reaches their card, then signs out and back in from the login page.
+[ ] The code on the card changes every 30 seconds.
+[ ] Scanning a live code shows a valid verdict with the member's name, and a log row exists.
+[ ] A screenshot of the card scanned 2 minutes later is rejected as expired.
+[ ] A deactivated member is rejected as inactive.
+[ ] Manual lookup by member ID works and is logged as manual.
+[ ] The member sees the redemption in their history.
+[ ] The admin dashboard shows the count against the right partner, and the CSV export contains the row.
+[ ] Both phones reopen straight to the card and the scanner the next day with no login.
+Open decisions
+Each has a default so the build is not blocked. Change any of them before implementation starts.
+#
+Decision
+Options
+Default
+1
+Code format
+QR, or a 1D string barcode
+QR. Phone cameras read it faster and at worse angles
+2
+Partner accounts
+One shared login per business, or one per staff member
+Decided: one private link per business, no accounts
+3
+Member intake
+Admin CSV and single add, or an Airtable form synced in
+CSV and single add. Airtable sync is a second integration
+4
+Repeat redemptions
+Unlimited, or capped per member per partner per day
+Unlimited, with rapid repeats flagged
+5
+Bill amount capture
+Member-entered, partner-entered, or both
+Both, P1: members after each scan, partners confirm monthly. Nothing typed at the till
+6
+Who sees analytics
+Admins only, or partners too
+Admins only
+7
+Membership term
+Memberships expire on a date, or stay active until deactivated
+Optional expiry date per member
+8
+Where it lives
+Standalone app, or a module inside an existing portal and database
+Decided: standalone. Keep auth and the member table portable so the portal can adopt them later

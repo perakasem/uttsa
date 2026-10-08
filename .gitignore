@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Environment. .env holds the local anon key and the Google OAuth secret; every
+# variant (.env.local, .env.production, .env.keys, ...) is treated the same.
+.env
+.env.*
+
+# Supabase CLI state (supabase/.gitignore also covers these)
+supabase/.temp/
+supabase/.branches/
+
+# Editors and agents
+.idea/
+.claude/
+CLAUDE.md
+
+# OS and logs
+.DS_Store
+*.log

@@ -1,0 +1,134 @@
+# Architecture
+
+One React PWA on Supabase. The browser talks to Supabase directly. Anything that must be trusted runs in a Postgres function.
+
+```
+Member phone ──(Google session)──► Supabase Auth
+     │  reads own rows (RLS), subscribes to own redemptions (Realtime)
+     │  rpc: self_report, undo_self_report, report_bill
+     ▼
+  Postgres ◄── rpc: verify_scan, lookup_member ──(link token)── Partner scanner
+     ▲
+     └── Admin (Google session, in `admins`): table editor, /admin page,
+         Edge Function `invite-member` (service role)
+```
+
+## Rotating code
+
+The card QR encodes a short string:
+
+```
+v1.<member_code>.<sig>
+```
+
+- `member_code`: the human-readable member ID, e.g. `M-4F7K2`
+- `window`: `floor(unix_seconds / 30)`
+- `sig`: the first 16 hex characters of `HMAC-SHA256(secret, member_code + ":" + window)`
+- `secret`: 32 random bytes per member
+
+$$\text{sig} = \operatorname{trunc}_{16}\Big(\operatorname{HMAC}_{\text{SHA-256}}\big(k_m,\ \text{member\_code} \,\Vert\, \texttt{":"} \,\Vert\, \lfloor t/30 \rfloor\big)\Big)$$
+
+The client computes this with Web Crypto. The server recomputes it with `pgcrypto` and accepts windows `w-1`, `w` and `w+1`. Both sides must build the message string identically; share test vectors between `src/lib/code.test.ts` and the database tests.
+
+Cut line: if rotation is not working by gate 3, drop the window from the message (static signed code). The payload format and `verify_scan` signature do not change.
+
+## Tables
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `members` | `id`, `auth_user_id` (nullable, unique), `member_code` (unique), `full_name`, `email` (unique), `status` (`invited`, `active`, `inactive`), `expires_at` (nullable), `created_at` | Leave room for portal fields. Do not put secrets here |
+| `member_secrets` | `member_id` (pk, fk), `secret` (bytea) | Separate so `members` is safe to expose to its owner |
+| `partners` | `id`, `name`, `link_token_hash` (unique), `link_fingerprint` (generated: first 12 hex of the hash), `active`, `created_at` | Only the SHA-256 of the link token is stored. Clients can read the fingerprint, never the hash |
+| `rewards` | `id`, `partner_id`, `title`, `terms`, `type` (default `flat_discount`), `active` | `type` exists so one-time rewards need no migration |
+| `redemptions` | `id`, `member_id` (nullable), `partner_id`, `reward_id` (nullable), `created_at`, `method` (`scan`, `manual`, `self_reported`), `result` (`valid`, `expired_code`, `inactive_member`, `unrecognised`), `bill_amount` (nullable), `bill_reported_at` (nullable), `link_fingerprint` (null only for self-reports) | Rejected scans are rows too. `link_fingerprint` records which partner link performed the scan, so it survives the link being replaced |
+| `admins` | `auth_user_id` (pk) | Membership in this table is the admin role |
+
+## Row-level security
+
+| Table | Member (signed in) | Anonymous (scanner) | Admin |
+| --- | --- | --- | --- |
+| `members` | Select own row | None | All |
+| `member_secrets` | Select own row | None | None from the client |
+| `partners` | Select `id`, `name` of active partners | None | All |
+| `rewards` | Select active | None | All |
+| `redemptions` | Select own rows | None | Select all |
+| `admins` | None | None | Select |
+
+No role has insert, update or delete on `redemptions` from the client.
+
+## Functions
+
+All are `security definer` with a fixed `search_path`.
+
+| Function | Caller | Does |
+| --- | --- | --- |
+| `verify_scan(p_code, p_partner_token)` | Scanner (anon) | Hashes the token and finds the active partner. Parses the code, checks the signature across three windows, then member status and expiry. Inserts one `redemptions` row with the result. Returns `{result, member_name, reward_title, repeat}` |
+| `lookup_member(p_member_code, p_partner_token)` | Scanner (anon) | Manual fallback. Same checks minus the signature. Logs `method = manual`. Limited to 10 calls per partner per minute |
+| `self_report(p_partner_id)` | Member | Inserts a `self_reported`, `valid` row for the caller's own member. Not capped. Returns the redemption id |
+| `undo_self_report(p_redemption_id)` | Member | Deletes the row if it is the caller's, is `self_reported`, and is under 10 minutes old |
+| `report_bill(p_redemption_id, p_amount)` | Member | Sets `bill_amount` on the caller's own redemption |
+| `create_partner_link(p_partner_id)` | Admin | Generates a random token, stores its hash (replacing any old one, which revokes it), returns the raw token once |
+
+`verify_scan` rules:
+
+- Unknown or inactive partner token: raise an error. Do not log.
+- A valid scan for the same member and partner within 60 seconds of the last valid one returns `valid` with `repeat = true` and does not insert a second row.
+- Never return the member's email, secret or member id. Name and reward title only.
+
+## Auth
+
+**Members**
+
+1. An admin adds a member. The `invite-member` Edge Function creates the `members` row (`invited`) and sends the Supabase invite email. A trigger on `members` generates the secret, so the secret never passes through the function and every insert path gets one.
+2. The link opens `/setup`. The member confirms their name and details, then connects Google with `linkIdentity`. On success the row becomes `active` and `auth_user_id` is set.
+3. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
+4. Fallback for members without Google: an emailed sign-in link from `/login`. No passwords anywhere.
+
+Identity linking needs manual linking enabled in the Supabase auth settings. Check the current Supabase docs for `linkIdentity` before building `/setup`.
+
+Sessions persist. The card must open without a login screen on return visits.
+
+**Partners**
+
+The scanner link is `/scan#<token>`. The token is in the fragment so it does not reach server logs. On first open the page stores it in `localStorage` and strips it from the URL. Every function call sends it. A page with no stored token shows "ask for a new link".
+
+**Admins**
+
+Google sign-in plus a row in `admins`. The first admin is seeded by a migration (`…_first_admin.sql`): a trigger grants admin to one fixed address once its account has a confirmed email. Later admins are added by an existing admin.
+
+## Front end
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Member card: name, member code, rotating QR, state, "Redeemed" button |
+| `/bill/:id` | Post-scan and post-self-report bill prompt, with skip, and undo for self-reports |
+| `/rewards` | Partners, offers, terms |
+| `/history` | Own redemptions, with a prompt on any that lack a bill amount |
+| `/setup`, `/login` | Account setup and sign-in |
+| `/scan` | Partner scanner, verdict, manual lookup |
+| `/admin` | Add members (single and CSV), partner links, dashboard, CSV export |
+
+- **Card:** fetch the secret once after sign-in and keep it on the device. Recompute the QR on a timer aligned to the 30-second boundary. Generate with the `qrcode` package. Dark on white with a quiet zone.
+- **Scanner:** use the `qr-scanner` package, not the browser `BarcodeDetector`, which is not dependable on iPhones. Camera starts on load. The verdict is full screen and returns to scanning after a few seconds or a tap.
+- **Live prompt:** the card subscribes to Realtime inserts on its own `redemptions`. A new `valid` `scan` row navigates to `/bill/:id`. With no connection, the prompt appears in history later.
+- **Offline (P1):** the service worker caches the app shell. The card needs only the stored secret and the clock.
+
+## Admin for the sprint
+
+Partners and rewards are created and edited on `/admin` (the Admin Partners screen, gate 4). The `/admin` page also does what the table editor cannot:
+
+- Add members, which must go through `invite-member`
+- Generate and revoke partner links
+- Dashboard from SQL views: `v_partner_summary` (valid redemptions by method, unique members, bills reported, mean bill) and `v_weekly` (valid redemptions per week per partner)
+- CSV export of `redemptions`
+
+Estimated member spend per partner (P1):
+
+$$\hat{T} = N \cdot \bar{x}, \qquad \operatorname{SE}(\hat{T}) = N \cdot \frac{s}{\sqrt{n}}$$
+
+where $N$ is valid redemptions, $n$ the number with a bill amount, and $\bar{x}$, $s$ their mean and standard deviation. Always show $n$ and the response rate $n/N$ beside the estimate.
+
+## Portability to the portal
+
+- `members` and Supabase Auth are the pieces the portal will reuse. Keep rewards-specific columns out of `members`.
+- Put rewards tables and functions in their own migration files so they read as one module.

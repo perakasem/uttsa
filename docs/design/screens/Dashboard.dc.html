@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin dashboard — overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#07325B}a:hover{color:#C7281A}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #FBF5EE; color: #07325B; font-family: 'Switzer', 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 28px 20px; border-right: 1px solid rgba(7,50,91,0.12); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; gap: 10px; align-items: center; padding: 0 8px">
+<svg width="18" height="22" viewBox="0 0 20 24" aria-hidden="true"><rect x="0" y="0" width="20" height="3" fill="#C7281A"></rect><rect x="3" y="0" width="3" height="24" fill="#C7281A"></rect><rect x="14" y="0" width="3" height="24" fill="#C7281A"></rect></svg>
+<span style="font-size: 15px; font-weight: 600; letter-spacing: 0.14em">UTTSA</span>
+<span style="font-size: 13px; color: #5A6573">Admin</span>
+</div>
+<nav aria-label="Admin" style="display: flex; flex-wrap: wrap; flex-direction: column; gap: 2px">
+<a href="Dashboard.dc.html" aria-current="page" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: rgba(7,50,91,0.07); font-size: 14px; font-weight: 600; color: #07325B; text-decoration: none">Overview</a>
+<a href="AdminMembers.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Members</a>
+<a href="AdminPartners.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Partners and rewards</a>
+<a href="AdminStaff.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Scanner links</a>
+<a href="AdminLog.dc.html" style="min-height: 40px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #3D4651; text-decoration: none">Redemption log</a>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px clamp(20px, 4vw, 56px) 64px; display: flex; flex-direction: column; gap: 40px; max-width: 1240px">
+
+<header style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.05">Overview</h1>
+<span style="font-size: 14px; color: #5A6573">Last 8 weeks · 10 Aug – 4 Oct 2026</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #07325B; background: transparent; color: #07325B; font-family: inherit; font-size: 14px; font-weight: 600">Export CSV</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #07325B; background: #07325B; color: #FBF5EE; font-family: inherit; font-size: 14px; font-weight: 600">Add members</button>
+</div>
+</header>
+
+<section aria-label="Totals" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); border-top: 1px solid rgba(7,50,91,0.14); border-bottom: 1px solid rgba(7,50,91,0.14)">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="padding: 20px 20px 22px 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">{{k.label}}</span>
+<span style="font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums">{{k.value}}</span>
+<span style="font-size: 13px; color: #5A6573">{{k.note}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 40px">
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Redemptions per week</h2>
+<div role="img" aria-label="Weekly redemptions, rising from 38 to a peak of 88" style="height: 220px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; align-items: end; border-bottom: 1px solid rgba(7,50,91,0.3)">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+<span style="font-variant-numeric: tabular-nums;font-size: 12px; color: #3D4651">{{w.n}}</span>
+<div style="width: 100%; max-width: 44px; height: {{w.h}}; background: #07325B; border-radius: 3px 3px 0 0"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-top: -10px">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="8">
+<span style="text-align: center; font-variant-numeric: tabular-nums;font-size: 11px; color: #5A6573">{{w.label}}</span>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Rejected scans</h2>
+<span style="font-size: 13px; color: #5A6573">23 of 533 scans</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{rejections}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px">
+<span>{{r.label}}</span>
+<span style="font-variant-numeric: tabular-nums;font-size: 13px">{{r.n}}</span>
+</div>
+<div style="height: 8px; background: rgba(7,50,91,0.08); border-radius: 4px; overflow: hidden">
+<div style="height: 8px; width: {{r.w}}; background: #C7281A; border-radius: 4px"></div>
+</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A6573">4 repeat scans inside a minute were flagged, not blocked. Review them in the log.</p>
+</div>
+
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">By partner</h2>
+<span style="font-size: 13px; color: #5A6573">Est. spend = average reported bill × redemptions</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
+<thead>
+<tr style="text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px 0; border-bottom: 1px solid rgba(7,50,91,0.3)">Partner</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Reward</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); width: 220px">Scanned</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Self-reported</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Members</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Est. spend</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Bills reported</th>
+<th scope="col" style="font-weight: 500; padding: 0 0 10px 12px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Rejected</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{partners}}" as="p" hint-placeholder-count="6">
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 14px 12px 14px 0; border-bottom: 1px solid rgba(7,50,91,0.12)">{{p.name}}</th>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: #3D4651">{{p.reward}}</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12)">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 34px; font-variant-numeric: tabular-nums;font-size: 13px">{{p.n}}</span>
+<div style="flex: 1; height: 8px; background: rgba(7,50,91,0.08); border-radius: 4px; overflow: hidden"><div style="height: 8px; width: {{p.w}}; background: #07325B; border-radius: 4px"></div></div>
+</div>
+</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px; color: #8A4B00">{{p.self}}</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px">{{p.members}}</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right">
+<div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-end">
+<span style="font-weight: 600">{{p.spend}}</span>
+<span style="font-size: 12px; color: #5A6573">avg {{p.avg}}</span>
+</div>
+</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px; color: #3D4651">{{p.sample}}</td>
+<td style="padding: 14px 0 14px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px">{{p.rej}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Latest scans</h2>
+<a href="AdminLog.dc.html" style="font-size: 14px; font-weight: 600">Open full log</a>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
+<thead>
+<tr style="text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5A6573">
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px 0; border-bottom: 1px solid rgba(7,50,91,0.3)">Time</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Member</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Partner</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Method</th>
+<th scope="col" style="font-weight: 500; padding: 0 12px 10px; border-bottom: 1px solid rgba(7,50,91,0.3)">Result</th>
+<th scope="col" style="font-weight: 500; padding: 0 0 10px 12px; border-bottom: 1px solid rgba(7,50,91,0.3); text-align: right">Bill</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="6">
+<tr>
+<td style="padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(7,50,91,0.12); font-variant-numeric: tabular-nums;font-size: 13px; color: #3D4651">{{l.time}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); font-weight: 500">{{l.member}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12)">{{l.partner}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: #3D4651">{{l.method}}</td>
+<td style="padding: 12px; border-bottom: 1px solid rgba(7,50,91,0.12); color: {{l.color}}; font-weight: 600">{{l.result}}</td>
+<td style="padding: 12px 0 12px 12px; border-bottom: 1px solid rgba(7,50,91,0.12); text-align: right; font-variant-numeric: tabular-nums;font-size: 13px">{{l.bill}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kpis = [
+      { label: 'Scanned redemptions', value: '462', note: 'Valid scans and manual lookups' },
+      { label: 'Self-reported', value: '48', note: 'Member tapped Redeemed, no scan' },
+      { label: 'Members redeeming', value: '186', note: 'Unique members with 1+ valid scan' },
+      { label: 'Rejected scans', value: '23', note: '4.3% of all scans' },
+      { label: 'Bills reported', value: '31%', note: '158 of 510 redemptions' }
+    ];
+    const wk = [['10 Aug', 38], ['17 Aug', 52], ['24 Aug', 47], ['31 Aug', 61], ['7 Sep', 74], ['14 Sep', 69], ['21 Sep', 88], ['28 Sep', 81]];
+    const weeks = wk.map(([label, n]) => ({ label, n, h: Math.round(n / 88 * 180) + 'px' }));
+    const rj = [['Code expired', 14], ['Member inactive', 6], ['Unrecognised code', 3]];
+    const rejections = rj.map(([label, n]) => ({ label, n, w: (n / 14 * 100) + '%' }));
+    const pr = [
+      ['Lunas', '10% off', 150, 14, 72, '$2,329', '$14.20', '52 · 32%', 7],
+      ['Khao Soi Lane', '15% off', 110, 11, 58, '$3,315', '$27.40', '38 · 31%', 6],
+      ['Soi 7 Noodle Bar', '12% off', 89, 9, 49, '$1,940', '$19.80', '29 · 30%', 5],
+      ['Baan Grocer', '10% off', 57, 7, 33, '$2,118', '$33.10', '21 · 33%', 3],
+      ['Mango Sticky Studio', '10% off', 36, 5, 27, '$394', '$9.60', '11 · 27%', 1],
+      ['Paper Lantern Books', '15% off', 20, 2, 14, '$539', '$24.50', '7 · 32%', 1]
+    ];
+    const partners = pr.map(([name, reward, n, self, members, spend, avg, sample, rej]) => ({ name, reward, n, self, members, spend, avg, sample, rej, w: (n / 150 * 100) + '%' }));
+    const valid = '#07325B', bad = '#C7281A';
+    const log = [
+      { time: '19:42:08', member: 'Ploy Rattanakorn', partner: 'Lunas', method: 'Scan', result: 'Valid', color: valid, bill: '—' },
+      { time: '19:31:55', member: '—', partner: 'Khao Soi Lane', method: 'Scan', result: 'Unrecognised', color: bad, bill: '—' },
+      { time: '19:24:12', member: 'Fah Chantarasiri', partner: 'Mango Sticky Studio', method: 'Self-reported', result: 'Valid', color: valid, bill: '$8.50' },
+      { time: '19:18:40', member: 'Nat Wongsakul', partner: 'Soi 7 Noodle Bar', method: 'Manual', result: 'Valid', color: valid, bill: '$22.50' },
+      { time: '18:50:12', member: 'Krit Thammasak', partner: 'Khao Soi Lane', method: 'Scan', result: 'Valid · flagged repeat', color: valid, bill: '—' },
+      { time: '18:49:47', member: 'Krit Thammasak', partner: 'Khao Soi Lane', method: 'Scan', result: 'Valid', color: valid, bill: '$41.00' },
+      { time: '18:47:03', member: 'Mali Sriwong', partner: 'Baan Grocer', method: 'Scan', result: 'Expired', color: bad, bill: '—' }
+    ];
+    return { kpis, weeks, rejections, partners, log };
+  }
+}
+</script>
+</body>
+</html>
