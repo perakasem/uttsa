@@ -1,6 +1,0 @@
-allowBuilds:
-  esbuild: set this to true or false
-# pnpm 11 reads settings here, not from package.json.
-# esbuild is vite's bundler; it needs its postinstall to fetch its platform binary.
-onlyBuiltDependencies:
-  - esbuild
