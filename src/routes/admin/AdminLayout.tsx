@@ -10,8 +10,8 @@ import styles from './AdminLayout.module.css'
 const SECTIONS = [
   { to: '/admin/members', label: 'Members' },
   { to: null, label: 'Overview' }, // gate 6
-  { to: null, label: 'Partners and rewards' }, // gate 4
-  { to: null, label: 'Scanner links' }, // gate 4
+  { to: '/admin/partners', label: 'Partners and rewards' },
+  { to: '/admin/links', label: 'Scanner links' },
   { to: null, label: 'Redemption log' }, // gate 6
 ] as const
 

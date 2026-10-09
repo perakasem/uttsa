@@ -17,6 +17,8 @@
   --color-card-inactive: #efe8df;
   --color-rule-warm: #ddd4c8;
   --color-scanner: #101317;
+  /* Secondary text on the scanner's dark ground */
+  --color-scanner-muted: #a9b0b8;
 
   /* Toronto blue: primary text, primary buttons, the card, the valid verdict */
   --color-ink: #07325b;
@@ -53,6 +55,7 @@
   --color-on-ink-line-faint: rgb(251 245 238 / 0.16);
   --color-on-ink-tint: rgb(251 245 238 / 0.18);
   --color-on-ink-line: rgb(251 245 238 / 0.24);
+  --color-on-ink-rule: rgb(251 245 238 / 0.3);
   --color-on-ink-border: rgb(251 245 238 / 0.4);
   --color-on-ink-soft: rgb(251 245 238 / 0.55);
   --color-on-ink-dashed: rgb(251 245 238 / 0.6);
@@ -182,6 +185,7 @@
   --radius-12: 0.75rem;
   --radius-14: 0.875rem;
   --radius-16: 1rem;
+  --radius-18: 1.125rem;
   --radius-20: 1.25rem;
   --radius-24: 1.5rem;
   --radius-pill: 999px;
@@ -207,11 +211,16 @@
   --opacity-70: 0.7;
   /* Uppercase labels on the blue card */
   --opacity-label: 0.66;
+  /* Footnotes on the verdicts */
+  --opacity-75: 0.75;
+  --opacity-85: 0.85;
 
   /* Motion ------------------------------------------------------------------------- */
 
   /* One code window (src/lib/code.ts WINDOW_SECONDS): the card's refresh bar drains over it */
   --duration-window: 30s;
+  /* The scanner's sweep line, down and back */
+  --duration-sweep: 2.4s;
 
   /* Sizes -------------------------------------------------------------------------- */
 
@@ -229,6 +238,9 @@
   --size-status-dot: 0.4375rem;
   --size-icon-sm: 1.125rem;
   --size-icon-xs: 0.75rem;
+  --size-viewfinder: 16.5rem;
+  --size-viewfinder-corner: 2.5rem;
+  --size-verdict-icon: 4.5rem;
   --size-icon: 2.5rem;
 
   --measure-phone: 24.375rem;
@@ -239,6 +251,7 @@
   --basis-admin-sidebar: 13.75rem;
   --basis-admin-content: 35rem;
   --basis-admin-aside: 18.75rem;
+  --basis-partner-name: 12rem;
   --basis-signin-panel: 26.25rem;
   --basis-signin-box: 30rem;
   --size-signin-panel-min: 17.5rem;

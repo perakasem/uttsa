@@ -70,6 +70,9 @@ All are `security definer` with a fixed `search_path`.
 | `undo_self_report(p_redemption_id)` | Member | Deletes the row if it is the caller's, is `self_reported`, and is under 10 minutes old |
 | `report_bill(p_redemption_id, p_amount)` | Member | Sets `bill_amount` on the caller's own redemption |
 | `create_partner_link(p_partner_id)` | Admin | Generates a random token, stores its hash (replacing any old one, which revokes it), returns the raw token once |
+| `scanner_partner(p_partner_token)` | Scanner (anon) | Returns the partner's name for a live link, or raises like `verify_scan` for a bad or revoked one. Logs nothing. Lets the scanner show whose it is and say "ask for a new link" on load |
+| `revoke_partner_link(p_partner_id)` | Admin | Clears the link hash: the old link stops working and none replaces it until one is generated |
+| `save_partner(p_partner_id, p_name, p_category, p_title, p_terms, p_tiers)` | Admin | Creates or edits a partner and its reward in one transaction. A changed reward is retired and replaced, never edited, so past redemptions keep theirs. `p_title` is built from the tiers by the admin screen |
 | `save_setup_details(p_full_name)` | Member (invited) | Sets the caller's own name while `invited` |
 | `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked |
 

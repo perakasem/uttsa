@@ -189,8 +189,17 @@ isOneToOne: false
 "report_bill":
 { Args: { "p_amount": number,"p_redemption_id": string }; Returns: undefined
                            },
+"revoke_partner_link":
+{ Args: { "p_partner_id": string }; Returns: undefined
+                           },
+"save_partner":
+{ Args: { "p_category": string,"p_name": string,"p_partner_id": string,"p_terms": (string)[],"p_tiers": Json,"p_title": string }; Returns: string
+                           },
 "save_setup_details":
 { Args: { "p_full_name": string }; Returns: undefined
+                           },
+"scanner_partner":
+{ Args: { "p_partner_token": string }; Returns: string
                            },
 "self_report":
 { Args: { "p_partner_id": string }; Returns: string

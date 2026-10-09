@@ -1,0 +1,89 @@
+/* AdminStaff.dc.html. Header, table, aside and fields come from AdminMembers.module.css. */
+
+.table tbody th.partner {
+  display: table-cell;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.actionsCell {
+  text-align: end;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-6);
+  justify-content: flex-end;
+}
+
+.copy,
+.revoke {
+  min-height: var(--size-control-sm);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-8);
+  background: none;
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.copy {
+  border: var(--border-1) solid var(--color-line-field-strong);
+  color: var(--color-ink);
+}
+
+.copyWide {
+  min-height: var(--size-tap);
+  border-radius: var(--radius-admin-control);
+}
+
+.revoke {
+  border: var(--border-1) solid var(--color-red-line);
+  color: var(--color-red);
+}
+
+.select {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-10);
+  background: var(--color-ground);
+  font-size: var(--text-14);
+}
+
+.made {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-14);
+  border-radius: var(--radius-12);
+  background: var(--color-ground);
+}
+
+.madeTitle {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+/* The link is shown in the body face: no monospace anywhere (HANDOFF "Type"). */
+.url {
+  font-family: inherit;
+  font-size: var(--text-13);
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.footnote {
+  padding-top: var(--space-16);
+  border-top: var(--border-1) solid var(--color-line-soft);
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--border-1);
+  height: var(--border-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

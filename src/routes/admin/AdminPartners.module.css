@@ -1,0 +1,293 @@
+/* AdminPartners.dc.html. Header, body, aside and fields come from AdminMembers.module.css. */
+
+.list {
+  flex: 999 1 var(--basis-admin-content);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.row {
+  background: var(--color-surface);
+  border-radius: var(--radius-16);
+  padding: var(--space-16) var(--space-18);
+  /* Wraps rather than squeezes: at phone width the offer and Edit drop below the name. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+  align-items: center;
+  box-shadow: var(--shadow-ring);
+  overflow-wrap: anywhere;
+}
+
+.selected {
+  box-shadow: 0 0 0 var(--border-2) var(--color-ink);
+}
+
+.tile {
+  flex: none;
+  width: var(--size-tile);
+  height: var(--size-tile);
+  border-radius: var(--radius-12);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+}
+
+.tileRed {
+  background: var(--color-red);
+}
+
+.tileSmall {
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-11);
+  font-size: var(--text-14);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 999 1 var(--basis-partner-name);
+}
+
+.preview .who {
+  flex: 1;
+}
+
+.name {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+}
+
+.detail {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.offer {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  text-align: end;
+}
+
+.pct {
+  font-size: var(--text-22);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.staff {
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.edit,
+.secondary {
+  background: none;
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.edit {
+  min-height: var(--size-control-sm);
+  padding-inline: var(--space-12);
+  border: var(--border-1) solid var(--color-line-field-strong);
+  border-radius: var(--radius-8);
+  font-size: var(--text-13);
+}
+
+/* Editor */
+
+.eyebrow {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.editingName {
+  font-size: var(--text-20);
+  overflow-wrap: anywhere;
+}
+
+.select {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-10);
+  background: var(--color-ground);
+  font-size: var(--text-14);
+}
+
+.legend {
+  padding: var(--space-0);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+.tiers {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.tierRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.affix {
+  min-height: var(--size-tap);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-inline: var(--space-12);
+  border: var(--border-1) solid var(--color-line-field);
+  border-radius: var(--radius-admin-control);
+  background: var(--color-ground);
+}
+
+.affix input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--space-0);
+  padding: var(--space-0);
+  border: none;
+  background: none;
+  font-size: var(--text-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.affix input:focus {
+  outline: none;
+}
+
+.affix:focus-within {
+  border-color: var(--color-ink);
+}
+
+.affixText {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.removeTier {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-8);
+  background: none;
+  color: var(--color-red);
+  font-size: var(--text-13);
+}
+
+.dashed {
+  align-self: flex-start;
+  min-height: var(--space-28);
+  padding: var(--space-0) var(--space-10);
+  border: var(--border-1) dashed var(--color-line-dashed);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-12);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-1-2);
+  overflow-wrap: anywhere;
+}
+
+.chipRemove {
+  min-height: var(--space-0);
+  padding: var(--space-0) var(--space-4);
+  background: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-14);
+  line-height: var(--leading-1);
+}
+
+.termInput {
+  min-height: var(--space-28);
+  padding-inline: var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+  font-size: var(--text-12);
+}
+
+.previewBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-16);
+  border-top: var(--border-1) solid var(--color-line-soft);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-14);
+  border-radius: var(--radius-16);
+  background: var(--color-ground);
+  overflow-wrap: anywhere;
+}
+
+.previewName {
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+}
+
+.previewPct {
+  flex-shrink: 0;
+  font-size: var(--text-26);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-10);
+}
+
+.secondary {
+  min-height: var(--size-control-md);
+  border: var(--border-1-5) solid var(--color-line-strong);
+  border-radius: var(--radius-admin-control);
+  font-size: var(--text-14);
+}

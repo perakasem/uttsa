@@ -33,6 +33,15 @@ export function offer(tiers: Tier[]): Offer {
   }
 }
 
+/* The reward's title: what the scanner shows under "Apply" (verify_scan's reward_title).
+ * Built from the tiers when an admin saves, so the till always sees the whole rule:
+ * "10% off", or "10% under $20, 15% from $20". */
+export function rewardTitle(tiers: Tier[]): string {
+  const { headline, tiers: phrases } = offer(tiers)
+  if (!headline) return ''
+  return phrases.length === 0 ? `${headline} off` : phrases.join(', ')
+}
+
 /* "Lunas" -> "L", "Soi 7 Noodle Bar" -> "S7". */
 export function initials(name: string): string {
   return name

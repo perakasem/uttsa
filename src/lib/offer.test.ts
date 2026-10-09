@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { initials, offer } from './offer'
+import { initials, offer, rewardTitle } from './offer'
 
 describe('offer', () => {
   it('reads a flat discount as just the percent', () => {
@@ -40,5 +40,21 @@ describe('initials', () => {
     expect(initials('Lunas')).toBe('L')
     expect(initials('Soi 7 Noodle Bar')).toBe('S7')
     expect(initials('  baan   grocer ')).toBe('BG')
+  })
+})
+
+describe('rewardTitle', () => {
+  it('says "off" for a flat discount', () => {
+    expect(rewardTitle([{ min_spend: 0, discount_percent: 10 }])).toBe('10% off')
+  })
+
+  it('spells out every tier for the till', () => {
+    expect(
+      rewardTitle([
+        { min_spend: 20, discount_percent: 15 },
+        { min_spend: 0, discount_percent: 10 },
+      ]),
+    ).toBe('10% under $20, 15% from $20')
+    expect(rewardTitle([{ min_spend: 20, discount_percent: 15 }])).toBe('15% from $20')
   })
 })
