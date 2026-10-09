@@ -1,0 +1,194 @@
+/* BillPrompt.dc.html (after a scan) and BillSelfReport.dc.html (after a self-report). */
+.screen {
+  min-height: 100dvh;
+  padding: var(--space-72) var(--space-24) calc(var(--space-34) + env(safe-area-inset-bottom));
+  gap: var(--space-0);
+}
+
+.selfReported {
+  padding-top: var(--space-60);
+}
+
+/* After a scan */
+
+.redeemed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  font-size: var(--text-14);
+  color: var(--color-ink-secondary);
+}
+
+.tick {
+  flex: none;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick circle {
+  stroke-width: 1.5;
+}
+
+.tick path {
+  stroke-width: 1.6;
+}
+
+.redeemedText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.redeemedAt {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.time {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* After a self-report */
+
+.logged {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-6) var(--space-10) var(--space-14);
+  border-radius: var(--radius-14);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-ring);
+}
+
+.loggedText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.loggedTitle {
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+}
+
+.loggedMeta {
+  font-size: var(--text-11);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.undo {
+  flex: none;
+  min-height: var(--size-control);
+  padding: var(--space-0) var(--space-12);
+  border-radius: var(--radius-10);
+  background: none;
+  color: var(--color-red);
+  font-size: var(--text-14);
+}
+
+/* The prompt */
+
+.form {
+  margin-top: var(--space-56);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+
+.selfReported .form {
+  margin-top: var(--space-48);
+}
+
+.title {
+  font-size: var(--text-32);
+  letter-spacing: var(--tracking-tight-2);
+  line-height: var(--leading-1-1);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.label {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.amountRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  padding-bottom: var(--space-10);
+  border-bottom: var(--border-2) solid var(--color-ink);
+}
+
+.dollar,
+.amount {
+  font-size: var(--text-amount);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.amount {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--space-0);
+  padding: var(--space-0);
+  border: none;
+  border-radius: var(--space-0);
+  background: none;
+  letter-spacing: var(--tracking-tight-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount:focus {
+  outline: none;
+}
+
+.error {
+  font-size: var(--text-14);
+  color: var(--color-red);
+}
+
+.why {
+  font-size: var(--text-15);
+  line-height: var(--leading-1-5);
+  text-wrap: pretty;
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-32);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.skip,
+.submit {
+  min-height: var(--size-button);
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-button);
+  font-size: var(--text-16);
+}
+
+.skip {
+  background: none;
+  color: var(--color-ink);
+}

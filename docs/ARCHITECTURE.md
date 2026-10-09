@@ -50,8 +50,8 @@ Cut line: if rotation is not working by gate 3, drop the window from the message
 | --- | --- | --- | --- |
 | `members` | Select own row | None | All |
 | `member_secrets` | Select own row | None | None from the client |
-| `partners` | Select `id`, `name` of active partners | None | All |
-| `rewards` | Select active | None | All |
+| `partners` | Select `id`, `name`, `category` of active partners, and of any partner in their own redemptions | None | All |
+| `rewards` | Select active, and any reward in their own redemptions (history keeps retired ones) | None | All |
 | `reward_tiers` | Select where the reward is visible | None | All |
 | `redemptions` | Select own rows | None | Select all |
 | `admins` | None | None | Select |

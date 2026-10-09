@@ -1,27 +1,61 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
 import { MemberNav } from '../components/MemberNav'
 import { QrCode } from '../components/QrCode'
+import { Alert, Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { forgetSecret, loadSecret } from '../lib/api/card'
+import { onTillRedemption, selfReport } from '../lib/api/redemptions'
+import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { cardState, type CardState } from '../lib/cardState'
 import { codeAt, onEachWindow, WINDOW_SECONDS, windowAt } from '../lib/code'
+import { initials, offer } from '../lib/offer'
 import { formatValidTo } from '../lib/validTo'
 import styles from './Card.module.css'
 
-/* `/` — the member card (M2; design: Main, CardInactive). The landing screen: a returning
- * member sees it with zero taps. The "Redeemed" button (M6) arrives with gate 5. */
+/* `/` — the member card (M2, M6; design: Main, CardInactive). The landing screen: a
+ * returning member sees it with zero taps.
+ *
+ * `/?redeem` is the "Redeemed" partner picker (design: SelfReport). It lives on this route
+ * rather than its own: the route table is ARCHITECTURE's, and the picker is a step of the
+ * card, not a place. */
 export default function Card() {
   const { state, signOut } = useAuth()
   // The member-area guard renders this only for a signed-in member.
   const member = (state as Extract<typeof state, { status: 'signed-in' }>).member as Member
   const card = cardState(member, Date.now())
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+
+  // A valid scan at the till moves the card to the bill prompt (ARCHITECTURE "Live
+  // prompt"). Only while the card is open, and only for a card that can be scanned.
+  useEffect(() => {
+    if (card.kind !== 'active') return
+    return onTillRedemption(member.id, (id) => navigate(`/bill/${id}`))
+  }, [card.kind, member.id, navigate])
+
+  if (card.kind === 'active' && params.has('redeem')) return <SelfReportPicker />
 
   return (
     <main className={styles.screen}>
-      {card.kind === 'active' ? <ActiveCard member={member} /> : <InactiveCard member={member} card={card} />}
+      {card.kind === 'active' ? (
+        <>
+          <ActiveCard member={member} />
+          <div className={styles.redeemRow}>
+            <span className={styles.redeemPrompt}>Got the discount without a scan?</span>
+            <Link to="/?redeem" className={styles.redeem}>
+              Redeemed
+            </Link>
+          </div>
+          <BillExplainer memberId={member.id} />
+        </>
+      ) : (
+        <InactiveCard member={member} card={card} />
+      )}
 
       {/* Not designed: sign-out. Plain text, out of the way of the card. */}
       <button type="button" className={styles.signOut} onClick={() => void signOut()}>
@@ -30,6 +64,129 @@ export default function Card() {
 
       <MemberNav />
     </main>
+  )
+}
+
+/* SelfReport.dc.html. Tapping a partner logs the redemption at once; the bill screen that
+ * follows offers Undo (HANDOFF "Self-report"). */
+function SelfReportPicker() {
+  const navigate = useNavigate()
+  const [partners, setPartners] = useState<PartnerReward[] | 'loading' | 'error'>('loading')
+  const [logging, setLogging] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    listRewards()
+      .then((list) => !cancelled && setPartners(list))
+      .catch(() => !cancelled && setPartners('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function log(partnerId: string) {
+    setLogging(partnerId)
+    setFailed(false)
+    try {
+      const id = await selfReport(partnerId)
+      // Replaces the picker in history: Back from the bill screen goes to the card.
+      navigate(`/bill/${id}`, { replace: true })
+    } catch {
+      setLogging(null)
+      setFailed(true)
+    }
+  }
+
+  if (partners === 'loading') return <Waiting />
+  if (partners === 'error') return <Unavailable />
+
+  return (
+    <main className={styles.picker}>
+      <div className={styles.pickerBar}>
+        <Link to="/" replace className={styles.cancel}>
+          Cancel
+        </Link>
+      </div>
+      <header className={styles.pickerHeader}>
+        <h1 className={styles.pickerTitle}>Where did you redeem?</h1>
+        <p className={styles.pickerLede}>For when staff gave the discount without scanning. Tap the partner to log it.</p>
+      </header>
+
+      {failed && (
+        <div className={styles.pickerAlert}>
+          <Alert title="Couldn’t log it">Check your connection and tap the partner again.</Alert>
+        </div>
+      )}
+
+      <ul className={styles.partners}>
+        {partners.map((p, index) => (
+          <li key={p.partnerId} className={styles.partnerItem}>
+            <button
+              type="button"
+              className={styles.partnerButton}
+              onClick={() => void log(p.partnerId)}
+              disabled={logging !== null}
+              aria-busy={logging === p.partnerId}
+            >
+              <span aria-hidden="true" className={`${styles.tile} ${index % 2 === 1 ? styles.tileRed : ''}`}>
+                {initials(p.name)}
+              </span>
+              <span className={styles.partnerText}>
+                <span className={styles.partnerName}>{p.name}</span>
+                {p.category && <span className={styles.partnerCategory}>{p.category}</span>}
+              </span>
+              <span className={styles.partnerPct}>{logging === p.partnerId ? 'Logging…' : offer(p.tiers).headline}</span>
+              <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4.5 2.5L8 6l-3.5 3.5" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <p className={styles.pickerFoot}>Logged as self-reported. You can undo on the next screen.</p>
+    </main>
+  )
+}
+
+/* The onboarding note on the bill prompt (L4), shown once per member on this device. Not
+ * designed. A sheet at the foot of the screen rather than a modal: a member opening the
+ * card for the first time may be at the till, and the QR must stay visible. */
+const EXPLAINED_KEY = 'uttsa.billExplained.'
+
+function BillExplainer({ memberId }: { memberId: string }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(EXPLAINED_KEY + memberId) === null
+    } catch {
+      return false
+    }
+  })
+  if (!open) return null
+
+  function dismiss() {
+    try {
+      localStorage.setItem(EXPLAINED_KEY + memberId, '1')
+    } catch {
+      // Not stored: it shows again next time, which is the lesser problem.
+    }
+    setOpen(false)
+  }
+
+  return (
+    <section role="dialog" aria-labelledby="explainer-title" className={styles.explainer}>
+      <h2 id="explainer-title" className={styles.explainerTitle}>
+        After each scan, add your bill
+      </h2>
+      <p className={styles.explainerBody}>
+        When a partner scans your card, the app asks what the bill was. It takes a few seconds and you can always skip.
+        Reported spend shows partners what members bring in, and that is what keeps these discounts possible.
+      </p>
+      <button type="button" className={styles.explainerButton} onClick={dismiss}>
+        Got it
+      </button>
+    </section>
   )
 }
 
