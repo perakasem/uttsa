@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { anon, newAdmin, newMember, newPartner, service } from './support'
 
-const TABLES = ['members', 'member_secrets', 'partners', 'rewards', 'redemptions', 'admins'] as const
+const TABLES = ['members', 'member_secrets', 'partners', 'rewards', 'reward_tiers', 'redemptions', 'admins'] as const
 
 describe('anonymous client', () => {
   it.each(TABLES)('cannot select from %s', async (table) => {

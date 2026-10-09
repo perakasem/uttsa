@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import vectorFile from '../../tests/vectors/code.json'
 import {
@@ -6,6 +6,7 @@ import {
   formatCode,
   messageFor,
   msUntilNextWindow,
+  onEachWindow,
   parseCode,
   secretFromBytea,
   sign,
@@ -49,6 +50,46 @@ describe('windows', () => {
     const v = vectors.find((x) => x.window === 59_000_000)!
     const code = await codeAt(hexToBytes(v.secret_hex), v.member_code, 1_770_000_015_000)
     expect(code).toBe(v.code)
+  })
+})
+
+describe('onEachWindow', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // BUILD_PLAN gate 3: "The QR changes on each 30-second boundary."
+  it('fires once on each boundary, at the boundary', () => {
+    vi.useFakeTimers({ now: 1_770_000_012_345 })
+    const fired: number[] = []
+    const stop = onEachWindow((at) => fired.push(at))
+
+    vi.advanceTimersByTime(17_654)
+    expect(fired).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(fired).toEqual([1_770_000_030_000])
+
+    vi.advanceTimersByTime(90_000)
+    expect(fired.map(windowAt)).toEqual([59_000_001, 59_000_002, 59_000_003, 59_000_004])
+    expect(fired.every((at) => at % 30_000 === 0)).toBe(true)
+
+    stop()
+    vi.advanceTimersByTime(60_000)
+    expect(fired).toHaveLength(4)
+  })
+
+  it('re-arms instead of calling back when the timer fires before the clock crosses', () => {
+    vi.useFakeTimers({ now: 1_770_000_029_000 })
+    let skew = 0
+    const fired: number[] = []
+    const stop = onEachWindow((at) => fired.push(at), () => Date.now() + skew)
+
+    skew = -5 // armed for 1000 ms, but the clock it reads will say 29.995 s when it fires
+    vi.advanceTimersByTime(1_000)
+    expect(fired).toEqual([])
+    vi.advanceTimersByTime(5)
+    expect(fired.map(windowAt)).toEqual([59_000_001])
+    stop()
   })
 })
 

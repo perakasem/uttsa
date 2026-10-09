@@ -30,6 +30,27 @@ export function msUntilNextWindow(epochMs: number): number {
   return windowMs - (epochMs % windowMs)
 }
 
+/* Calls `onWindow` at every window boundary from now on, with the instant it ran. Returns
+ * a stop function. A timer that fires a millisecond early (browsers allow it) would land
+ * in the old window and the QR would sit a whole window stale, so it re-arms instead of
+ * calling back until the clock has crossed. */
+export function onEachWindow(onWindow: (epochMs: number) => void, now: () => number = Date.now): () => void {
+  let last = windowAt(now())
+  let timer: ReturnType<typeof setTimeout>
+  const arm = () => {
+    timer = setTimeout(() => {
+      const at = now()
+      if (windowAt(at) !== last) {
+        last = windowAt(at)
+        onWindow(at)
+      }
+      arm()
+    }, msUntilNextWindow(now()))
+  }
+  arm()
+  return () => clearTimeout(timer)
+}
+
 export function messageFor(memberCode: string, window: number): string {
   // `${window}` is plain decimal with no padding or exponent for any safe integer, which is
   // what Postgres's bigint::text produces. Vector 6 holds a window past 2^32 to keep it so.

@@ -1,0 +1,32 @@
+/* Main.dc.html, Rewards.dc.html. Sticks to the bottom so a long list scrolls under it; the
+ * home indicator's inset is added below the design's 30. */
+.nav {
+  position: sticky;
+  bottom: var(--space-0);
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: var(--border-1) solid var(--color-line);
+  background: var(--color-ground);
+  padding: var(--space-6) var(--space-20) calc(var(--space-30) + env(safe-area-inset-bottom));
+}
+
+.link {
+  min-height: var(--size-control-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-ink);
+}
+
+.current {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}

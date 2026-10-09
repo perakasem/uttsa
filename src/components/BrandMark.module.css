@@ -3,6 +3,11 @@
   flex: none;
 }
 
+/* CardInactive.dc.html */
+.muted {
+  fill: var(--color-mark-inactive);
+}
+
 /* Heights from the screens: 22 (admin sidebar), 24 (phone), 26 (admin sign-in). */
 .sm {
   width: var(--space-18);

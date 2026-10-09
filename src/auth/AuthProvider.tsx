@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { fetchIsAdmin, fetchOwnMember, signOut as apiSignOut } from '../lib/api/auth'
+import { forgetAllSecrets } from '../lib/api/card'
 import { initialUrl, supabase } from '../lib/supabase'
 import { readAuthRedirectError, withoutAuthError, type AuthNotice } from './redirectError'
 import type { AuthState } from './routing'
@@ -67,6 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearNotice = useCallback(() => setNotice(null), [])
   const signOut = useCallback(async () => {
     setNotice(null)
+    // First, so a failed sign-out still leaves no secret behind on the device.
+    forgetAllSecrets()
     await apiSignOut()
   }, [])
 

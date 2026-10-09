@@ -41,15 +41,23 @@ insert into public.admins (auth_user_id) values ('a0000000-0000-4000-8000-000000
 -- Partners and rewards ----------------------------------------------------------------
 -- Scanner links for local use: /scan#dev-partner-a and /scan#dev-partner-b. Only the
 -- hash is stored, exactly as create_partner_link stores it.
-insert into public.partners (id, name, link_token_hash) values
-  ('b0000000-0000-4000-8000-000000000001', 'Seed Partner A',
+insert into public.partners (id, name, category, link_token_hash) values
+  ('b0000000-0000-4000-8000-000000000001', 'Seed Partner A', 'Seed category A',
     encode(extensions.digest(convert_to('dev-partner-a', 'UTF8'), 'sha256'), 'hex')),
-  ('b0000000-0000-4000-8000-000000000002', 'Seed Partner B',
+  ('b0000000-0000-4000-8000-000000000002', 'Seed Partner B', 'Seed category B',
     encode(extensions.digest(convert_to('dev-partner-b', 'UTF8'), 'sha256'), 'hex'));
 
-insert into public.rewards (partner_id, title, terms) values
-  ('b0000000-0000-4000-8000-000000000001', 'Seed reward A', 'Seed terms A.'),
-  ('b0000000-0000-4000-8000-000000000002', 'Seed reward B', 'Seed terms B.');
+-- A is a flat discount; B is tiered, so both shapes render locally.
+insert into public.rewards (id, partner_id, title, terms) values
+  ('d0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001',
+    'Seed reward A', '{"Seed term A"}'),
+  ('d0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002',
+    'Seed reward B', '{"Seed term B1","Seed term B2"}');
+
+insert into public.reward_tiers (reward_id, min_spend, discount_percent) values
+  ('d0000000-0000-4000-8000-000000000001', 0, 10),
+  ('d0000000-0000-4000-8000-000000000002', 0, 10),
+  ('d0000000-0000-4000-8000-000000000002', 20, 15);
 
 -- Members ------------------------------------------------------------------------------
 -- No auth users: these three exist to be scanned and looked up. Signing in as a member is

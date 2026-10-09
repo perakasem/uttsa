@@ -1,0 +1,185 @@
+/* Rewards.dc.html */
+.screen {
+  min-height: 100dvh;
+  padding: var(--space-64) var(--space-0) var(--space-0);
+  gap: var(--space-0);
+}
+
+.header {
+  padding: var(--space-0) var(--space-20) var(--space-18);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.lede {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.list {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0) var(--space-16) var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.item {
+  background: var(--color-surface);
+  border-radius: var(--radius-list);
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  box-shadow: var(--shadow-list);
+  /* Names, categories, titles and terms are typed by an admin: a long unbroken word must
+   * wrap inside the card, not run out of it. */
+  overflow-wrap: anywhere;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.tile {
+  width: var(--size-tile);
+  height: var(--size-tile);
+  flex-shrink: 0;
+  border-radius: var(--radius-12);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-slight);
+}
+
+.tileRed {
+  background: var(--color-red);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-1);
+  line-height: var(--leading-1-2);
+}
+
+.category {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+  line-height: var(--leading-1-35);
+}
+
+.discount {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.percent {
+  font-size: var(--text-30);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-3);
+  line-height: var(--leading-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.off {
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+/* A reward with no tiers yet: its title, where the percent would be. */
+.title {
+  flex: 0 1 auto;
+  max-width: 40%;
+  text-align: end;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-1-35);
+}
+
+.tiers {
+  margin-top: calc(var(--space-4) * -1);
+  font-size: var(--text-13);
+  line-height: var(--leading-1-4);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  padding-top: var(--space-12);
+  border-top: var(--border-1) solid var(--color-line-faint);
+}
+
+.terms {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.chip {
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-1-35);
+  color: var(--color-ink-secondary);
+  background: var(--color-chip);
+  border-radius: var(--radius-pill);
+  padding: var(--space-5) var(--space-10);
+  max-width: 100%;
+}
+
+.use {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  min-height: var(--size-control-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-0) var(--space-14);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.use:hover {
+  color: var(--color-on-ink);
+}
+
+.chevron {
+  width: var(--size-icon-xs);
+  height: var(--size-icon-xs);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

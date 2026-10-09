@@ -38,8 +38,9 @@ Cut line: if rotation is not working by gate 3, drop the window from the message
 | --- | --- | --- |
 | `members` | `id`, `auth_user_id` (nullable, unique), `member_code` (unique), `full_name`, `email` (unique), `status` (`invited`, `active`, `inactive`), `expires_at` (nullable), `created_at` | Leave room for portal fields. Do not put secrets here |
 | `member_secrets` | `member_id` (pk, fk), `secret` (bytea) | Separate so `members` is safe to expose to its owner |
-| `partners` | `id`, `name`, `link_token_hash` (unique), `link_fingerprint` (generated: first 12 hex of the hash), `active`, `created_at` | Only the SHA-256 of the link token is stored. Clients can read the fingerprint, never the hash |
-| `rewards` | `id`, `partner_id`, `title`, `terms`, `type` (default `flat_discount`), `active` | `type` exists so one-time rewards need no migration |
+| `partners` | `id`, `name`, `category` (nullable), `link_token_hash` (unique), `link_fingerprint` (generated: first 12 hex of the hash), `active`, `created_at` | Only the SHA-256 of the link token is stored. Clients can read the fingerprint, never the hash |
+| `rewards` | `id`, `partner_id`, `title`, `terms` (`text[]`, one chip each), `type` (default `flat_discount`), `active` | `type` exists so one-time rewards need no migration |
+| `reward_tiers` | `reward_id` (fk), `min_spend` (`numeric(10,2)`, inclusive), `discount_percent` (1–100); pk (`reward_id`, `min_spend`) | Discount by bill: "10% under $20, 15% from $20" is (0, 10), (20, 15). A flat discount is one tier from 0. Visible exactly when its reward is |
 | `redemptions` | `id`, `member_id` (nullable), `partner_id`, `reward_id` (nullable), `created_at`, `method` (`scan`, `manual`, `self_reported`), `result` (`valid`, `expired_code`, `inactive_member`, `unrecognised`), `bill_amount` (nullable), `bill_reported_at` (nullable), `link_fingerprint` (null only for self-reports) | Rejected scans are rows too. `link_fingerprint` records which partner link performed the scan, so it survives the link being replaced |
 | `admins` | `auth_user_id` (pk) | Membership in this table is the admin role |
 
@@ -51,6 +52,7 @@ Cut line: if rotation is not working by gate 3, drop the window from the message
 | `member_secrets` | Select own row | None | None from the client |
 | `partners` | Select `id`, `name` of active partners | None | All |
 | `rewards` | Select active | None | All |
+| `reward_tiers` | Select where the reward is visible | None | All |
 | `redemptions` | Select own rows | None | Select all |
 | `admins` | None | None | Select |
 

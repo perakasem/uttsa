@@ -73,14 +73,14 @@ isOneToOne: true
                   ]
                 },"partners": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"link_fingerprint": string | null,"link_token_hash": string | null,"name": string
+                    "active": boolean,"category": string | null,"created_at": string,"id": string,"link_fingerprint": string | null,"link_token_hash": string | null,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"link_fingerprint"?: never,"link_token_hash"?: string | null,"name": string
+                    "active"?: boolean,"category"?: string | null,"created_at"?: string,"id"?: string,"link_fingerprint"?: never,"link_token_hash"?: string | null,"name": string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"link_fingerprint"?: never,"link_token_hash"?: string | null,"name"?: string
+                    "active"?: boolean,"category"?: string | null,"created_at"?: string,"id"?: string,"link_fingerprint"?: never,"link_token_hash"?: string | null,"name"?: string
                   }
                   Relationships: [
                     
@@ -117,16 +117,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"rewards": {
+                },"reward_tiers": {
                   Row: {
-                    "active": boolean,"id": string,"partner_id": string,"terms": string | null,"title": string,"type": string
+                    "discount_percent": number,"min_spend": number,"reward_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"id"?: string,"partner_id": string,"terms"?: string | null,"title": string,"type"?: string
+                    "discount_percent": number,"min_spend"?: number,"reward_id": string
                   }
                   Update: {
-                    "active"?: boolean,"id"?: string,"partner_id"?: string,"terms"?: string | null,"title"?: string,"type"?: string
+                    "discount_percent"?: number,"min_spend"?: number,"reward_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reward_tiers_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "rewards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rewards": {
+                  Row: {
+                    "active": boolean,"id": string,"partner_id": string,"terms": (string)[],"title": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"id"?: string,"partner_id": string,"terms"?: (string)[],"title": string,"type"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"id"?: string,"partner_id"?: string,"terms"?: (string)[],"title"?: string,"type"?: string
                   }
                   Relationships: [
                     {
