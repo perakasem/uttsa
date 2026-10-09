@@ -178,6 +178,7 @@
 
   /* Radii -------------------------------------------------------------------------- */
 
+  --radius-3: 0.1875rem;
   --radius-4: 0.25rem;
   --radius-7: 0.4375rem;
   --radius-8: 0.5rem;
@@ -253,6 +254,14 @@
   --basis-admin-content: 35rem;
   --basis-admin-aside: 18.75rem;
   --basis-partner-name: 12rem;
+  --basis-filter: 10.625rem;
+  --basis-kpi: 12.5rem;
+  --basis-chart: 23.75rem;
+  --size-chart: 13.75rem;
+  --size-scanned-col: 13.75rem;
+  --size-log-table-min: 61.25rem;
+  --size-partner-table-min: 53.75rem;
+  --size-import-table-min: 40rem;
   --basis-signin-panel: 26.25rem;
   --basis-signin-box: 30rem;
   --size-signin-panel-min: 17.5rem;

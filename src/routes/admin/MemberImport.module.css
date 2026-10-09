@@ -1,0 +1,41 @@
+/* Not designed: the CSV import preview. The roster's table and the admin buttons. */
+.panel {
+  padding: var(--space-24);
+  border-radius: var(--radius-16);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-ring);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.table {
+  min-width: var(--size-import-table-min);
+}
+
+.table td {
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.secondary {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-18);
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-admin-control);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-14);
+}

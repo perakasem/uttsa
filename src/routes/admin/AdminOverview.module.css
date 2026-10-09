@@ -1,0 +1,229 @@
+/* Dashboard.dc.html. Header and table base come from AdminMembers.module.css. */
+.outline {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-18);
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-admin-control);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-14);
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.linkButton:hover {
+  color: var(--color-on-ink);
+}
+
+/* KPIs */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--basis-kpi), 100%), 1fr));
+  border-top: var(--border-1) solid var(--color-line);
+  border-bottom: var(--border-1) solid var(--color-line);
+}
+
+.kpi {
+  padding: var(--space-20) var(--space-20) var(--space-22) var(--space-0);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.kpiLabel {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.kpiValue {
+  font-size: var(--text-44);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-3);
+  line-height: var(--leading-1);
+}
+
+.kpiNote {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+/* Charts */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--basis-chart), 100%), 1fr));
+  gap: var(--space-40);
+}
+
+.chartBlock,
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+}
+
+.section {
+  gap: var(--space-16);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.aside {
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}
+
+.more {
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+}
+
+.bars {
+  height: var(--size-chart);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-10);
+  align-items: end;
+  border-bottom: var(--border-1) solid var(--color-line-strong);
+}
+
+.barColumn {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+}
+
+.barValue {
+  font-size: var(--text-12);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  width: 100%;
+  max-width: var(--size-tap);
+  /* The label above takes room too: cap so a full-height bar never pushes it out. */
+  max-height: calc(100% - var(--space-24));
+  background: var(--color-ink);
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+}
+
+.barLabels {
+  margin-top: calc(var(--space-10) * -1);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-10);
+  text-align: center;
+  font-size: var(--text-11);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.reasonHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-14);
+}
+
+.reasonN {
+  font-size: var(--text-13);
+}
+
+.track {
+  flex: 1;
+  height: var(--space-8);
+  border-radius: var(--radius-4);
+  background: var(--color-line-faint);
+  overflow: hidden;
+}
+
+.fill,
+.fillRed {
+  height: 100%;
+  border-radius: var(--radius-4);
+}
+
+.fill {
+  background: var(--color-ink);
+}
+
+.fillRed {
+  background: var(--color-red);
+}
+
+/* By partner */
+.partnerTable {
+  min-width: var(--size-partner-table-min);
+}
+
+.partnerTable tbody th.partnerName {
+  display: table-cell;
+  font-weight: var(--weight-semibold);
+}
+
+.scannedCol {
+  width: var(--size-scanned-col);
+}
+
+.scannedCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.scannedN {
+  width: var(--space-34);
+  font-size: var(--text-13);
+  color: var(--color-ink);
+}
+
+.num {
+  text-align: end;
+  font-size: var(--text-13);
+}
+
+.table .self,
+.partnerTable .self {
+  color: var(--color-warning);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--border-1);
+  height: var(--border-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

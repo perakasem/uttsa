@@ -4,14 +4,17 @@ import { Alert } from '../../components/Status'
 import { inviteMember, listMembers, type RosterMember } from '../../lib/api/members'
 import { expiresAtFromValidTo, formatValidTo } from '../../lib/validTo'
 import styles from './AdminMembers.module.css'
+import { MemberImport } from './MemberImport'
 
-/* AdminMembers.dc.html, gate 2 slice: the roster and "Add member" (A1). Still to come:
- * CSV import (gate 6), search and status filters, per-row actions (deactivate, resend), and
- * the redemptions column (gate 6's views). */
+/* AdminMembers.dc.html: the roster, "Add member" and "Import CSV" (A1). Not yet built:
+ * search and status filters, per-row actions (deactivate, resend), and the redemptions
+ * column. */
 export default function AdminMembers() {
   const [members, setMembers] = useState<RosterMember[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const nameField = useRef<HTMLInputElement>(null)
+  const fileField = useRef<HTMLInputElement>(null)
+  const [importing, setImporting] = useState<{ name: string; text: string } | null>(null)
 
   const load = useCallback(() => {
     listMembers()
@@ -39,6 +42,20 @@ export default function AdminMembers() {
           )}
         </div>
         <div className={styles.headerActions}>
+          <input
+            ref={fileField}
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void file.text().then((text) => setImporting({ name: file.name, text }))
+            }}
+          />
+          <button type="button" className={styles.secondary} onClick={() => fileField.current?.click()} disabled={!members}>
+            Import CSV
+          </button>
           <button type="button" className={styles.primary} onClick={() => nameField.current?.focus()}>
             Add member
           </button>
@@ -48,6 +65,14 @@ export default function AdminMembers() {
       <div className={styles.body}>
         <section className={styles.roster} aria-label="Roster">
           {loadError && <Alert title="Couldn’t load the roster">Reload the page to try again.</Alert>}
+          {importing && members && (
+            <MemberImport
+              file={importing}
+              roster={new Set(members.map((m) => m.email))}
+              onClose={() => setImporting(null)}
+              onSent={load}
+            />
+          )}
           <div className={styles.tableScroll}>
             <table className={styles.table}>
               <thead>
@@ -153,6 +178,13 @@ function AddMember({ nameField, onAdded }: { nameField: RefObject<HTMLInputEleme
         </p>
       )}
       {result && !result.ok && <Alert title={result.title}>{result.detail}</Alert>}
+      <div className={styles.importNote}>
+        <span className={styles.importTitle}>Adding many?</span>
+        <span className={styles.addLede}>
+          Import a CSV with columns <span className={styles.columns}>name, email, valid_to</span>. You’ll see a preview
+          before any links go out.
+        </span>
+      </div>
     </aside>
   )
 }

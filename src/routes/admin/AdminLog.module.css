@@ -1,0 +1,116 @@
+/* AdminLog.dc.html. Header and table base come from AdminMembers.module.css. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--basis-filter), 100%), 1fr));
+  gap: var(--space-12);
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.filter label {
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+}
+
+.filter select {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-10);
+  font-size: var(--text-14);
+}
+
+.table {
+  min-width: var(--size-log-table-min);
+}
+
+.table td {
+  padding-block: var(--space-11);
+  vertical-align: top;
+}
+
+.time {
+  white-space: nowrap;
+  font-size: var(--text-13);
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.memberName {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.memberCode,
+.reward {
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+}
+
+.reward {
+  font-size: inherit;
+}
+
+.small {
+  font-size: var(--text-13);
+}
+
+.num {
+  text-align: end;
+}
+
+.table .valid,
+.table .rejected {
+  font-weight: var(--weight-semibold);
+}
+
+.table .valid {
+  color: var(--color-ink);
+}
+
+.table .rejected {
+  color: var(--color-red);
+}
+
+.table .self {
+  color: var(--color-warning);
+}
+
+.empty {
+  color: var(--color-ink-muted);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pagerButtons {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.pageButton {
+  min-height: var(--size-control);
+  padding: var(--space-0) var(--space-14);
+  border: var(--border-1) solid var(--color-line-field-strong);
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-13);
+}
+
+.pageButton:disabled {
+  border-color: var(--color-line-soft);
+  color: var(--color-ink-faint);
+  cursor: default;
+}

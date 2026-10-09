@@ -37,6 +37,16 @@
   font-size: var(--text-14);
 }
 
+.secondary {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-18);
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-admin-control);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-14);
+}
+
 .body {
   display: flex;
   flex-wrap: wrap;
@@ -187,4 +197,23 @@
 .sent {
   font-size: var(--text-13);
   color: var(--color-ink);
+}
+
+.importNote {
+  padding-top: var(--space-16);
+  border-top: var(--border-1) solid var(--color-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.importTitle {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+.columns {
+  font-size: var(--text-12);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
 }

@@ -43,10 +43,6 @@
   color: var(--color-ink);
 }
 
-.pending {
-  color: var(--color-ink-disabled);
-}
-
 .signOut {
   margin-top: auto;
   min-height: var(--size-control);

@@ -110,6 +110,12 @@ isOneToOne: false
       referencedRelation: "partners"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "redemptions_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "v_partner_summary"
+      referencedColumns: ["partner_id"]
+    },{
       foreignKeyName: "redemptions_reward_id_fkey"
       columns: ["reward_id"]
 isOneToOne: false
@@ -155,12 +161,46 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "partners"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rewards_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "v_partner_summary"
+      referencedColumns: ["partner_id"]
     }
                   ]
                 }
           }
           Views: {
-            [_ in never]: never
+            "v_partner_summary": {
+                  Row: {
+                    "attempts": number | null,"bills_reported": number | null,"manual": number | null,"mean_bill": number | null,"members": number | null,"partner_id": string | null,"partner_name": string | null,"rejected": number | null,"rejected_expired": number | null,"rejected_inactive": number | null,"rejected_unrecognised": number | null,"reward_title": string | null,"scanned": number | null,"self_reported": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_weekly": {
+                  Row: {
+                    "manual": number | null,"partner_id": string | null,"scanned": number | null,"self_reported": number | null,"week_start": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "redemptions_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "redemptions_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "v_partner_summary"
+      referencedColumns: ["partner_id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "complete_setup":

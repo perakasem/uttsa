@@ -5,14 +5,13 @@ import { useAuth } from '../../auth/AuthProvider'
 import { Wordmark } from '../../components/BrandMark'
 import styles from './AdminLayout.module.css'
 
-/* The admin shell from AdminMembers.dc.html: sidebar navigation and a wide main column.
- * Sections arrive with their gates; until then they are listed but not linked. */
+/* The admin shell from AdminMembers.dc.html: sidebar navigation and a wide main column. */
 const SECTIONS = [
+  { to: '/admin', label: 'Overview' },
   { to: '/admin/members', label: 'Members' },
-  { to: null, label: 'Overview' }, // gate 6
   { to: '/admin/partners', label: 'Partners and rewards' },
   { to: '/admin/links', label: 'Scanner links' },
-  { to: null, label: 'Redemption log' }, // gate 6
+  { to: '/admin/log', label: 'Redemption log' },
 ] as const
 
 export function AdminLayout({ children }: { children: ReactNode }) {
@@ -24,17 +23,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <Wordmark suffix="Admin" />
         </div>
         <nav aria-label="Admin" className={styles.nav}>
-          {SECTIONS.map((section) =>
-            section.to ? (
-              <NavLink key={section.label} to={section.to} className={styles.link}>
-                {section.label}
-              </NavLink>
-            ) : (
-              <span key={section.label} className={`${styles.link} ${styles.pending}`} aria-disabled="true">
-                {section.label}
-              </span>
-            ),
-          )}
+          {SECTIONS.map((section) => (
+            <NavLink key={section.to} to={section.to} end={section.to === '/admin'} className={styles.link}>
+              {section.label}
+            </NavLink>
+          ))}
         </nav>
         {/* Not designed: sign-out. */}
         <button type="button" className={styles.signOut} onClick={() => void signOut()}>
