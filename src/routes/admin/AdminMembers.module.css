@@ -1,0 +1,190 @@
+/* AdminMembers.dc.html */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-36);
+}
+
+.summary {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+}
+
+.primary {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-18);
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-admin-control);
+  font-size: var(--text-14);
+}
+
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-32);
+  align-items: flex-start;
+}
+
+.roster {
+  flex: 999 1 var(--basis-admin-content);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: var(--size-admin-table-min);
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  padding: var(--space-0) var(--space-12) var(--space-10);
+  border-bottom-color: var(--color-line-strong);
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+}
+
+.table thead th:first-child {
+  padding-left: var(--space-0);
+}
+
+.table tbody th {
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-0);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-bottom: var(--border-1) solid var(--color-line);
+}
+
+.table td {
+  padding: var(--space-12);
+  color: var(--color-ink-secondary);
+}
+
+.memberName {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.memberEmail {
+  font-size: var(--text-13);
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.small {
+  font-size: var(--text-13);
+}
+
+.table .status {
+  font-weight: var(--weight-semibold);
+}
+
+.table .ok {
+  color: var(--color-ink);
+}
+
+.table .off {
+  color: var(--color-red);
+}
+
+.table .pending {
+  color: var(--color-warning);
+}
+
+/* Add member */
+.add {
+  flex: 1 1 var(--basis-admin-aside);
+  max-width: var(--measure-form);
+  padding: var(--space-24);
+  border-radius: var(--radius-16);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-ring);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+
+.addHeading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.addTitle {
+  font-size: var(--text-18);
+}
+
+.addLede {
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}
+
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.field label {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+.field input {
+  min-height: var(--size-tap);
+  background: var(--color-ground);
+  font-size: var(--text-14);
+}
+
+.optional {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.hint {
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+}
+
+.submit {
+  min-height: var(--size-control-md);
+  border-radius: var(--radius-admin-control);
+  font-size: var(--text-15);
+}
+
+.sent {
+  font-size: var(--text-13);
+  color: var(--color-ink);
+}

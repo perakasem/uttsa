@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -24,6 +24,29 @@ const serviceKey = stack.SERVICE_ROLE_KEY!
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } }
 
+export const functionsUrl = `${url}/functions/v1`
+export const anonKeyForTests = anonKey
+const mailpitUrl = stack.MAILPIT_URL ?? stack.INBUCKET_URL!
+
+/* Messages Mailpit caught for an address, newest first. Polls briefly: GoTrue hands the
+ * message to SMTP after the API call returns. */
+export async function emailsTo(address: string, { atLeast = 1, timeoutMs = 5000 } = {}) {
+  type Summary = { ID: string; Subject: string; To: { Address: string }[] }
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const res = await fetch(`${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`)
+    const { messages } = (await res.json()) as { messages: Summary[] | null }
+    if ((messages?.length ?? 0) >= atLeast || Date.now() > deadline) return messages ?? []
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+}
+
+export async function emailBody(id: string): Promise<string> {
+  const res = await fetch(`${mailpitUrl}/api/v1/message/${id}`)
+  const message = (await res.json()) as { HTML: string; Text: string }
+  return message.HTML || message.Text
+}
+
 export const service: Client = createClient<Database>(url, serviceKey, noSession)
 export const anon: Client = createClient<Database>(url, anonKey, noSession)
 
@@ -36,6 +59,26 @@ function randomCode(): string {
 
 function unique(prefix: string): string {
   return `${prefix}-${randomUUID().replaceAll('-', '')}`
+}
+
+/* Direct SQL, for fixtures PostgREST cannot reach (the `auth` schema). Arrange-only: never
+ * the actor under test. Values are passed as psql variables, so nothing is interpolated
+ * into SQL text. */
+export function sql(statement: string, vars: Record<string, string> = {}): string {
+  const args = Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`])
+  return execFileSync('docker', ['exec', '-i', 'supabase_db_uttsa', 'psql', '-U', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', ...args], {
+    input: statement,
+    encoding: 'utf8',
+  }).trim()
+}
+
+/* What a completed Google round trip leaves behind: an identity row for the provider. */
+export function linkGoogleIdentity(userId: string): void {
+  sql(
+    `insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+     values (:'pid', :'uid', jsonb_build_object('sub', :'pid'), 'google', now(), now());`,
+    { pid: `google-${randomUUID()}`, uid: userId },
+  )
 }
 
 export function sha256Hex(text: string): string {
@@ -67,6 +110,9 @@ export type TestMember = {
   code: string
   name: string
   secret: Uint8Array
+  email: string
+  /** Present only when created with `signedIn: true`. */
+  authUserId?: string
   /** Signed in as this member. Present only when created with `signedIn: true`. */
   client?: Client
 }
@@ -102,8 +148,12 @@ export async function newMember(
       .single()
     if (error?.code === '23505' && attempt < 5) continue
     if (error) throw error
-    return { id: data.id, code, name, secret: await secretOf(data.id), client }
+    return { id: data.id, code, name, email, secret: await secretOf(data.id), authUserId: authUserId ?? undefined, client }
   }
+}
+
+export function uniqueEmail(prefix = 'person'): string {
+  return `${unique(prefix)}@test.invalid`
 }
 
 export async function newAdmin(): Promise<Client> {
@@ -117,7 +167,7 @@ export async function newAdmin(): Promise<Client> {
 
 /* Magic-link sign-in without email: mint the link server-side, redeem its token hash.
  * No passwords anywhere, tests included. */
-async function signIn(email: string): Promise<Client> {
+export async function signIn(email: string): Promise<Client> {
   const link = await service.auth.admin.generateLink({ type: 'magiclink', email })
   if (link.error) throw link.error
   const client = createClient<Database>(url, anonKey, noSession)

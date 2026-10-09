@@ -1,0 +1,117 @@
+/* SignupDetails.dc.html */
+.screen {
+  min-height: 100dvh;
+  padding-block: var(--space-64) var(--space-34);
+  gap: var(--space-0);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step {
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.heading {
+  margin-top: var(--space-36);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.title {
+  font-size: var(--text-32);
+  letter-spacing: var(--tracking-tight-2);
+  line-height: var(--leading-1-1);
+}
+
+.lede {
+  font-size: var(--text-15);
+  line-height: var(--leading-1-5);
+}
+
+.form {
+  margin-top: var(--space-28);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.label {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+.input {
+  min-height: var(--size-control-md);
+  padding-inline: var(--space-14);
+  border-color: var(--color-line-input);
+  border-radius: var(--radius-12);
+  font-size: var(--text-15);
+}
+
+/* The email is fixed: tinted, borderless, with "Verified" beside it. */
+.fixed {
+  min-height: var(--size-control-md);
+  padding-inline: var(--space-14);
+  border-radius: var(--radius-12);
+  background: var(--color-ink-tint-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.fixedInput {
+  flex: 1;
+  min-width: 0;
+  min-height: auto;
+  padding: var(--space-0);
+  border: none;
+  background: none;
+  font-size: var(--text-15);
+  color: var(--color-ink-secondary);
+}
+
+.verified {
+  font-size: var(--text-12);
+  color: var(--color-ink-muted);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-32);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.footnote {
+  text-align: center;
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}
+
+.link {
+  min-height: var(--size-button);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-1-5) solid var(--color-ink);
+  border-radius: var(--radius-button);
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}

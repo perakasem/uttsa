@@ -1,5 +1,9 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Route, Routes } from 'react-router-dom'
 
+import { AuthProvider } from './auth/AuthProvider'
+import { Guard } from './auth/Guard'
+import { decideMemberArea } from './auth/routing'
 import Admin from './routes/Admin'
 import Bill from './routes/Bill'
 import Card from './routes/Card'
@@ -10,35 +14,26 @@ import Rewards from './routes/Rewards'
 import Scan from './routes/Scan'
 import Setup from './routes/Setup'
 
-/* The route table is ARCHITECTURE "Front end" verbatim. Gate 2 adds the guards; until
- * then every route is reachable, which is what makes the scaffold checkable by eye.
- *
- * The nav is a scaffold affordance, not a design decision: the member screens are "one
- * object per screen" (PRD "UI direction") and the real app navigates from the card. */
+/* The route table is ARCHITECTURE "Front end". Guards come from src/auth/routing.ts; /scan
+ * has none — partners are not auth users (CLAUDE.md hard rule 3). */
 export default function App() {
   return (
-    <>
-      <nav aria-label="Scaffold routes">
-        <NavLink to="/">Card</NavLink>
-        <NavLink to="/rewards">Rewards</NavLink>
-        <NavLink to="/history">History</NavLink>
-        <NavLink to="/bill/demo">Bill</NavLink>
-        <NavLink to="/setup">Setup</NavLink>
-        <NavLink to="/login">Login</NavLink>
-        <NavLink to="/scan">Scan</NavLink>
-        <NavLink to="/admin">Admin</NavLink>
-      </nav>
+    <AuthProvider>
       <Routes>
-        <Route path="/" element={<Card />} />
-        <Route path="/bill/:id" element={<Bill />} />
-        <Route path="/rewards" element={<Rewards />} />
-        <Route path="/history" element={<History />} />
+        <Route path="/" element={<MemberArea><Card /></MemberArea>} />
+        <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
+        <Route path="/rewards" element={<MemberArea><Rewards /></MemberArea>} />
+        <Route path="/history" element={<MemberArea><History /></MemberArea>} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/login" element={<Login />} />
         <Route path="/scan" element={<Scan />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/*" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </>
+    </AuthProvider>
   )
+}
+
+function MemberArea({ children }: { children: ReactNode }) {
+  return <Guard decide={decideMemberArea}>{() => children}</Guard>
 }

@@ -9,6 +9,11 @@ import type { Database } from './database.types'
  * `Database` makes `from()` and `rpc()` typed: a renamed column or a changed function
  * signature fails `npm run build` rather than at the till. */
 
+/* The URL the app was opened at, captured before createClient runs: supabase-js consumes
+ * the auth fragment on init, and an OAuth or email-link *error* (an unknown Google account,
+ * an expired invite) has to survive long enough for the route guard to explain it. */
+export const initialUrl = typeof window === 'undefined' ? '' : window.location.href
+
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 

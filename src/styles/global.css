@@ -129,20 +129,7 @@ th {
   text-transform: uppercase;
 }
 
-/* Scaffold nav and placeholders: removed as each gate builds its screen. */
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12);
-  padding: var(--space-12) var(--space-16);
-  border-block-end: var(--border-1) solid var(--color-line);
-  font-size: var(--text-13);
-}
-
-nav a[aria-current='page'] {
-  font-weight: var(--weight-bold);
-}
-
+/* Placeholder: removed as each gate builds its screen. */
 .placeholder {
   border: var(--border-1) dashed var(--color-line-dashed);
   border-radius: var(--radius-list);

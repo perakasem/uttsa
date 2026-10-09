@@ -58,13 +58,17 @@ function sourceFiles(): string[] {
 
 function violations(file: string): string[] {
   const found: string[] = []
-  const lines = readFileSync(resolve(ROOT, file), 'utf8').split('\n')
+  // Comments carry prose, and prose mentions colours. The check reads code: block comments
+  // (CSS, JS, JSX) are blanked with their newlines kept, so line numbers still point true.
+  const source = readFileSync(resolve(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) =>
+    c.replace(/[^\n]/g, ' '),
+  )
+  const lines = source.split('\n')
   lines.forEach((line, index) => {
-    // Comments carry prose, and prose mentions colours. The check reads code.
-    const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '')
+    const code = line.replace(/(^|[^:])\/\/.*$/, '$1')
     for (const rule of RULES) {
       if (rule.pattern.test(code)) {
-        found.push(`${file}:${index + 1} ${rule.name}: ${line.trim()}`)
+        found.push(`${file}:${index + 1} ${rule.name}: ${code.trim()}`)
       }
     }
   })
@@ -113,5 +117,6 @@ describe('tokens.css is the only source of style values', () => {
     expect(RULES.some((rule) => rule.pattern.test(sample))).toBe(true)
     expect(RULES.some((rule) => rule.pattern.test('  color: #abc123;'))).toBe(true)
     expect(RULES.some((rule) => rule.pattern.test('  gap: var(--space-2);'))).toBe(false)
+    expect(RULES.some((rule) => rule.pattern.test('  color: red;'))).toBe(true)
   })
 })

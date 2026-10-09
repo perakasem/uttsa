@@ -28,7 +28,8 @@ function documentedRoutes(): string[] {
 
 function declaredRoutes(): string[] {
   const app = readFileSync(resolve(ROOT, 'src/App.tsx'), 'utf8')
-  return [...app.matchAll(/<Route\s+path="([^"]+)"/g)].flatMap(([, path]) => path ?? [])
+  // `/admin/*` is `/admin` with nested sections of its own.
+  return [...app.matchAll(/<Route\s+path="([^"]+)"/g)].flatMap(([, path]) => (path ? path.replace(/\/\*$/, '') : []))
 }
 
 describe('routes match ARCHITECTURE', () => {

@@ -38,8 +38,10 @@
   --color-ink-tint-subtle: rgb(7 50 91 / 0.05);
   --color-ink-tint: rgb(7 50 91 / 0.07);
   --color-line-faint: rgb(7 50 91 / 0.08);
+  --color-line-soft: rgb(7 50 91 / 0.1);
   --color-line: rgb(7 50 91 / 0.12);
   --color-line-field: rgb(7 50 91 / 0.2);
+  --color-line-input: rgb(7 50 91 / 0.22);
   --color-line-field-strong: rgb(7 50 91 / 0.25);
   --color-line-strong: rgb(7 50 91 / 0.3);
   --color-line-dashed: rgb(7 50 91 / 0.35);
@@ -56,6 +58,14 @@
   /* Red at low alpha */
   --color-red-tint: rgb(199 40 26 / 0.08);
   --color-red-line: rgb(199 40 26 / 0.35);
+
+  /* Google's "G" in its own colours: Google's branding rules allow no other rendering of it,
+   * so these are fixed, not brand. It sits on a white tile inside our button. */
+  --color-google-blue: #4285f4;
+  --color-google-green: #34a853;
+  --color-google-yellow: #fbbc05;
+  --color-google-red: #ea4335;
+  --color-google-tile: #ffffff;
 
   /* The QR is never styled: black on white with a quiet zone (HANDOFF "Behaviour notes") */
   --color-qr-dark: #000000;
@@ -190,6 +200,7 @@
   --shadow-list: 0 1px 2px rgb(7 50 91 / 0.06), 0 0 0 1px rgb(7 50 91 / 0.06);
 
   --opacity-dim: 0.72;
+  --opacity-70: 0.7;
 
   /* Sizes -------------------------------------------------------------------------- */
 
@@ -207,4 +218,14 @@
   --measure-phone: 24.375rem;
   --measure-form: 23.75rem;
   --measure-admin: 77.5rem;
+
+  /* Admin flex bases (desktop-first, wrapping to one column at phone width) */
+  --basis-admin-sidebar: 13.75rem;
+  --basis-admin-content: 35rem;
+  --basis-admin-aside: 18.75rem;
+  --basis-signin-panel: 26.25rem;
+  --basis-signin-box: 30rem;
+  --size-signin-panel-min: 17.5rem;
+  --measure-signin-pitch: 28.75rem;
+  --size-admin-table-min: 47.5rem;
 }

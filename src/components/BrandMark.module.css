@@ -1,0 +1,38 @@
+.mark {
+  fill: var(--color-red);
+  flex: none;
+}
+
+/* Heights from the screens: 22 (admin sidebar), 24 (phone), 26 (admin sign-in). */
+.sm {
+  width: var(--space-18);
+  height: var(--space-22);
+}
+
+.md {
+  width: var(--space-20);
+  height: var(--space-24);
+}
+
+.lg {
+  width: var(--space-22);
+  height: var(--space-28);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.name {
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps-wide);
+}
+
+.suffix {
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}

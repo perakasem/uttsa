@@ -1,0 +1,93 @@
+/* AdminSignIn.dc.html: a blue panel and the sign-in box, side by side, stacking narrow. */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.panel {
+  flex: 1 1 var(--basis-signin-panel);
+  min-height: var(--size-signin-panel-min);
+  padding: var(--space-admin-section);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-40);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.name {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps-wide);
+}
+
+.dim {
+  font-size: var(--text-14);
+  opacity: var(--opacity-70);
+}
+
+.pitch {
+  max-width: var(--measure-signin-pitch);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.claim {
+  font-size: var(--text-admin-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-3);
+  line-height: var(--leading-1-05);
+}
+
+.org {
+  font-size: var(--text-12);
+  opacity: var(--opacity-70);
+}
+
+.main {
+  flex: 1 1 var(--basis-signin-box);
+  max-width: none;
+  margin: var(--space-0);
+  padding: var(--space-admin-section);
+  align-items: center;
+  justify-content: center;
+}
+
+.box {
+  width: 100%;
+  max-width: var(--measure-form);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-28);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.lede {
+  font-size: var(--text-15);
+  line-height: var(--leading-1-5);
+}
+
+.footer {
+  padding-top: var(--space-20);
+  border-top: var(--border-1) solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}

@@ -68,6 +68,8 @@ All are `security definer` with a fixed `search_path`.
 | `undo_self_report(p_redemption_id)` | Member | Deletes the row if it is the caller's, is `self_reported`, and is under 10 minutes old |
 | `report_bill(p_redemption_id, p_amount)` | Member | Sets `bill_amount` on the caller's own redemption |
 | `create_partner_link(p_partner_id)` | Admin | Generates a random token, stores its hash (replacing any old one, which revokes it), returns the raw token once |
+| `save_setup_details(p_full_name)` | Member (invited) | Sets the caller's own name while `invited` |
+| `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked |
 
 `verify_scan` rules:
 
@@ -80,8 +82,8 @@ All are `security definer` with a fixed `search_path`.
 **Members**
 
 1. An admin adds a member. The `invite-member` Edge Function creates the `members` row (`invited`) and sends the Supabase invite email. A trigger on `members` generates the secret, so the secret never passes through the function and every insert path gets one.
-2. The link opens `/setup`. The member confirms their name and details, then connects Google with `linkIdentity`. On success the row becomes `active` and `auth_user_id` is set.
-3. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
+2. The link opens `/setup`, signed in. Clicking it confirms the email, which binds the row (`auth_user_id`) by a trigger, so `/setup` can read it under RLS. The member confirms their name (`save_setup_details`, saved before the redirect), then connects Google with `linkIdentity`. Back on `/setup`, `complete_setup` makes the row `active`; it refuses unless a Google identity is linked. Both functions act only on the caller's own `invited` row, so setup can never reactivate a deactivated member.
+3. Signups are disabled in Supabase Auth: accounts exist only through invites. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
 4. Fallback for members without Google: an emailed sign-in link from `/login`. No passwords anywhere.
 
 Identity linking needs manual linking enabled in the Supabase auth settings. Check the current Supabase docs for `linkIdentity` before building `/setup`.

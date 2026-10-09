@@ -143,7 +143,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_partner_link":
+            "complete_setup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"create_partner_link":
 { Args: { "p_partner_id": string }; Returns: string
                            },
 "current_member_id":
@@ -165,6 +168,9 @@ isOneToOne: false
       } },
 "report_bill":
 { Args: { "p_amount": number,"p_redemption_id": string }; Returns: undefined
+                           },
+"save_setup_details":
+{ Args: { "p_full_name": string }; Returns: undefined
                            },
 "self_report":
 { Args: { "p_partner_id": string }; Returns: string

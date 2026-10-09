@@ -1,0 +1,79 @@
+/* SignIn.dc.html */
+.screen {
+  min-height: 100dvh;
+  padding-block: var(--space-72) var(--space-34);
+  gap: var(--space-0);
+}
+
+.heading {
+  margin-top: var(--space-40);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.lede {
+  font-size: var(--text-15);
+  line-height: var(--leading-1-5);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-32);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.footnote {
+  text-align: center;
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}
+
+/* Not designed: the emailed-link fallback. Plain, on the design's text and field styles. */
+.textButton {
+  min-height: var(--size-tap);
+  padding: var(--space-0);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: var(--space-3);
+}
+
+.emailForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.label {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+.input {
+  min-height: var(--size-control-md);
+  padding-inline: var(--space-14);
+  border-color: var(--color-line-input);
+  border-radius: var(--radius-12);
+  font-size: var(--text-15);
+}
+
+.secondary {
+  min-height: var(--size-button);
+  margin-top: var(--space-10);
+  border: var(--border-1-5) solid var(--color-ink);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-16);
+}
+
+.sent {
+  text-align: center;
+  font-size: var(--text-15);
+  line-height: var(--leading-1-5);
+}

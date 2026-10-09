@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Member } from '../lib/api/auth'
+import { decideAdmin, decideLogin, decideMemberArea, decideSetup, type AuthState } from './routing'
+
+function member(status: Member['status']): Member {
+  return { id: 'm', member_code: 'M-23456', full_name: 'N', email: 'n@x.co', status, expires_at: null }
+}
+
+const loading: AuthState = { status: 'loading' }
+const unavailable: AuthState = { status: 'unavailable' }
+const signedOut: AuthState = { status: 'signed-out', notice: null }
+const refused: AuthState = { status: 'signed-out', notice: 'not-a-member' }
+const signedIn = (m: Member | null, isAdmin = false): AuthState => ({
+  status: 'signed-in',
+  email: 'n@x.co',
+  member: m,
+  isAdmin,
+  notice: null,
+})
+
+describe('member area', () => {
+  it.each([
+    ['loading', loading, { kind: 'wait' }],
+    ['unavailable', unavailable, { kind: 'render', view: 'unavailable' }],
+    ['signed out', signedOut, { kind: 'redirect', to: '/login' }],
+    ['no roster row', signedIn(null), { kind: 'redirect', to: '/login' }],
+    ['admin, no roster row', signedIn(null, true), { kind: 'redirect', to: '/admin' }],
+    ['invited', signedIn(member('invited')), { kind: 'redirect', to: '/setup' }],
+    ['active', signedIn(member('active')), { kind: 'render', view: 'app' }],
+    ['inactive (card shows it)', signedIn(member('inactive')), { kind: 'render', view: 'app' }],
+    ['admin who is a member', signedIn(member('active'), true), { kind: 'render', view: 'app' }],
+  ])('%s', (_label, state, decision) => {
+    expect(decideMemberArea(state)).toEqual(decision)
+  })
+})
+
+describe('/login', () => {
+  it.each([
+    ['signed out', signedOut, { kind: 'render', view: 'sign-in' }],
+    ['Google account refused at sign-in', refused, { kind: 'render', view: 'not-a-member' }],
+    ['session with no roster row', signedIn(null), { kind: 'render', view: 'not-a-member' }],
+    ['admin with no roster row', signedIn(null, true), { kind: 'redirect', to: '/admin' }],
+    ['invited', signedIn(member('invited')), { kind: 'redirect', to: '/setup' }],
+    ['active', signedIn(member('active')), { kind: 'redirect', to: '/' }],
+    ['inactive', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
+  ])('%s', (_label, state, decision) => {
+    expect(decideLogin(state)).toEqual(decision)
+  })
+})
+
+describe('/setup', () => {
+  it.each([
+    ['no session (expired invite)', signedOut, { kind: 'render', view: 'no-session' }],
+    ['no roster row', signedIn(null), { kind: 'redirect', to: '/login' }],
+    ['invited', signedIn(member('invited')), { kind: 'render', view: 'form' }],
+    ['already active', signedIn(member('active')), { kind: 'redirect', to: '/' }],
+    ['inactive: setup cannot reactivate', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
+  ])('%s', (_label, state, decision) => {
+    expect(decideSetup(state)).toEqual(decision)
+  })
+})
+
+describe('/admin', () => {
+  it.each([
+    ['signed out', signedOut, { kind: 'render', view: 'sign-in' }],
+    ['Google account refused', refused, { kind: 'render', view: 'denied' }],
+    ['member, not admin', signedIn(member('active')), { kind: 'render', view: 'denied' }],
+    ['admin', signedIn(null, true), { kind: 'render', view: 'app' }],
+  ])('%s', (_label, state, decision) => {
+    expect(decideAdmin(state)).toEqual(decision)
+  })
+})
