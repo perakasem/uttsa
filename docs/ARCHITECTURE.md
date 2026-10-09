@@ -103,6 +103,8 @@ The scanner link is `/scan#<token>`. The token is in the fragment so it does not
 
 Google sign-in plus a row in `admins`. The first admin is seeded by a migration (`…_first_admin.sql`): a trigger grants admin to one fixed address once its account has a confirmed email. Later admins are added by an existing admin.
 
+Signups are disabled, so on a fresh hosted project nothing creates that first account: there is no admin yet to invite anyone. Create it once with the Admin API, with a confirmed email and no password (Supabase dashboard → Authentication → Add user, or `POST /auth/v1/admin/users` with `{"email": …, "email_confirm": true}` and the service role key). The trigger makes it admin, and the first Google sign-in with that address links to it. Locally, `seed.sql` does this for `admin@uttsa.test`.
+
 ## Front end
 
 | Route | Purpose |

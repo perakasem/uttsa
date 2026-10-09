@@ -19,7 +19,7 @@ export function AdminSignIn({ denied }: { denied: boolean }) {
     setBusy(true)
     try {
       if (state.status === 'signed-in') await signOut()
-      await signInWithGoogle('/admin')
+      await signInWithGoogle('/admin', { chooseAccount: true })
     } catch {
       setBusy(false)
     }

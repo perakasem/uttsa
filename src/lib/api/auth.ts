@@ -30,11 +30,19 @@ function urlFor(path: string): string {
 /* Google is the only provider (PRD decision 9). `returnTo` is where the redirect lands:
  * `/` for members, `/admin` for the admin sign-in. Signups are disabled, so a Google
  * account that is not on the roster comes back with `signup_disabled` instead of a
- * session (see readAuthRedirectError). */
-export async function signInWithGoogle(returnTo: string): Promise<void> {
+ * session (see readAuthRedirectError).
+ *
+ * `chooseAccount` makes Google show its account chooser instead of reusing the browser's
+ * current Google session. The admin sign-in sets it: organisers often have a personal and
+ * an organiser account in the same browser, and a silent pick of the wrong one lands on
+ * "isn't an admin". Members keep the one-tap default. */
+export async function signInWithGoogle(returnTo: string, { chooseAccount = false } = {}): Promise<void> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: urlFor(returnTo) },
+    options: {
+      redirectTo: urlFor(returnTo),
+      ...(chooseAccount && { queryParams: { prompt: 'select_account' } }),
+    },
   })
   if (error) fail(error)
 }
