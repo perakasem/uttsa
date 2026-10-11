@@ -13,8 +13,8 @@
     #FBF5EE ground · #07325B ink · #3D4651 secondary · #5A6573 muted · #C7281A red
     #DDD4C8 rule-warm · 14px button radius
 
-  Variables (GoTrue): .ConfirmationURL, .Email, .SiteURL, .Data (the existing account's user
-  metadata: the greeting uses full_name when it is there and is skipped when it is not).
+  Variables (GoTrue): .ConfirmationURL, .Email, .SiteURL. No conditional (if/else) tags: the dashboard's
+  preview shows them as raw text.
 -->
 <html lang="en">
   <head>
@@ -63,8 +63,7 @@
             </tr>
             <tr>
               <td style="padding-bottom: 28px; font-size: 16px; line-height: 1.5; color: #3d4651">
-                {{ if .Data.full_name }}Hi {{ .Data.full_name }}, you’ve{{ else }}You’ve{{ end }} been added as a UTTSA
-                member. Set up your account to get your membership card, then show it at partner businesses to claim
+                You’ve been added as a UTTSA member. Set up your account to get your membership card, then show it at partner businesses to claim
                 your rewards.
               </td>
             </tr>
@@ -85,12 +84,14 @@
             </tr>
             <tr>
               <td style="padding-bottom: 32px; font-size: 13px; line-height: 1.5; color: #5a6573; text-align: center">
-                Confirm your name, then connect Google. That’s all.
+                Confirm your name, then connect Google.
               </td>
             </tr>
             <tr>
               <td style="padding-top: 24px; border-top: 1px solid #ddd4c8; font-size: 13px; line-height: 1.5; color: #5a6573">
-                This link works once. If it has expired, ask a UTTSA organiser to send you a new one.
+                This link works once. If it has expired, or you have any questions, email us at
+                <a href="mailto:thaisa.uoft@gmail.com" style="color: #07325b">thaisa.uoft@gmail.com</a>. Replies to
+                this email aren’t read.
                 <br /><br />
                 Button not working? Paste this into your browser:<br />
                 <a href="{{ .ConfirmationURL }}" style="color: #07325b; word-break: break-all">{{ .ConfirmationURL }}</a>
