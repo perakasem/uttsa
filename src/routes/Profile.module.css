@@ -1,6 +1,5 @@
 /* History.dc.html, under a profile header that has no design */
 .screen {
-  min-height: 100dvh;
   padding: var(--space-64) var(--space-0) var(--space-0);
   gap: var(--space-0);
 }

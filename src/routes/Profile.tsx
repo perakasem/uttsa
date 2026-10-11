@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
-import { MemberNav } from '../components/MemberNav'
 import { Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { listHistory, type Redemption } from '../lib/api/redemptions'
@@ -108,8 +107,6 @@ export default function Profile() {
       <footer className={styles.end}>
         <BrandMark size="xxl" />
       </footer>
-
-      <MemberNav />
     </main>
   )
 }

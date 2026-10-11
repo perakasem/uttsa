@@ -1,12 +1,12 @@
-/* Main.dc.html (active) and CardInactive.dc.html. */
+/* Main.dc.html (active) and CardInactive.dc.html. The design's 64 above the card was status
+ * bar room; the card sits at the side gutter instead, below the notch when installed. */
 .screen {
-  min-height: 100dvh;
-  padding: var(--space-64) var(--space-0) var(--space-0);
+  padding: calc(var(--space-20) + env(safe-area-inset-top)) var(--space-0) var(--space-0);
   gap: var(--space-0);
 }
 
 /* The side gutter sits on the content, not the screen, as on Rewards and Profile. */
-.screen > :not(nav) {
+.screen > * {
   margin-inline: var(--space-20);
 }
 
@@ -325,16 +325,16 @@
   color: var(--color-on-ink);
 }
 
-/* Not designed: the one-time bill explainer. A plain card in the list style, under the
- * card rather than over it. */
+/* Not designed: the one-time bill explainer. A warm card like Rewards' and Profile's (soft
+ * fill, warm edge), under the card rather than over it. */
 .explainer {
   position: relative;
   margin-top: var(--space-16);
   margin-bottom: var(--space-24);
   padding: var(--space-16);
   border-radius: var(--radius-list);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-list);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);

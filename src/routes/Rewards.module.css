@@ -1,7 +1,6 @@
 /* Rewards.dc.html, quietened: soft cards with a hairline edge and a small radius. Spacing
  * is on an 8px grid (8 / 16 / 24 / 32); the title and the cards share one 16px left edge. */
 .screen {
-  min-height: 100dvh;
   padding: var(--space-64) var(--space-0) var(--space-0);
   gap: var(--space-0);
 }

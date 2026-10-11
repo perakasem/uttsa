@@ -4,7 +4,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
-import { MemberNav } from '../components/MemberNav'
 import { QrCode } from '../components/QrCode'
 import { Alert, Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
@@ -56,8 +55,6 @@ export default function Card() {
       ) : (
         <InactiveCard member={member} card={card} />
       )}
-
-      <MemberNav />
     </main>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
@@ -45,13 +45,11 @@ const TABS: { to: string; label: string; icon: ReactNode }[] = [
   },
 ]
 
-// Each screen mounts its own MemberNav, so the thumb would appear already in place. The
-// last position is kept here, the new bar starts there, and moves on the next frame.
-let lastIndex = -1
-
 /* The member screens' tab bar (Main, Rewards, History in docs/design/screens; History is
  * now Profile). Not designed: the pill toggle. A track holds the three tabs and a thumb
- * slides under the current one. */
+ * slides under the current one. Mounted once for all three tabs (Tabs in App.tsx), so the
+ * thumb is one element that moves; a bar per screen would put a new thumb down as the
+ * old one went. */
 export function MemberNav() {
   const { pathname } = useLocation()
   const current = TABS.findIndex((tab) => (tab.to === '/' ? pathname === '/' : pathname.startsWith(tab.to)))
@@ -64,17 +62,11 @@ export function MemberNav() {
     if (memberId) prefetch(historyKey(memberId), () => listHistory(memberId))
   }, [memberId])
 
-  const [shown, setShown] = useState(lastIndex >= 0 ? lastIndex : current)
-  useEffect(() => {
-    lastIndex = current
-    const frame = requestAnimationFrame(() => setShown(current))
-    return () => cancelAnimationFrame(frame)
-  }, [current])
   const className = ({ isActive }: { isActive: boolean }) => `${styles.link} ${isActive ? styles.current : ''}`
   return (
     <nav aria-label="Primary" className={styles.nav}>
       <div className={styles.track}>
-        {current >= 0 && <span aria-hidden="true" className={`${styles.thumb} ${styles[`at${shown}`] ?? ''}`} />}
+        {current >= 0 && <span aria-hidden="true" className={`${styles.thumb} ${styles[`at${current}`] ?? ''}`} />}
         {TABS.map((tab) => (
           <NavLink
             key={tab.to}

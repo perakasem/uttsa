@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 
 import { BrandMark } from '../components/BrandMark'
-import { MemberNav } from '../components/MemberNav'
 import { Unavailable, Waiting } from '../components/Status'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { REWARDS_KEY, useCached } from '../lib/cache'
@@ -50,8 +49,6 @@ export default function Rewards() {
       <footer className={styles.end}>
         <BrandMark size="xxl" />
       </footer>
-
-      <MemberNav />
     </main>
   )
 }

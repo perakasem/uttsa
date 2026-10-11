@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Outlet, Route, Routes, useSearchParams } from 'react-router-dom'
 
 import { AuthProvider } from './auth/AuthProvider'
 import { Guard } from './auth/Guard'
 import { decideMemberArea } from './auth/routing'
+import { MemberNav } from './components/MemberNav'
 import Admin from './routes/Admin'
 import Bill from './routes/Bill'
 import Card from './routes/Card'
@@ -20,10 +21,12 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<MemberArea><Card /></MemberArea>} />
+        <Route element={<MemberArea><Tabs /></MemberArea>}>
+          <Route path="/" element={<Card />} />
+          <Route path="/rewards" element={<Rewards />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
         <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
-        <Route path="/rewards" element={<MemberArea><Rewards /></MemberArea>} />
-        <Route path="/profile" element={<MemberArea><Profile /></MemberArea>} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/login" element={<Login />} />
         <Route path="/scan" element={<Scan />} />
@@ -36,4 +39,17 @@ export default function App() {
 
 function MemberArea({ children }: { children: ReactNode }) {
   return <Guard decide={decideMemberArea}>{() => children}</Guard>
+}
+
+/* The three tabs share one MemberNav, outside the screens, so switching tabs keeps the bar
+ * and slides its thumb instead of swapping one bar for another. Hidden on the self-report
+ * picker (/?redeem), which is a step with its own Cancel, not a tab. */
+function Tabs() {
+  const [params] = useSearchParams()
+  return (
+    <>
+      <Outlet />
+      {!params.has('redeem') && <MemberNav />}
+    </>
+  )
 }
