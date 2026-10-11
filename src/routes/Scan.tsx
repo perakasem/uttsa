@@ -137,7 +137,7 @@ function Scanner({ token, partnerName, onRevoked }: { token: string; partnerName
 
   return (
     <>
-      <main className={styles.scanner} aria-hidden={view.kind !== 'scan'}>
+      <main className={`sans-titles ${styles.scanner}`} aria-hidden={view.kind !== 'scan'}>
         <header className={styles.header}>
           <div className={styles.who}>
             <span className={styles.partner}>{partnerName ?? ' '}</span>
@@ -244,7 +244,7 @@ function VerdictScreen({
   if (verdict.result === 'valid') {
     return (
       // The whole screen is the "Scan next" target: a tap anywhere returns to the camera.
-      <div role="status" className={`${styles.verdict} ${styles.valid}`} onClick={onDone}>
+      <div role="status" className={`sans-titles ${styles.verdict} ${styles.valid}`} onClick={onDone}>
         <div className={styles.verdictHead}>
           <svg className={styles.icon} viewBox="0 0 72 72" aria-hidden="true">
             <circle cx="36" cy="36" r="34" />
@@ -256,7 +256,9 @@ function VerdictScreen({
 
         <div className={styles.apply}>
           <span className={styles.applyLabel}>Apply</span>
-          <span className={styles.applyValue}>{verdict.reward_title ?? 'Member discount'}</span>
+          {/* No title means the partner has no current reward (Reward type: None), so there
+           * is nothing for the till to apply. */}
+          <span className={styles.applyValue}>{verdict.reward_title ?? 'No current reward'}</span>
         </div>
 
         <div className={styles.verdictFoot}>
@@ -275,7 +277,7 @@ function VerdictScreen({
 
   const copy = method === 'manual' && verdict.result === 'unrecognised' ? UNKNOWN_ID : INVALID_COPY[verdict.result ?? 'unrecognised']
   return (
-    <div role="alert" className={`${styles.verdict} ${styles.invalid}`}>
+    <div role="alert" className={`sans-titles ${styles.verdict} ${styles.invalid}`}>
       <div className={styles.verdictHead}>
         <svg className={styles.icon} viewBox="0 0 72 72" aria-hidden="true">
           <circle cx="36" cy="36" r="34" />
@@ -320,7 +322,7 @@ function Lookup({ onLookup, onCancel }: { onLookup: (memberCode: string) => Prom
   }
 
   return (
-    <main className={`${styles.scanner} ${styles.overlay}`}>
+    <main className={`sans-titles ${styles.scanner} ${styles.overlay}`}>
       <form className={styles.lookup} onSubmit={submit}>
         <div className={styles.lookupHead}>
           <h1 className={styles.lookupTitle}>Enter member ID</h1>
@@ -367,7 +369,7 @@ function Lookup({ onLookup, onCancel }: { onLookup: (memberCode: string) => Prom
  * the member, so it is neither the blue nor the red verdict. */
 function Problem({ title, body, onDone }: { title: string; body: string; onDone: () => void }) {
   return (
-    <main role="alert" className={`${styles.scanner} ${styles.overlay}`}>
+    <main role="alert" className={`sans-titles ${styles.scanner} ${styles.overlay}`}>
       <div className={styles.problem}>
         <h1 className={styles.lookupTitle}>{title}</h1>
         <p className={styles.muted}>{body}</p>
@@ -383,7 +385,7 @@ function Problem({ title, body, onDone }: { title: string; body: string; onDone:
  * designed. */
 function NoLink({ revoked }: { revoked: boolean }) {
   return (
-    <main className={styles.scanner}>
+    <main className={`sans-titles ${styles.scanner}`}>
       <div className={styles.problem}>
         <h1 className={styles.lookupTitle}>{revoked ? 'This scanner link no longer works' : 'No scanner link'}</h1>
         <p className={styles.muted}>Ask a UTTSA organiser for a new link, then open it on this device.</p>

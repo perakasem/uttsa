@@ -49,7 +49,6 @@ export default function AdminOverview() {
       <header className={admin.header}>
         <div className={admin.titleBlock}>
           <h1 className={admin.title}>Overview</h1>
-          <span className={admin.summary}>All time · weekly chart shows the last {WEEKS} weeks</span>
         </div>
         <div className={admin.headerActions}>
           <ExportButton filters={ALL} className={styles.outline} />
@@ -65,7 +64,7 @@ export default function AdminOverview() {
         <section aria-label="Totals" className={styles.kpis}>
           <Kpi label="Scanned" value={t.scanned!} note="Valid scans at the till" />
           <Kpi label="Manual lookups" value={t.manual!} note="Valid lookups by member ID" />
-          <Kpi label="Self-reported" value={t.self_reported!} note="Member tapped Redeemed, no scan" />
+          <Kpi label="Self-reported" value={t.self_reported!} note="Member tapped Redeem, no scan" />
           <Kpi label="Members redeeming" value={t.members!} note="Unique members with 1+ valid redemption" />
           <Kpi label="Rejected scans" value={t.rejected!} note={`${percent(t.rejected!, t.attempts!)} of all scans and lookups`} />
           <Kpi
@@ -214,7 +213,6 @@ function Rejections({ totals: t }: { totals: PartnerSummary }) {
 }
 
 function ByPartner({ partners }: { partners: PartnerSummary[] }) {
-  const max = Math.max(1, ...partners.map((p) => p.scanned ?? 0))
   return (
     <section className={styles.section}>
       <div className={styles.sectionHead}>
@@ -227,7 +225,7 @@ function ByPartner({ partners }: { partners: PartnerSummary[] }) {
             <tr>
               <th scope="col">Partner</th>
               <th scope="col">Reward</th>
-              <th scope="col" className={styles.scannedCol}>
+              <th scope="col" className={styles.num}>
                 Scanned
               </th>
               <th scope="col" className={styles.num}>
@@ -256,14 +254,7 @@ function ByPartner({ partners }: { partners: PartnerSummary[] }) {
                     {p.partner_name}
                   </th>
                   <td>{p.reward_title ?? '—'}</td>
-                  <td>
-                    <div className={styles.scannedCell}>
-                      <span className={styles.scannedN}>{p.scanned}</span>
-                      <div className={styles.track}>
-                        <div className={styles.fill} style={{ width: `${(p.scanned! / max) * 100}%` }} />
-                      </div>
-                    </div>
-                  </td>
+                  <td className={styles.num}>{p.scanned}</td>
                   <td className={styles.num}>{p.manual}</td>
                   <td className={`${styles.num} ${styles.self}`}>{p.self_reported}</td>
                   <td className={styles.num}>{p.members}</td>

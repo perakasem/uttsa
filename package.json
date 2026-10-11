@@ -11,8 +11,6 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "gen:types": "supabase gen types typescript --local > src/lib/database.types.ts",
-    "prebuild": "node scripts/gen-icons.mjs",
-    "predev": "node scripts/gen-icons.mjs",
     "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {

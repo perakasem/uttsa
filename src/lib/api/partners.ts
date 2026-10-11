@@ -10,7 +10,7 @@ export type AdminPartner = {
   category: string | null
   /** First 12 hex of the live link's hash; null when there is no live link. */
   linkFingerprint: string | null
-  /** The live reward. Null only for a partner created outside /admin without one. */
+  /** The live reward. Null when the partner has none (Reward type: None). */
   reward: { title: string; terms: string[]; tiers: Tier[] } | null
   /** Last scan or lookup through the live link. */
   lastScanAt: string | null

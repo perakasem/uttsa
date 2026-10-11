@@ -5,11 +5,191 @@
   gap: var(--space-0);
 }
 
+/* The band between the heading and the actions that holds the card and its sparkles. It
+ * takes all the free space, so the sparkles reach to within 16 of the heading and the
+ * buttons, with the card centred in it. Its own stacking context, so the sparkles sit
+ * behind the card. */
+.previewArea {
+  flex: 1 0 auto;
+  margin-block: var(--space-16);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Out to the screen's edges (past main's 24 gutter), but only the band's height. The top
+ * and bottom fade out, so the field tapers rather than stopping at a line. */
+.sparkles {
+  position: absolute;
+  inset: var(--space-0) calc(var(--space-24) * -1);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: var(--mask-fade-ends);
+}
+
+.sparkle {
+  position: absolute;
+  width: var(--size-sparkle);
+  height: var(--size-sparkle);
+  fill: var(--color-ink);
+  opacity: 0;
+  /* Duration and delay are set inline, per sparkle. Stepped, so it blinks like pixels
+   * rather than fading. */
+  animation: twinkle 3s steps(1, end) infinite;
+}
+
+.sparkleRed {
+  fill: var(--color-red);
+}
+
+.sparkleLarge {
+  width: var(--size-sparkle-large);
+  height: var(--size-sparkle-large);
+}
+
+@keyframes twinkle {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  60% {
+    opacity: var(--opacity-sparkle-dim);
+  }
+  70%,
+  80% {
+    opacity: var(--opacity-sparkle);
+  }
+  88% {
+    opacity: var(--opacity-sparkle-dim);
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle {
+    animation: none;
+    opacity: var(--opacity-sparkle-dim);
+  }
+}
+
 .heading {
   margin-top: var(--space-40);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
+}
+
+/* Not designed: the card preview (CardPreview in Login.tsx). The real card at its phone
+ * width, zoomed down; centred in the space between the heading and the actions. */
+.preview {
+  padding-block: var(--space-32);
+  perspective: var(--perspective-card);
+  touch-action: pan-y;
+}
+
+.previewTilt {
+  transform-style: preserve-3d;
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+/* No pointer on it: a slow sway, so it still reads as an object, not a picture. */
+.previewIdle {
+  animation: sway var(--duration-sway) ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotateX(4deg) rotateY(-8deg);
+  }
+  to {
+    transform: rotateX(-3deg) rotateY(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .previewTilt {
+    transition: none;
+  }
+
+  .previewIdle {
+    animation: none;
+  }
+}
+
+.previewCard {
+  position: relative;
+  overflow: hidden;
+  width: var(--size-card-phone);
+  zoom: var(--zoom-card-preview);
+}
+
+/* A decorative QR in the real one's colour, smaller than its footprint. */
+.previewQr {
+  display: block;
+  width: var(--size-qr-preview);
+  height: var(--size-qr-preview);
+  fill: var(--color-qr-dark);
+}
+
+.previewQrGap {
+  fill: var(--color-qr-light);
+}
+
+/* Stand-ins for the ID and expiry values, at the value's line height. */
+.previewPill {
+  width: 70%;
+  height: var(--space-16);
+  margin-block: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-on-ink-tint);
+}
+
+.previewPillShort {
+  width: 55%;
+}
+
+/* The highlight. Under the pointer it is a spot that follows it (set inline); at rest it
+ * is a sheen band sweeping across in time with the sway. */
+.previewGlare {
+  position: absolute;
+  inset: var(--space-0);
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    var(--color-shine-clear) 35%,
+    var(--color-shine) 50%,
+    var(--color-shine-clear) 65%
+  );
+  background-size: 250% 250%;
+  animation: sheen var(--duration-sway) ease-in-out infinite alternate;
+}
+
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .previewGlare {
+    animation: none;
+  }
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
 }
 
 .lede {
@@ -18,11 +198,15 @@
 }
 
 .actions {
-  margin-top: auto;
-  padding-top: var(--space-32);
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
+}
+
+/* With no card between them ("Not a member yet"), the actions sit at the bottom. */
+.heading + .actions {
+  margin-top: auto;
+  padding-top: var(--space-32);
 }
 
 .footnote {

@@ -1,25 +1,107 @@
-/* Main.dc.html, Rewards.dc.html. Sticks to the bottom so a long list scrolls under it; the
- * home indicator's inset is added below the design's 30. */
+/* Main.dc.html, Rewards.dc.html, made floating: the bar itself has no background or rule,
+ * so content scrolls past around the toggle. Sticks to the bottom; the home indicator's
+ * inset is added below the design's 30. Clicks pass through the empty bar to what is
+ * under it; only the toggle takes them. */
 .nav {
   position: sticky;
   bottom: var(--space-0);
   margin-top: auto;
+  padding: var(--space-8) var(--space-20) calc(var(--space-30) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+/* Content scrolling under the bar fades out: clear at the bar's top edge, solid ground
+ * halfway between the toggle's bottom and the bottom of the screen. That point is the
+ * nav's top padding, the toggle (its 4 + 4 inset around a 48 tab), and half the space
+ * below it, home indicator included. It takes no clicks (the nav's pointer-events: none
+ * carries over). */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  background: linear-gradient(
+    to bottom,
+    var(--color-ground-clear),
+    var(--color-ground)
+      calc(
+        var(--space-8) + var(--space-8) + var(--size-control-md) +
+          (var(--space-30) + env(safe-area-inset-bottom)) / 2
+      )
+  );
+}
+
+/* Not designed: the toggle. A darker rounded track sized to its tabs and centred, three
+ * equal tabs (1fr columns in a max-content track all take the widest label's width), and
+ * a rounded-rectangle thumb that slides to the current one (.at0 to .at2, set by
+ * MemberNav). The thumb is one whole column, so translating it by 100% steps exactly one
+ * tab. */
+.track {
+  position: relative;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: var(--border-1) solid var(--color-line);
-  background: var(--color-ground);
-  padding: var(--space-6) var(--space-20) calc(var(--space-30) + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3, 1fr);
+  padding: var(--space-4);
+  border-radius: var(--radius-16);
+  background: var(--color-nav-track);
+  pointer-events: auto;
+}
+
+.thumb {
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  width: calc((100% - var(--space-8)) / 3);
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+.thumb::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+}
+
+.at1 {
+  transform: translateX(100%);
+}
+
+.at2 {
+  transform: translateX(200%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
 }
 
 .link {
+  position: relative;
   min-height: var(--size-control-md);
+  padding-inline: var(--space-16);
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: var(--radius-12);
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
   color: var(--color-ink-muted);
   text-decoration: none;
+}
+
+.icon {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .link:hover {

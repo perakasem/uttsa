@@ -3,7 +3,6 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Guard } from '../auth/Guard'
 import { decideAdmin } from '../auth/routing'
 import { AdminLayout } from './admin/AdminLayout'
-import AdminLinks from './admin/AdminLinks'
 import AdminLog from './admin/AdminLog'
 import AdminMembers from './admin/AdminMembers'
 import AdminOverview from './admin/AdminOverview'
@@ -22,7 +21,8 @@ export default function Admin() {
               <Route index element={<AdminOverview />} />
               <Route path="members" element={<AdminMembers />} />
               <Route path="partners" element={<AdminPartners />} />
-              <Route path="links" element={<AdminLinks />} />
+              {/* Scanner links moved into each partner's panel; old bookmarks land there. */}
+              <Route path="links" element={<Navigate to="/admin/partners" replace />} />
               <Route path="log" element={<AdminLog />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>

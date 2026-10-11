@@ -74,6 +74,15 @@ export async function signOut(): Promise<void> {
   if (error) fail(error)
 }
 
+/* The Google profile photo, if the account has Google connected. A member who signed in
+ * with Google has it in user_metadata; one who connected Google at /setup (linkIdentity)
+ * may only have it on the Google identity. Null for an emailed-link-only account. */
+export function avatarUrl(user: Pick<User, 'user_metadata' | 'identities'>): string | null {
+  const google = user.identities?.find((identity) => identity.provider === 'google')?.identity_data
+  const url = [user.user_metadata, google].flatMap((data) => [data?.avatar_url, data?.picture]).find(Boolean)
+  return typeof url === 'string' ? url : null
+}
+
 export async function currentUser(): Promise<User | null> {
   const { data } = await supabase.auth.getUser()
   return data.user

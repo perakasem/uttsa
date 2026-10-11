@@ -112,7 +112,7 @@ Signups are disabled, so on a fresh hosted project nothing creates that first ac
 | `/` | Member card: name, member code, rotating QR, state, "Redeemed" button |
 | `/bill/:id` | Post-scan and post-self-report bill prompt, with skip, and undo for self-reports |
 | `/rewards` | Partners, offers, terms |
-| `/history` | Own redemptions, with a prompt on any that lack a bill amount |
+| `/profile` | Name, email and sign-out, then own redemptions with a prompt on any that lack a bill amount |
 | `/setup`, `/login` | Account setup and sign-in |
 | `/scan` | Partner scanner, verdict, manual lookup |
 | `/admin` | Add members (single and CSV), partner links, dashboard, CSV export |

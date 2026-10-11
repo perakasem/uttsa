@@ -19,6 +19,7 @@
 .filter select {
   min-height: var(--size-tap);
   padding-inline: var(--space-10);
+  background: var(--color-surface-soft);
   font-size: var(--text-14);
 }
 

@@ -21,7 +21,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-regular);
   line-height: var(--leading-1-5);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
@@ -47,10 +47,19 @@ main {
 
 h1 {
   margin: var(--space-0);
-  font-size: var(--text-screen-title);
-  font-weight: var(--weight-semibold);
+  font-family: var(--title-font);
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
   line-height: var(--leading-1-05);
-  letter-spacing: var(--tracking-tight-2-5);
+  letter-spacing: var(--title-tracking);
+}
+
+/* Admin and the scanner keep Switzer titles: set on their root, inherited by every h1. */
+.sans-titles {
+  --title-font: var(--font-sans);
+  --title-weight: var(--weight-semibold);
+  --title-tracking: var(--tracking-tight-2-5);
+  --title-size: var(--text-screen-title);
 }
 
 h2 {

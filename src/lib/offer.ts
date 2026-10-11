@@ -42,16 +42,6 @@ export function rewardTitle(tiers: Tier[]): string {
   return phrases.length === 0 ? `${headline} off` : phrases.join(', ')
 }
 
-/* "Lunas" -> "L", "Soi 7 Noodle Bar" -> "S7". */
-export function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
-    .join('')
-}
-
 /* CAD, whole dollars when there are no cents: "$20", "$19.50". */
 function dollars(amount: number): string {
   return new Intl.NumberFormat('en-CA', {

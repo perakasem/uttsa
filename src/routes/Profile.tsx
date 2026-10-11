@@ -1,57 +1,72 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
+import { BrandMark } from '../components/BrandMark'
 import { MemberNav } from '../components/MemberNav'
 import { Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { listHistory, type Redemption } from '../lib/api/redemptions'
+import { historyKey, useCached } from '../lib/cache'
 import { formatAmount } from '../lib/money'
-import { initials, offer } from '../lib/offer'
-import styles from './History.module.css'
+import { offer } from '../lib/offer'
+import styles from './Profile.module.css'
 
-/* `/history` — own redemptions, with a prompt on any that lack a bill (M4, L4; design:
- * History). */
-export default function History() {
-  const { state } = useAuth()
-  const member = (state as Extract<typeof state, { status: 'signed-in' }>).member as Member
-  const [rows, setRows] = useState<Redemption[] | 'loading' | 'error'>('loading')
-
-  useEffect(() => {
-    let cancelled = false
-    listHistory(member.id)
-      .then((list) => !cancelled && setRows(list))
-      .catch(() => !cancelled && setRows('error'))
-    return () => {
-      cancelled = true
-    }
-  }, [member.id])
+/* `/profile` — who is signed in, sign-out, and own redemptions with a prompt on any that
+ * lack a bill (M4, L4; design: History, below the header). Not designed: the header. */
+export default function Profile() {
+  const { state, signOut } = useAuth()
+  const signedIn = state as Extract<typeof state, { status: 'signed-in' }>
+  const member = signedIn.member as Member
+  const rows = useCached(historyKey(member.id), () => listHistory(member.id))
 
   if (rows === 'loading') return <Waiting />
   if (rows === 'error') return <Unavailable />
 
   const pending = rows.filter((r) => r.billAmount === null)
-  const tiles = tileColours(rows)
 
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
-        <h1>History</h1>
+        <div className={styles.headerTop}>
+          <Avatar url={signedIn.avatarUrl} />
+          {/* An icon alone, so the name is on the button for screen readers and as a tooltip. */}
+          <button
+            type="button"
+            className={styles.signOut}
+            onClick={() => void signOut()}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <svg className={styles.signOutIcon} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="M16 17l5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+          </button>
+        </div>
+        <div className={styles.who}>
+          <h1>{member.full_name}</h1>
+          <p className={styles.email}>{member.email}</p>
+        </div>
+      </header>
+
+      <div className={styles.historyHead}>
+        <h2>History</h2>
         <p className={styles.lede}>
           {rows.length === 0
             ? 'Nothing redeemed yet. Show your card at a partner.'
-            : `${rows.length} ${rows.length === 1 ? 'redemption' : 'redemptions'} since you joined.`}
+            : `${rows.length} ${rows.length === 1 ? 'redemption' : 'redemptions'}.`}
         </p>
-      </header>
-
+      </div>
       <div className={styles.body}>
         {pending.length > 0 && (
-          <Link to={`/bill/${pending[0]!.id}`} state={{ from: '/history' }} className={styles.banner}>
+          <Link to={`/bill/${pending[0]!.id}`} state={{ from: '/profile' }} className={styles.banner}>
             <div className={styles.bannerText}>
               <span className={styles.bannerTitle}>
                 {pending.length} {pending.length === 1 ? 'bill' : 'bills'} to add
               </span>
-              <span className={styles.bannerBody}>Takes a few seconds each. Helps keep discounts.</span>
+              <span className={styles.bannerBody}>Help us keep discounts possible.</span>
             </div>
             <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
               <path d="M4.5 2.5L8 6l-3.5 3.5" />
@@ -61,13 +76,10 @@ export default function History() {
 
         {byMonth(rows).map(({ label, items }) => (
           <section key={label} className={styles.month}>
-            <h2 className={styles.monthLabel}>{label}</h2>
+            <h3 className={styles.monthLabel}>{label}</h3>
             <ul className={styles.list}>
               {items.map((r) => (
                 <li key={r.id} className={styles.item}>
-                  <div aria-hidden="true" className={`${styles.tile} ${tiles.get(r.partnerId) ? styles.tileRed : ''}`}>
-                    {initials(r.partnerName)}
-                  </div>
                   <div className={styles.what}>
                     <span className={styles.partner}>{r.partnerName}</span>
                     <span className={styles.when}>
@@ -78,7 +90,7 @@ export default function History() {
                   <div className={styles.right}>
                     <span className={styles.reward}>{rewardLabel(r)}</span>
                     {r.billAmount === null ? (
-                      <Link to={`/bill/${r.id}`} state={{ from: '/history' }} className={styles.addBill}>
+                      <Link to={`/bill/${r.id}`} state={{ from: '/profile' }} className={styles.addBill}>
                         Add bill
                       </Link>
                     ) : (
@@ -92,23 +104,29 @@ export default function History() {
         ))}
       </div>
 
+      {/* Not designed: the end of the page, as on Rewards. */}
+      <footer className={styles.end}>
+        <BrandMark size="xxl" />
+      </footer>
+
       <MemberNav />
     </main>
   )
+}
+
+/* The Google photo. Decorative: the name is right below it. Google's image host refuses
+ * requests that carry a referrer, and the photo is not cached for offline, so a failed
+ * load leaves nothing behind rather than a broken image. */
+function Avatar({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false)
+  if (!url || failed) return <span />
+  return <img className={styles.avatar} src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
 }
 
 /* "10% off", or the range for a tiered reward; the title if it has no tiers. */
 function rewardLabel(r: Redemption): string {
   const { headline } = offer(r.tiers)
   return headline ? `${headline} off` : (r.rewardTitle ?? '')
-}
-
-/* The design alternates blue and red tiles by partner. Kept per partner, in order of first
- * appearance, so one partner keeps one colour down the list. */
-function tileColours(rows: Redemption[]): Map<string, boolean> {
-  const colours = new Map<string, boolean>()
-  for (const r of rows) if (!colours.has(r.partnerId)) colours.set(r.partnerId, colours.size % 2 === 1)
-  return colours
 }
 
 function byMonth(rows: Redemption[]): { label: string; items: Redemption[] }[] {

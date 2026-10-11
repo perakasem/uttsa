@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { fetchIsAdmin, fetchOwnMember, signOut as apiSignOut } from '../lib/api/auth'
+import type { User } from '@supabase/supabase-js'
+
+import { avatarUrl, fetchIsAdmin, fetchOwnMember, signOut as apiSignOut } from '../lib/api/auth'
 import { forgetAllSecrets } from '../lib/api/card'
+import { forgetCache } from '../lib/cache'
 import { initialUrl, supabase } from '../lib/supabase'
 import { readAuthRedirectError, withoutAuthError, type AuthNotice } from './redirectError'
 import type { AuthState } from './routing'
@@ -20,7 +23,9 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 const landingNotice = readAuthRedirectError(initialUrl)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<{ userId: string; email: string } | null | undefined>(undefined)
+  const [session, setSession] = useState<{ userId: string; email: string; avatarUrl: string | null } | null | undefined>(
+    undefined,
+  )
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const [notice, setNotice] = useState<AuthNotice | null>(landingNotice)
   const [generation, setGeneration] = useState(0)
@@ -33,8 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // then every change. The callback only records the user; it must not call Supabase
   // itself, which can deadlock the auth client's internal lock.
   useEffect(() => {
-    const apply = (s: { user: { id: string; email?: string } } | null) =>
-      setSession(s ? { userId: s.user.id, email: s.user.email ?? '' } : null)
+    const apply = (s: { user: User } | null) =>
+      setSession(s ? { userId: s.user.id, email: s.user.email ?? '', avatarUrl: avatarUrl(s.user) } : null)
     void supabase.auth.getSession().then(({ data }) => apply(data.session))
     const { data } = supabase.auth.onAuthStateChange((_event, s) => apply(s))
     return () => data.subscription.unsubscribe()
@@ -42,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.userId
   const email = session?.email ?? ''
+  const avatar = session?.avatarUrl ?? null
 
   useEffect(() => {
     if (session === undefined) return
@@ -53,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'loading' })
     Promise.all([fetchOwnMember(session.userId), fetchIsAdmin()])
       .then(([member, isAdmin]) => {
-        if (!cancelled) setState({ status: 'signed-in', email, member, isAdmin, notice })
+        if (!cancelled) setState({ status: 'signed-in', email, avatarUrl: avatar, member, isAdmin, notice })
       })
       .catch(() => {
         if (!cancelled) setState({ status: 'unavailable' })
@@ -70,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(null)
     // First, so a failed sign-out still leaves no secret behind on the device.
     forgetAllSecrets()
+    forgetCache()
     await apiSignOut()
   }, [])
 

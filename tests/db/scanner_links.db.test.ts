@@ -169,15 +169,75 @@ describe('save_partner', () => {
     expect(p!.name).not.toBe('Should not stick')
   })
 
-  it('requires at least one tier', async () => {
+  it('with no tiers, retires the reward and keeps the partner', async () => {
+    const admin = await newAdmin()
+    const partner = await newPartner()
+    const member = await newMember()
+    await awayFromBoundary()
+    await anon.rpc('verify_scan', { p_code: await codeFor(member), p_partner_token: partner.token })
+
+    const { data: id, error } = await admin.rpc('save_partner', {
+      p_partner_id: partner.id,
+      p_name: 'Between offers',
+      p_category: '',
+      p_title: '',
+      p_terms: [],
+      p_tiers: [],
+    })
+    expect(error).toBeNull()
+    expect(id).toBe(partner.id)
+
+    const { data: rewards } = await service.from('rewards').select('id, active').eq('partner_id', partner.id)
+    expect(rewards).toEqual([{ id: partner.rewardId, active: false }])
+    const { data: p } = await service.from('partners').select('name, active').eq('id', partner.id).single()
+    expect(p).toEqual({ name: 'Between offers', active: true })
+    const [row] = await redemptionsAtPartner(partner.id)
+    expect(row!.reward_id).toBe(partner.rewardId)
+  })
+
+  it('creates a partner with no reward', async () => {
+    const admin = await newAdmin()
+    const { data: id, error } = await admin.rpc('save_partner', {
+      p_partner_id: null as unknown as string,
+      p_name: 'No reward yet',
+      p_category: null as unknown as string,
+      p_title: '',
+      p_terms: [],
+      p_tiers: [],
+    })
+    expect(error).toBeNull()
+    const { data: rewards } = await service.from('rewards').select('id').eq('partner_id', id!)
+    expect(rewards).toEqual([])
+  })
+
+  it('gives a reward back to a partner that had none', async () => {
+    const admin = await newAdmin()
+    const partner = await newPartner()
+    const save = (tiers: { min_spend: number; discount_percent: number }[]) =>
+      admin.rpc('save_partner', {
+        p_partner_id: partner.id,
+        p_name: 'Back again',
+        p_category: '',
+        p_title: tiers.length ? '10% off' : '',
+        p_terms: [],
+        p_tiers: tiers,
+      })
+    expect((await save([])).error).toBeNull()
+    expect((await save([{ min_spend: 0, discount_percent: 10 }])).error).toBeNull()
+    const reward = await liveReward(partner.id)
+    expect(reward.id).not.toBe(partner.rewardId)
+    expect(reward.title).toBe('10% off')
+  })
+
+  it('requires tiers to be an array', async () => {
     const admin = await newAdmin()
     const { error } = await admin.rpc('save_partner', {
       p_partner_id: null as unknown as string,
-      p_name: 'No tiers',
+      p_name: 'Bad tiers',
       p_category: null as unknown as string,
       p_title: 'x',
       p_terms: [],
-      p_tiers: [],
+      p_tiers: null as unknown as [],
     })
     expect(error?.code).toBe('PT422')
   })

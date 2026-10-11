@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { Alert } from '../../components/Status'
 import { inviteMember, listMembers, type RosterMember } from '../../lib/api/members'
@@ -12,7 +12,6 @@ import { MemberImport } from './MemberImport'
 export default function AdminMembers() {
   const [members, setMembers] = useState<RosterMember[] | null>(null)
   const [loadError, setLoadError] = useState(false)
-  const nameField = useRef<HTMLInputElement>(null)
   const fileField = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState<{ name: string; text: string } | null>(null)
 
@@ -31,12 +30,12 @@ export default function AdminMembers() {
 
   return (
     <>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${styles.besideAdd}`}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Members</h1>
           {members && (
             <span className={styles.summary}>
-              {counts.total} on the roster · {counts.active} active · {counts.inactive} inactive
+              {counts.total} members · {counts.active} active · {counts.inactive} inactive
               {counts.invited > 0 && ` · ${counts.invited} setup pending`}
             </span>
           )}
@@ -56,13 +55,10 @@ export default function AdminMembers() {
           <button type="button" className={styles.secondary} onClick={() => fileField.current?.click()} disabled={!members}>
             Import CSV
           </button>
-          <button type="button" className={styles.primary} onClick={() => nameField.current?.focus()}>
-            Add member
-          </button>
         </div>
       </header>
 
-      <div className={styles.body}>
+      <div className={`${styles.body} ${styles.besideAdd}`}>
         <section className={styles.roster} aria-label="Roster">
           {loadError && <Alert title="Couldn’t load the roster">Reload the page to try again.</Alert>}
           {importing && members && (
@@ -106,13 +102,13 @@ export default function AdminMembers() {
           {members && <span className={styles.summary}>{members.length} members</span>}
         </section>
 
-        <AddMember nameField={nameField} onAdded={load} />
+        <AddMember onAdded={load} />
       </div>
     </>
   )
 }
 
-function AddMember({ nameField, onAdded }: { nameField: RefObject<HTMLInputElement | null>; onAdded: () => void }) {
+function AddMember({ onAdded }: { onAdded: () => void }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [validTo, setValidTo] = useState('')
@@ -149,7 +145,6 @@ function AddMember({ nameField, onAdded }: { nameField: RefObject<HTMLInputEleme
           <label htmlFor="am-name">Full name</label>
           <input
             id="am-name"
-            ref={nameField}
             type="text"
             required
             maxLength={200}

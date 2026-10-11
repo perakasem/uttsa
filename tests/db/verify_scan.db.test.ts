@@ -204,4 +204,15 @@ describe('verify_scan', () => {
     expect(error?.code).toBe('PT401')
     expect(await redemptionsFor(member.id)).toHaveLength(0)
   })
+
+  it('a partner with no current reward still verifies, with no reward title', async () => {
+    const bare = await newPartner()
+    await service.from('rewards').update({ active: false }).eq('id', bare.rewardId)
+    const member = await newMember()
+    await awayFromBoundary()
+    const { data } = await scan(await codeFor(member), bare.token)
+    expect(data).toEqual({ result: 'valid', member_name: member.name, reward_title: null, repeat: false })
+    const [row] = await redemptionsAtPartner(bare.id)
+    expect(row!.reward_id).toBeNull()
+  })
 })

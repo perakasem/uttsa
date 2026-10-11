@@ -1,53 +1,94 @@
 /* AdminPartners.dc.html. Header, body, aside and fields come from AdminMembers.module.css. */
 
 .list {
-  flex: 999 1 var(--basis-admin-content);
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
 }
 
-.row {
-  background: var(--color-surface);
+/* One partner: the summary row, and its panel when open. */
+.card {
+  background: var(--color-surface-soft);
   border-radius: var(--radius-16);
-  padding: var(--space-16) var(--space-18);
-  /* Wraps rather than squeezes: at phone width the offer and Edit drop below the name. */
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-16);
-  align-items: center;
   box-shadow: var(--shadow-ring);
   overflow-wrap: anywhere;
 }
 
-.selected {
-  box-shadow: 0 0 0 var(--border-2) var(--color-ink);
-}
-
-.tile {
-  flex: none;
-  width: var(--size-tile);
-  height: var(--size-tile);
-  border-radius: var(--radius-12);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
+/* The whole row is the toggle. Wraps rather than squeezes: at phone width the offer and
+ * the toggle label drop below the name. */
+.row {
+  width: 100%;
+  min-height: var(--space-0);
+  padding: var(--space-16) var(--space-18);
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
   align-items: center;
-  justify-content: center;
-  font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
+  border-radius: var(--radius-16);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-16);
+  font-weight: var(--weight-medium);
+  text-align: start;
 }
 
-.tileRed {
-  background: var(--color-red);
+/* Square, so swapping pencil for X never shifts the row. */
+.toggle {
+  flex: none;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  display: inline-grid;
+  place-items: center;
+  border: var(--border-1) solid var(--color-line-field-strong);
+  border-radius: var(--radius-8);
 }
 
-.tileSmall {
-  width: var(--size-control);
-  height: var(--size-control);
-  border-radius: var(--radius-11);
-  font-size: var(--text-14);
+.toggleIcon {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.newHead {
+  padding: var(--space-16) var(--space-18) var(--space-0);
+}
+
+.newTitle {
+  font-size: var(--text-18);
+}
+
+.panel {
+  padding: var(--space-20) var(--space-18) var(--space-24);
+  border-top: var(--border-1) solid var(--color-line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-32);
+  align-items: stretch;
+}
+
+.card:has(.newHead) .panel {
+  border-top: none;
+}
+
+.editorColumn,
+.linkColumn {
+  flex: 1 1 var(--basis-admin-aside);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+
+.editorColumn {
+  max-width: var(--measure-form);
+}
+
+.panelTitle {
+  font-size: var(--text-16);
 }
 
 .who {
@@ -95,20 +136,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.edit,
+.staff.off {
+  color: var(--color-red);
+}
+
 .secondary {
   background: none;
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
 }
 
-.edit {
-  min-height: var(--size-control-sm);
-  padding-inline: var(--space-12);
-  border: var(--border-1) solid var(--color-line-field-strong);
-  border-radius: var(--radius-8);
-  font-size: var(--text-13);
-}
 
 /* Editor */
 
@@ -120,10 +157,6 @@
   color: var(--color-ink-muted);
 }
 
-.editingName {
-  font-size: var(--text-20);
-  overflow-wrap: anywhere;
-}
 
 .select {
   min-height: var(--size-tap);
@@ -203,7 +236,7 @@
   min-height: var(--space-28);
   padding: var(--space-0) var(--space-10);
   border: var(--border-1) dashed var(--color-line-dashed);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-8);
   background: none;
   color: var(--color-ink);
   font-size: var(--text-12);
@@ -243,7 +276,7 @@
 .termInput {
   min-height: var(--space-28);
   padding-inline: var(--space-10);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-8);
   background: var(--color-ground);
   font-size: var(--text-12);
 }

@@ -147,7 +147,7 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
 
         <p className={styles.why}>
           Reported spend shows partners what members bring in, and{' '}
-          {selfReported ? 'that is what keeps these discounts possible.' : <b>that is what keeps these discounts possible.</b>}
+          {selfReported ? 'helps us keep these discounts possible.' : <b>helps us keep these discounts possible.</b>}
         </p>
       </form>
 
@@ -170,7 +170,7 @@ function NotFound() {
     <main>
       <h1 className={styles.title}>Nothing to add here</h1>
       <p>This redemption isn’t in your history. It may have been undone.</p>
-      <Link to="/history">Go to history</Link>
+      <Link to="/profile">Go to your history</Link>
     </main>
   )
 }

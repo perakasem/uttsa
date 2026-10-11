@@ -13,9 +13,17 @@
   /* Ground and surfaces */
   --color-ground: #fbf5ee;
   --color-surface: #ffffff;
+  /* Admin panels and filters: pure white glares at desktop size, so these sit just above
+   * the ground instead. */
+  --color-surface-soft: #fdf9f4;
   --color-chip: #f3ece3;
   --color-card-inactive: #efe8df;
+  /* The floating tab bar's track: a step darker than --color-chip, so it holds without an edge. */
+  --color-nav-track: #ebe2d6;
   --color-rule-warm: #ddd4c8;
+  /* The ground's hue and chroma at the lightness --shadow-ring shows on the ground
+   * (OKLCH L 0.923): a card edge that reads as the paper, not as grey. */
+  --color-edge-warm: #eae4dd;
   --color-scanner: #101317;
   /* Secondary text on the scanner's dark ground */
   --color-scanner-muted: #a9b0b8;
@@ -86,6 +94,16 @@
    * renders in Switzer, Thai falls through to Anuphan. No monospace anywhere. */
   --font-sans: 'Switzer', 'Anuphan', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-thai: 'Anuphan', 'Switzer', system-ui, sans-serif;
+  /* Screen titles on the member's phone screens. Thai falls through to Anuphan. Admin and
+   * the scanner keep Switzer titles. */
+  --font-serif: 'Instrument Serif', 'Anuphan', Georgia, serif;
+
+  /* What an h1 is set in. Member screens take the serif defaults; admin and the scanner
+   * reset these four on their root (see .sans-titles in global.css). */
+  --title-font: var(--font-serif);
+  --title-weight: var(--weight-regular);
+  --title-tracking: var(--tracking-tight-1);
+  --title-size: var(--text-40);
 
   --text-11: 0.6875rem;
   --text-12: 0.75rem;
@@ -173,8 +191,10 @@
   --space-64: 4rem;
   --space-72: 4.5rem;
   --space-84: 5.25rem;
-  --space-admin-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --space-admin-gutter: clamp(1.25rem, 3vw, 3.5rem);
   --space-admin-section: clamp(1.75rem, 5vw, 4rem);
+  /* Clears the fixed admin sidebar on both sides, so the main column centres on the window */
+  --space-admin-inset: calc(var(--basis-admin-sidebar) + var(--space-admin-gutter));
 
   /* Radii -------------------------------------------------------------------------- */
 
@@ -207,6 +227,14 @@
 
   /* The design's only shadows: hairline rings that read as an edge, not as depth. */
   --shadow-ring: 0 0 0 1px var(--color-line-faint);
+  --shadow-ring-warm: 0 0 0 1px var(--color-edge-warm);
+
+  /* The ground at zero alpha: the clear end of the one gradient, the functional fade under
+   * the floating tab bar (MemberNav). Not decorative. */
+  --color-ground-clear: rgb(251 245 238 / 0);
+  /* The highlight that follows the pointer over the /login card preview, and its clear end. */
+  --color-shine: rgb(255 255 255 / 0.18);
+  --color-shine-clear: rgb(255 255 255 / 0);
   --shadow-list: 0 1px 2px rgb(7 50 91 / 0.06), 0 0 0 1px rgb(7 50 91 / 0.06);
 
   --opacity-dim: 0.72;
@@ -221,6 +249,11 @@
 
   /* One code window (src/lib/code.ts WINDOW_SECONDS): the card's refresh bar drains over it */
   --duration-window: 30s;
+  /* The admin sidebar opening and closing */
+  --duration-nav: 200ms;
+  /* The /login card preview's idle sway, one way. */
+  --duration-sway: 6s;
+  --ease-nav: cubic-bezier(0.2, 0, 0, 1);
   /* The scanner's sweep line, down and back */
   --duration-sweep: 2.4s;
 
@@ -236,29 +269,70 @@
   --size-button-lg: 3.75rem;
   --size-qr: 16.25rem;
   --size-qr-symbol: 14.25rem;
-  --size-tile: 2.75rem;
   --size-status-dot: 0.4375rem;
   --size-icon-sm: 1.125rem;
   --size-icon-xs: 0.75rem;
+  /* The closed admin sidebar, hugging the small mark: sidebar padding, the brand button's
+   * padding and the 18px mark on each side, plus the 1px edge */
+  --size-admin-rail: 4rem;
+  /* The open admin sidebar. Its width is the viewer's to drag, so the layout sets this
+   * inline; this is the width before they do. */
+  --size-admin-nav: var(--basis-admin-sidebar);
+  /* The least room left between a widened sidebar and the start of the page content */
+  --space-admin-nav-clearance: var(--space-32);
+  /* Members' Add member panel, in the right margin beside the content: the margin less its
+   * --space-32 gap and the gutter, kept between --basis-admin-aside and --measure-form.
+   * The margin is max(inset, (window − measure) / 2), as for the sidebar. */
+  --size-admin-add: clamp(
+    var(--basis-admin-aside),
+    (100vw - var(--measure-admin)) / 2 - var(--space-32) - var(--space-admin-gutter),
+    var(--measure-form)
+  );
+  /* How far the content gives way on the right when that margin is narrower than the
+   * panel needs. Zero once the window is wide enough. */
+  --space-admin-add-clearance: max(
+    0rem,
+    var(--space-32) + var(--size-admin-add) + var(--space-admin-gutter) -
+      max(var(--space-admin-inset), (100vw - var(--measure-admin)) / 2)
+  );
   --size-viewfinder: 16.5rem;
   --size-viewfinder-corner: 2.5rem;
   --size-verdict-icon: 4.5rem;
   --size-icon: 2.5rem;
 
   --measure-phone: 24.375rem;
+  /* The card preview on /login: the real card at its phone width (the screen less the
+   * card screen's 20 gutters), zoomed to a glance size. */
+  --size-card-phone: calc(var(--measure-phone) - 2 * var(--space-20));
+  --zoom-card-preview: 0.62;
+  /* Its decorative QR, before the zoom: smaller than the real one, so the card reads as a whole. */
+  --size-qr-preview: 8.75rem;
+  /* The /login background sparkles: a 3 × 3 pixel grid at 4px and 5px a pixel. */
+  --size-sparkle: 0.75rem;
+  --size-sparkle-large: 0.9375rem;
+  /* A mask, not a colour: opaque in the middle, clear at the top and bottom, so the
+   * sparkle band fades out at its ends. */
+  --mask-fade-ends: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0) 8%, rgb(0 0 0) 92%, rgb(0 0 0 / 0));
+  --opacity-sparkle: 0.55;
+  --opacity-sparkle-dim: 0.25;
+  --perspective-card: 50rem;
   --measure-form: 23.75rem;
-  --measure-admin: 77.5rem;
+  --measure-admin: 50rem;
+
+  /* Breakpoints. A media query cannot read a custom property, so these are written out in
+   * the @media rules too; tests/tokens.test.ts holds each one to a value here. */
+  /* Below this the admin sidebar stacks above the content instead of standing beside it. */
+  --breakpoint-admin: 48rem;
 
   /* Admin flex bases (desktop-first, wrapping to one column at phone width) */
-  --basis-admin-sidebar: 13.75rem;
+  --basis-admin-sidebar: 12rem;
   --basis-admin-content: 35rem;
   --basis-admin-aside: 18.75rem;
   --basis-partner-name: 12rem;
   --basis-filter: 10.625rem;
-  --basis-kpi: 12.5rem;
+  --basis-fact: 7.5rem;
   --basis-chart: 23.75rem;
   --size-chart: 13.75rem;
-  --size-scanned-col: 13.75rem;
   --size-log-table-min: 61.25rem;
   --size-partner-table-min: 53.75rem;
   --size-import-table-min: 40rem;

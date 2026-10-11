@@ -11,7 +11,7 @@ export default defineConfig({
     // matter of what the card reads, not of wiring a service worker in late.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png', 'full-android-chrome-192x192.png'],
       // Fonts are precached with the shell: the offline card (M5) must not fall back to
       // system fonts, and workbox's default patterns skip woff2.
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
@@ -23,16 +23,17 @@ export default defineConfig({
         display: 'standalone',
         background_color: requireToken('--color-ground'),
         theme_color: requireToken('--color-ink'),
-        // Placeholder artwork generated from tokens.css by scripts/gen-icons.mjs. Raster
-        // sizes land with the real brand assets; SVG installs fine on both platforms.
+        // The logo is a circle on transparent corners, so it is not marked maskable:
+        // Android would crop into the artwork.
         icons: [
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+          { src: 'android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
     }),
   ],
-  server: { port: 3000 },
+  // Matches site_url in supabase/config.toml, so auth redirects land on this server.
+  server: { host: '127.0.0.1', port: 3000 },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/*.test.ts'],

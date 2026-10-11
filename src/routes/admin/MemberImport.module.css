@@ -2,7 +2,7 @@
 .panel {
   padding: var(--space-24);
   border-radius: var(--radius-16);
-  background: var(--color-surface);
+  background: var(--color-surface-soft);
   box-shadow: var(--shadow-ring);
   display: flex;
   flex-direction: column;

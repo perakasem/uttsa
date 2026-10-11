@@ -1,4 +1,4 @@
-/* History.dc.html */
+/* History.dc.html, under a profile header that has no design */
 .screen {
   min-height: 100dvh;
   padding: var(--space-64) var(--space-0) var(--space-0);
@@ -6,10 +6,75 @@
 }
 
 .header {
-  padding: var(--space-0) var(--space-20) var(--space-18);
+  padding: var(--space-0) var(--space-20) var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  overflow-wrap: anywhere;
+}
+
+/* Photo on the left, Sign out on the right; the name runs full width below. */
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.avatar {
+  display: block;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  background: var(--color-chip);
+}
+
+.who {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.email {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+/* A filled blue circle the height of the photo opposite, with an exit-door icon. */
+.signOut {
+  flex: none;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  min-height: var(--size-control-md);
+  padding: var(--space-0);
+  border-radius: var(--radius-round);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.signOutIcon {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A warm rule above, inset like the cards below it (16); the text keeps the header's 20. */
+.historyHead {
+  margin: var(--space-0) var(--space-16);
+  padding: var(--space-24) var(--space-4) var(--space-14);
+  border-top: var(--border-1) solid var(--color-edge-warm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .lede {
@@ -17,8 +82,18 @@
   color: var(--color-ink-muted);
 }
 
+/* As on Rewards: the only space between the last card and the floating toggle, split
+ * evenly around the logo, and taking any slack on a short page so it stays centred. */
+.end {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-72) var(--space-0) var(--space-64);
+}
+
 .body {
-  padding: var(--space-0) var(--space-16) var(--space-16);
+  padding: var(--space-0) var(--space-16);
   display: flex;
   flex-direction: column;
   gap: var(--space-18);
@@ -29,7 +104,7 @@
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-14) var(--space-16);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-12);
   background: var(--color-ink);
   color: var(--color-on-ink);
   text-decoration: none;
@@ -86,9 +161,9 @@
   list-style: none;
   margin: var(--space-0);
   padding: var(--space-0) var(--space-16);
-  border-radius: var(--radius-list);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-list);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
 }
 
 .item {
@@ -101,24 +176,6 @@
 
 .item + .item {
   border-top: var(--border-1) solid var(--color-line-faint);
-}
-
-.tile {
-  flex: none;
-  width: var(--size-control);
-  height: var(--size-control);
-  border-radius: var(--radius-11);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-}
-
-.tileRed {
-  background: var(--color-red);
 }
 
 .what {
@@ -164,7 +221,7 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-4) var(--space-10);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-8);
   background: var(--color-chip);
   color: var(--color-ink);
   font-size: var(--text-12);

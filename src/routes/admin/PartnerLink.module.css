@@ -1,0 +1,126 @@
+/* AdminStaff.dc.html, as one partner's panel column. */
+.column {
+  flex: 1 1 var(--basis-admin-aside);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.title {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+}
+
+.facts {
+  margin: var(--space-0);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--basis-fact), 100%), 1fr));
+  gap: var(--space-12);
+  padding: var(--space-14);
+  border-radius: var(--radius-12);
+  background: var(--color-ground);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fact dt {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.fact dd {
+  margin: var(--space-0);
+  font-size: var(--text-14);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fact .status {
+  font-weight: var(--weight-semibold);
+}
+
+.fact .ok {
+  color: var(--color-ink);
+}
+
+.fact .pending {
+  color: var(--color-ink-muted);
+}
+
+.fact .off {
+  color: var(--color-red);
+}
+
+.made {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-14);
+  border-radius: var(--radius-12);
+  box-shadow: var(--shadow-ring);
+}
+
+.madeTitle {
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+}
+
+/* The link in the body face: no monospace anywhere (HANDOFF "Type"). */
+.url {
+  font-size: var(--text-13);
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+}
+
+.generate,
+.revoke,
+.copy {
+  min-height: var(--size-tap);
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-admin-control);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+}
+
+.generate {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.revoke {
+  border: var(--border-1) solid var(--color-red-line);
+  background: none;
+  color: var(--color-red);
+}
+
+.copy {
+  align-self: flex-start;
+  border: var(--border-1) solid var(--color-line-field-strong);
+  background: none;
+  color: var(--color-ink);
+}
+
+.footnote {
+  margin-top: auto;
+  padding-top: var(--space-14);
+  border-top: var(--border-1) solid var(--color-line-soft);
+  font-size: var(--text-13);
+  line-height: var(--leading-1-5);
+  color: var(--color-ink-muted);
+}

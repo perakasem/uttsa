@@ -1,22 +1,119 @@
-/* AdminMembers.dc.html: shell */
+/* AdminMembers.dc.html: shell. The pinned, collapsible sidebar is not designed. */
 .page {
   min-height: 100dvh;
-  display: flex;
-  flex-wrap: wrap;
 }
 
+/* Fixed to the window's left edge, out of the layout: the nav stays in view however long
+ * the page, Sign out sits at the bottom edge of the screen, and the main column can centre
+ * on the whole window. Scrolls on its own if the window is shorter than it.
+ *
+ * Its width is the viewer's (dragged, set inline as --size-admin-nav), capped so it stops
+ * --space-admin-nav-clearance short of where the page content starts. That start is the
+ * main column's inset, or further right once the window is wide enough to centre the
+ * content with room to spare: max(inset, (window − content measure) / 2). */
 .sidebar {
-  flex: 1 1 var(--basis-admin-sidebar);
-  max-width: 100%;
-  padding: var(--space-28) var(--space-20);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  height: 100dvh;
+  width: var(--size-admin-nav);
+  max-width: calc(
+    max(var(--space-admin-inset), (100vw - var(--measure-admin)) / 2) - var(--space-admin-nav-clearance)
+  );
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-28) var(--space-12);
   border-right: var(--border-1) solid var(--color-line);
+  background: var(--color-ground);
   display: flex;
   flex-direction: column;
   gap: var(--space-32);
+  transition: width var(--duration-nav) var(--ease-nav);
+}
+
+/* Closed: a rail that hugs the small mark, which opens it again. */
+.collapsed {
+  width: var(--size-admin-rail);
+}
+
+/* Following the pointer, not easing after it. */
+.resizing {
+  transition: none;
+  user-select: none;
+}
+
+/* Links and Sign out. Labels never wrap, so the narrowest the sidebar can be is the width
+ * of its longest label, and while it closes they fade instead of rewrapping. */
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  white-space: nowrap;
+  transition:
+    opacity var(--duration-nav) var(--ease-nav),
+    visibility 0s;
+}
+
+.collapsed .body {
+  opacity: 0;
+  visibility: hidden;
+  /* Hidden once faded, not before. */
+  transition:
+    opacity var(--duration-nav) var(--ease-nav),
+    visibility 0s linear var(--duration-nav);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .body,
+  .collapsed .body {
+    transition: none;
+  }
+}
+
+/* The draggable right edge. A strip wider than it looks, so it is easy to catch. */
+.handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--space-8);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.handle:hover,
+.handle:focus-visible,
+.resizing .handle {
+  background: var(--color-line);
+  outline: none;
 }
 
 .brand {
+  align-self: flex-start;
+  flex: none;
+  white-space: nowrap;
+  min-height: var(--size-control);
   padding-inline: var(--space-8);
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--color-ink);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Closed, the mark alone fills the rail: the 40px button is the mark plus an even inset,
+ * so its hover area is square. */
+.collapsed .brand {
+  padding-inline: var(--space-6);
+}
+
+.brand:hover {
+  background: var(--color-ink-tint-subtle);
 }
 
 .nav {
@@ -43,23 +140,65 @@
   color: var(--color-ink);
 }
 
+/* At the bottom of the pinned sidebar, so at the bottom of the screen. Not designed. */
 .signOut {
   margin-top: auto;
+  width: 100%;
   min-height: var(--size-control);
   padding-inline: var(--space-10);
   border-radius: var(--radius-8);
-  background: none;
-  color: var(--color-ink-secondary);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  text-align: start;
+  font-weight: var(--weight-semibold);
 }
 
+/* Centred on the full window width, open sidebar or not. The side padding is the open
+ * sidebar's width plus the gutter, on both sides: equal sides keep it centred, and sizing
+ * it to the open sidebar means opening or closing the nav never moves the content. */
 .main {
-  flex: 999 1 var(--basis-admin-content);
   min-width: 0;
-  max-width: var(--measure-admin);
-  margin: var(--space-0);
-  padding: var(--space-36) var(--space-admin-gutter) var(--space-64);
+  max-width: calc(var(--measure-admin) + 2 * var(--space-admin-inset));
+  margin-inline: auto;
+  padding: var(--space-36) var(--space-admin-inset) var(--space-64);
   gap: var(--space-28);
+}
+
+/* Narrow screens: the sidebar stacks above the content, unpinned, and collapses to its top
+ * row. The length is --breakpoint-admin (tokens.css). */
+@media (max-width: 48rem) {
+  .sidebar,
+  .collapsed {
+    position: static;
+    width: auto;
+    max-width: none;
+    height: auto;
+    padding: var(--space-16) var(--space-admin-gutter);
+    border-right: none;
+    border-bottom: var(--border-1) solid var(--color-line);
+    gap: var(--space-16);
+  }
+
+
+  .body {
+    width: auto;
+    gap: var(--space-16);
+  }
+
+  .collapsed .body {
+    display: none;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .signOut {
+    margin-top: var(--space-0);
+  }
+
+  .main {
+    max-width: none;
+    padding-inline: var(--space-admin-gutter);
+  }
 }

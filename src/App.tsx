@@ -7,7 +7,7 @@ import { decideMemberArea } from './auth/routing'
 import Admin from './routes/Admin'
 import Bill from './routes/Bill'
 import Card from './routes/Card'
-import History from './routes/History'
+import Profile from './routes/Profile'
 import Login from './routes/Login'
 import NotFound from './routes/NotFound'
 import Rewards from './routes/Rewards'
@@ -23,7 +23,7 @@ export default function App() {
         <Route path="/" element={<MemberArea><Card /></MemberArea>} />
         <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
         <Route path="/rewards" element={<MemberArea><Rewards /></MemberArea>} />
-        <Route path="/history" element={<MemberArea><History /></MemberArea>} />
+        <Route path="/profile" element={<MemberArea><Profile /></MemberArea>} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/login" element={<Login />} />
         <Route path="/scan" element={<Scan />} />

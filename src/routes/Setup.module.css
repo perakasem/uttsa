@@ -25,8 +25,7 @@
 }
 
 .title {
-  font-size: var(--text-32);
-  letter-spacing: var(--tracking-tight-2);
+  font-size: var(--text-36);
   line-height: var(--leading-1-1);
 }
 

@@ -33,6 +33,12 @@ const ABSOLUTE_LENGTH = /(?<![\w#-])\d*\.?\d+(?:px|pt|pc|in|cm|mm|rem|em|ch|ex)\
 const NAMED_COLOUR =
   /(?:^|[\s:,("'`])(?:white|black|red|green|blue|grey|gray|orange|yellow|silver|navy|teal|purple|transparent)(?:$|[\s;,)"'`])/i
 
+const BREAKPOINTS = new Set(
+  Object.entries(readTokens())
+    .filter(([name]) => name.startsWith('--breakpoint-'))
+    .map(([, value]) => value),
+)
+
 const RULES: { name: string; pattern: RegExp }[] = [
   { name: 'hex colour', pattern: HEX },
   { name: 'functional colour', pattern: FUNCTIONAL_COLOUR },
@@ -66,6 +72,15 @@ function violations(file: string): string[] {
   const lines = source.split('\n')
   lines.forEach((line, index) => {
     const code = line.replace(/(^|[^:])\/\/.*$/, '$1')
+    // A media query cannot read a custom property, so its lengths are written out. Each
+    // must be the value of a --breakpoint-* token, which keeps tokens.css the one place a
+    // breakpoint is decided.
+    if (/^\s*@media\b/.test(code)) {
+      for (const [length] of code.matchAll(new RegExp(ABSOLUTE_LENGTH.source, 'g'))) {
+        if (!BREAKPOINTS.has(length.trim())) found.push(`${file}:${index + 1} media query off the breakpoint tokens: ${code.trim()}`)
+      }
+      return
+    }
     for (const rule of RULES) {
       if (rule.pattern.test(code)) {
         found.push(`${file}:${index + 1} ${rule.name}: ${code.trim()}`)
@@ -109,6 +124,10 @@ describe('tokens.css is the only source of style values', () => {
           .map((name) => `${file}: ${name}`),
       )
     expect(undefinedUses).toEqual([])
+  })
+
+  it('defines the breakpoints media queries may use', () => {
+    expect(BREAKPOINTS.size).toBeGreaterThan(0)
   })
 
   it('catches a literal when one is introduced', () => {

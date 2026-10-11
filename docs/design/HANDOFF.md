@@ -76,7 +76,6 @@ Member and partner screens are 390 × 844 phone frames. Admin screens are fluid 
 
 ## Placeholders to replace
 
-- **Brand mark:** the three red bars are a stand-in for the real UTTSA logo.
 - **Google buttons:** the dashed squares need the official Google sign-in button.
 - **Sample data:** member names, partners other than Lunas, offers and every number are invented. `<Member Name>` and `<Merchant Name>` mark fields bound to real data.
 - **Unfilled values:** `[ADMIN EMAIL]`, `[ORGANISER EMAIL]` and `[PROGRAM]`.

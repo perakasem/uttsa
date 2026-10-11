@@ -1,14 +1,23 @@
 import styles from './BrandMark.module.css'
 
-/* Stand-in for the UTTSA logo (docs/design/HANDOFF.md "Placeholders to replace"). The three
- * bars are the design's placeholder; swap this component when the real mark arrives. */
-export function BrandMark({ size = 'md', muted = false }: { size?: 'sm' | 'md' | 'lg'; muted?: boolean }) {
+/* The UTTSA logo. It shares the 192px manifest icon, which the PWA already precaches, so
+ * the offline card keeps its mark; the full- variant for dark grounds is precached too.
+ * Decorative: every use sits next to the "UTTSA" name. */
+export function BrandMark({
+  size = 'md',
+  muted = false,
+  onDark = false,
+}: {
+  size?: 'md' | 'lg' | 'xl' | 'xxl' | 'title'
+  muted?: boolean
+  onDark?: boolean
+}) {
   return (
-    <svg className={`${styles.mark} ${styles[size]} ${muted ? styles.muted : ''}`} viewBox="0 0 20 24" aria-hidden="true">
-      <rect x="0" y="0" width="20" height="3" />
-      <rect x="3" y="0" width="3" height="24" />
-      <rect x="14" y="0" width="3" height="24" />
-    </svg>
+    <img
+      className={`${styles.mark} ${styles[size]} ${muted ? styles.muted : ''}`}
+      src={onDark ? '/full-android-chrome-192x192.png' : '/android-chrome-192x192.png'}
+      alt=""
+    />
   )
 }
 

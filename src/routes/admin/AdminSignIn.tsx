@@ -26,10 +26,10 @@ export function AdminSignIn({ denied }: { denied: boolean }) {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`sans-titles ${styles.page}`}>
       <section aria-hidden="true" className={styles.panel}>
         <div className={styles.brand}>
-          <BrandMark size="lg" />
+          <BrandMark size="lg" onDark />
           <span className={styles.name}>UTTSA</span>
           <span className={styles.dim}>Admin</span>
         </div>
@@ -43,7 +43,6 @@ export function AdminSignIn({ denied }: { denied: boolean }) {
         <div className={styles.box}>
           <div className={styles.heading}>
             <h1>Sign in to Admin</h1>
-            <p className={styles.lede}>For organisers only. Use the Google account an existing admin added.</p>
           </div>
 
           <GoogleButton shape="admin" onClick={google} disabled={busy} />
@@ -56,8 +55,8 @@ export function AdminSignIn({ denied }: { denied: boolean }) {
           )}
 
           <div className={styles.footer}>
+            <span>This page is for organizers only.</span>
             <span>Looking for your member card? Open it on your phone.</span>
-            <span>Partner staff sign in from their scanner invite.</span>
           </div>
         </div>
       </main>

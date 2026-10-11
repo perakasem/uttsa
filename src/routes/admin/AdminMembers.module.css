@@ -48,6 +48,7 @@
 }
 
 .body {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-32);
@@ -127,12 +128,24 @@
 }
 
 /* Add member */
+/* Members only: the header and roster give way on the right when the window's margin is
+ * too narrow for the Add member panel. The other admin pages share .header. */
+.besideAdd {
+  margin-right: var(--space-admin-add-clearance);
+}
+
+/* Add member: always open, so there is no button for it. Out of the content column,
+ * beside it in the right margin, so the roster keeps the full --measure-admin while the
+ * window has room; the header and roster give up --space-admin-add-clearance when it does
+ * not (tokens.css). */
 .add {
-  flex: 1 1 var(--basis-admin-aside);
-  max-width: var(--measure-form);
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--space-32));
+  width: var(--size-admin-add);
   padding: var(--space-24);
   border-radius: var(--radius-16);
-  background: var(--color-surface);
+  background: var(--color-surface-soft);
   box-shadow: var(--shadow-ring);
   display: flex;
   flex-direction: column;
@@ -216,4 +229,19 @@
   font-size: var(--text-12);
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
+}
+
+/* Narrow screens: no margin beside the content, so the panel follows the roster. The
+ * length is --breakpoint-admin (tokens.css). */
+@media (max-width: 48rem) {
+  .besideAdd {
+    margin-right: var(--space-0);
+  }
+
+  .add {
+    position: static;
+    flex: 1 1 var(--basis-admin-aside);
+    width: auto;
+    max-width: var(--measure-form);
+  }
 }

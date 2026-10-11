@@ -1,15 +1,20 @@
-/* Rewards.dc.html */
+/* Rewards.dc.html, quietened: soft cards with a hairline edge and a small radius. Spacing
+ * is on an 8px grid (8 / 16 / 24 / 32); the title and the cards share one 16px left edge. */
 .screen {
   min-height: 100dvh;
   padding: var(--space-64) var(--space-0) var(--space-0);
   gap: var(--space-0);
 }
 
+/* Margin, not padding, on the sides, so the warm rule under the search spans the same
+ * 16px-inset width as the cards. */
 .header {
-  padding: var(--space-0) var(--space-20) var(--space-18);
+  margin: var(--space-0) var(--space-16) var(--space-16);
+  padding-bottom: var(--space-16);
+  border-bottom: var(--border-1) solid var(--color-edge-warm);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .lede {
@@ -17,51 +22,66 @@
   color: var(--color-ink-muted);
 }
 
-.list {
-  list-style: none;
-  margin: var(--space-0);
-  padding: var(--space-0) var(--space-16) var(--space-16);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-10);
-}
-
-.item {
-  background: var(--color-surface);
-  border-radius: var(--radius-list);
-  padding: var(--space-16);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-14);
-  box-shadow: var(--shadow-list);
-  /* Names, categories, titles and terms are typed by an admin: a long unbroken word must
-   * wrap inside the card, not run out of it. */
-  overflow-wrap: anywhere;
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-
-.tile {
-  width: var(--size-tile);
-  height: var(--size-tile);
-  flex-shrink: 0;
+/* 16px text so iOS does not zoom on focus. Matches the cards: soft fill, warm edge, 12. */
+.search {
+  margin-top: var(--space-8);
+  width: 100%;
+  border: none;
   border-radius: var(--radius-12);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  font-size: var(--text-16);
+}
+
+.search:focus-visible {
+  outline: var(--border-2) solid var(--color-ink);
+  outline-offset: var(--space-0);
+}
+
+/* The only space between the last card and the floating toggle (the list has no bottom
+ * padding; the nav adds 8 above the toggle, taken off the bottom here), split evenly so
+ * the logo sits at its vertical centre. On a short list it also
+ * takes the slack the nav's auto margin would have, so the logo stays centred. */
+.end {
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-slight);
+  padding: var(--space-72) var(--space-0) var(--space-64);
 }
 
-.tileRed {
-  background: var(--color-red);
+.noMatch {
+  padding: var(--space-0) var(--space-16);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.list {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0) var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* A strict two-column grid: everything on the left (name, category, tiers, terms) stays in
+ * the left column on every row, so no left text ever runs under the discount's column. The
+ * discount shares the name's baseline. */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: first baseline;
+  column-gap: var(--space-16);
+  /* Tight from the name to the tiers; the terms rule adds its own space (.termsRow). */
+  row-gap: var(--space-4);
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  /* Names, categories, titles and terms are typed by an admin: a long unbroken word must
+   * wrap inside the card, not run out of it. */
+  overflow-wrap: anywhere;
 }
 
 .who {
@@ -69,109 +89,114 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  flex: 1;
 }
 
-.name {
-  font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight-1);
-  line-height: var(--leading-1-2);
-}
-
+/* In the open terms, on the "Terms" row in the discount's column, right-aligned. Capped
+ * so a long category wraps instead of widening that column for the whole card. */
 .category {
-  font-size: var(--text-13);
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 40vw;
+  justify-self: end;
+  text-align: end;
+  font-size: var(--text-14);
   color: var(--color-ink-muted);
-  line-height: var(--leading-1-35);
+  line-height: var(--leading-1-4);
 }
 
 .discount {
+  /* Flush right even when an open card's category widens this column. */
+  justify-self: end;
   display: flex;
   align-items: baseline;
   gap: var(--space-4);
-  flex-shrink: 0;
+}
+
+/* "10% off" set exactly as the partner name: same size, weight and colour. */
+.name,
+.percent,
+.off {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight-1);
+  line-height: var(--leading-1-1);
 }
 
 .percent {
-  font-size: var(--text-30);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight-3);
-  line-height: var(--leading-1);
   font-variant-numeric: tabular-nums;
-}
-
-.off {
-  font-size: var(--text-13);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
 }
 
 /* A reward with no tiers yet: its title, where the percent would be. */
 .title {
-  flex: 0 1 auto;
-  max-width: 40%;
+  justify-self: end;
+  max-width: 40vw;
   text-align: end;
   font-size: var(--text-14);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-1-35);
+  line-height: var(--leading-1-4);
 }
 
 .tiers {
-  margin-top: calc(var(--space-4) * -1);
-  font-size: var(--text-13);
+  grid-column: 1;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-1-4);
   color: var(--color-ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-10);
+/* Open terms: a rule across the card's full width; the subgrid keeps the list on the
+ * card's left column, so it never runs under the discount. */
+.termsRow {
+  grid-column: 1 / -1;
+  margin-top: var(--space-12);
+  display: grid;
+  grid-template-columns: subgrid;
   padding-top: var(--space-12);
-  border-top: var(--border-1) solid var(--color-line-faint);
+  border-top: var(--border-1) solid var(--color-edge-warm);
 }
 
-.terms {
-  list-style: none;
-  margin: var(--space-0);
-  padding: var(--space-0);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
-.chip {
-  font-size: var(--text-12);
+.termsLabel {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: var(--space-4);
+  font-size: var(--text-14);
   font-weight: var(--weight-medium);
-  line-height: var(--leading-1-35);
+  line-height: var(--leading-1-4);
   color: var(--color-ink-secondary);
-  background: var(--color-chip);
-  border-radius: var(--radius-pill);
-  padding: var(--space-5) var(--space-10);
-  max-width: 100%;
 }
 
-.use {
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  min-height: var(--size-control-sm);
+.termsRow[hidden] {
+  display: none;
+}
+
+/* The toggle: a bare chevron in the card's bottom-right corner, its icon on the card's
+ * padding lines. The tap target is the full corner square around it. */
+.withTerms {
+  position: relative;
+  cursor: pointer;
+  /* Room for the corner toggle under the discount when the card is a single line. */
+  min-height: calc(var(--space-16) * 2 + var(--size-tap));
+}
+
+.termsToggle {
+  position: absolute;
+  right: var(--space-0);
+  bottom: var(--space-0);
+  width: var(--size-tap);
+  min-height: var(--size-tap);
+  height: var(--size-tap);
+  padding: var(--space-0);
+  border-radius: var(--radius-12);
+  background: none;
+  color: var(--color-ink-muted);
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-0) var(--space-14);
-  border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
+  justify-content: center;
 }
 
-.use:hover {
-  color: var(--color-on-ink);
+.termsToggle:hover {
+  color: var(--color-ink);
 }
 
 .chevron {
@@ -182,4 +207,35 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.terms {
+  grid-column: 1;
+  grid-row: 2;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
+  color: var(--color-ink-muted);
+}
+
+/* One term per line, a bullet hanging in its own track so wrapped lines align with the
+ * text, not the bullet. */
+.term {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-8);
+}
+
+.term::before {
+  content: '•';
 }

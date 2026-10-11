@@ -1,8 +1,13 @@
 /* Main.dc.html (active) and CardInactive.dc.html. */
 .screen {
   min-height: 100dvh;
-  padding: var(--space-64) var(--space-20) var(--space-0);
+  padding: var(--space-64) var(--space-0) var(--space-0);
   gap: var(--space-0);
+}
+
+/* The side gutter sits on the content, not the screen, as on Rewards and Profile. */
+.screen > :not(nav) {
+  margin-inline: var(--space-20);
 }
 
 .card {
@@ -47,15 +52,15 @@
 .brandName {
   font-size: var(--text-15);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps-wide);
-  line-height: var(--leading-1-35);
+  letter-spacing: var(--tracking-slight);
+  line-height: var(--leading-1-2);
 }
 
 .brandSub {
   font-family: var(--font-thai);
   font-size: var(--text-11);
   font-weight: var(--weight-regular);
-  line-height: var(--leading-1-35);
+  line-height: var(--leading-1-2);
 }
 
 .active .brandSub {
@@ -286,23 +291,7 @@
   color: var(--color-on-ink);
 }
 
-/* Not designed: sign-out. */
-.signOut {
-  align-self: center;
-  margin-top: var(--space-16);
-  min-height: var(--size-tap);
-  padding-inline: var(--space-16);
-  background: none;
-  color: var(--color-ink-muted);
-  font-size: var(--text-13);
-  font-weight: var(--weight-medium);
-}
-
-.signOut:hover {
-  color: var(--color-ink);
-}
-
-/* "Redeemed" (Main.dc.html) */
+/* "Redeem" (Main.dc.html, where it reads "Redeemed") */
 .redeemRow {
   margin-top: var(--space-14);
   padding: var(--space-0) var(--space-4);
@@ -324,18 +313,24 @@
   display: flex;
   align-items: center;
   padding: var(--space-0) var(--space-18);
-  border: var(--border-1-5) solid var(--color-ink);
-  border-radius: var(--radius-pill);
-  color: var(--color-ink);
+  border-radius: var(--radius-button);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   font-size: var(--text-14);
   font-weight: var(--weight-semibold);
   text-decoration: none;
 }
 
+.redeem:hover {
+  color: var(--color-on-ink);
+}
+
 /* Not designed: the one-time bill explainer. A plain card in the list style, under the
  * card rather than over it. */
 .explainer {
+  position: relative;
   margin-top: var(--space-16);
+  margin-bottom: var(--space-24);
   padding: var(--space-16);
   border-radius: var(--radius-list);
   background: var(--color-surface);
@@ -347,6 +342,8 @@
 
 .explainerTitle {
   font-size: var(--text-16);
+  /* Clear of the close button in the corner. */
+  padding-right: var(--space-32);
 }
 
 .explainerBody {
@@ -355,13 +352,35 @@
   text-wrap: pretty;
 }
 
-.explainerButton {
-  align-self: flex-start;
-  margin-top: var(--space-4);
+/* A bare X in the top-right corner: the icon on the card's padding lines, the tap target
+ * the full corner square around it. */
+.explainerClose {
+  position: absolute;
+  top: var(--space-0);
+  right: var(--space-0);
+  width: var(--size-tap);
+  height: var(--size-tap);
   min-height: var(--size-tap);
-  padding-inline: var(--space-18);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-14);
+  padding: var(--space-0);
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.explainerClose:hover {
+  color: var(--color-ink);
+}
+
+.explainerCloseIcon {
+  width: var(--size-icon-xs);
+  height: var(--size-icon-xs);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 /* Partner picker (SelfReport.dc.html) */
@@ -394,8 +413,7 @@
 }
 
 .pickerTitle {
-  font-size: var(--text-30);
-  letter-spacing: var(--tracking-tight-2);
+  font-size: var(--text-34);
   line-height: var(--leading-1-1);
 }
 
@@ -439,24 +457,6 @@
 
 .partnerButton:disabled {
   cursor: default;
-}
-
-.tile {
-  flex: none;
-  width: var(--size-control);
-  height: var(--size-control);
-  border-radius: var(--radius-11);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-}
-
-.tileRed {
-  background: var(--color-red);
 }
 
 .partnerText {

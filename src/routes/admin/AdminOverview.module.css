@@ -22,27 +22,34 @@
   color: var(--color-on-ink);
 }
 
-/* KPIs */
+/* KPIs: a fixed 3 x 2 grid, so the six figures always read as two rows of three. The
+ * hairlines between cells are the grid's gap showing the line colour behind it. */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--basis-kpi), 100%), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--border-1);
+  background: var(--color-line);
   border-top: var(--border-1) solid var(--color-line);
   border-bottom: var(--border-1) solid var(--color-line);
 }
 
 .kpi {
-  padding: var(--space-20) var(--space-20) var(--space-22) var(--space-0);
+  padding: var(--space-24);
+  background: var(--color-ground);
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-10);
+}
+
+/* The first column lines up with the page title. */
+.kpi:nth-child(3n + 1) {
+  padding-left: var(--space-0);
 }
 
 .kpiLabel {
-  font-size: var(--text-11);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-secondary);
 }
 
 .kpiValue {
@@ -50,11 +57,36 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tight-3);
   line-height: var(--leading-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .kpiNote {
-  font-size: var(--text-13);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
   color: var(--color-ink-muted);
+}
+
+/* Narrow screens: two columns, three rows. The length is --breakpoint-admin (tokens.css). */
+@media (max-width: 48rem) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi {
+    padding: var(--space-18);
+  }
+
+  .kpi:nth-child(3n + 1) {
+    padding-left: var(--space-18);
+  }
+
+  .kpi:nth-child(2n + 1) {
+    padding-left: var(--space-0);
+  }
+
+  .kpiValue {
+    font-size: var(--text-34);
+  }
 }
 
 /* Charts */
@@ -169,17 +201,9 @@
   overflow: hidden;
 }
 
-.fill,
 .fillRed {
   height: 100%;
   border-radius: var(--radius-4);
-}
-
-.fill {
-  background: var(--color-ink);
-}
-
-.fillRed {
   background: var(--color-red);
 }
 
@@ -191,22 +215,6 @@
 .partnerTable tbody th.partnerName {
   display: table-cell;
   font-weight: var(--weight-semibold);
-}
-
-.scannedCol {
-  width: var(--size-scanned-col);
-}
-
-.scannedCell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-}
-
-.scannedN {
-  width: var(--space-34);
-  font-size: var(--text-13);
-  color: var(--color-ink);
 }
 
 .num {

@@ -13,18 +13,18 @@ import { onTillRedemption, selfReport } from '../lib/api/redemptions'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { cardState, type CardState } from '../lib/cardState'
 import { codeAt, onEachWindow, WINDOW_SECONDS, windowAt } from '../lib/code'
-import { initials, offer } from '../lib/offer'
+import { offer } from '../lib/offer'
 import { formatValidTo } from '../lib/validTo'
 import styles from './Card.module.css'
 
 /* `/` — the member card (M2, M6; design: Main, CardInactive). The landing screen: a
  * returning member sees it with zero taps.
  *
- * `/?redeem` is the "Redeemed" partner picker (design: SelfReport). It lives on this route
+ * `/?redeem` is the "Redeem" partner picker (design: SelfReport). It lives on this route
  * rather than its own: the route table is ARCHITECTURE's, and the picker is a step of the
  * card, not a place. */
 export default function Card() {
-  const { state, signOut } = useAuth()
+  const { state } = useAuth()
   // The member-area guard renders this only for a signed-in member.
   const member = (state as Extract<typeof state, { status: 'signed-in' }>).member as Member
   const card = cardState(member, Date.now())
@@ -48,7 +48,7 @@ export default function Card() {
           <div className={styles.redeemRow}>
             <span className={styles.redeemPrompt}>Got the discount without a scan?</span>
             <Link to="/?redeem" className={styles.redeem}>
-              Redeemed
+              Redeem
             </Link>
           </div>
           <BillExplainer memberId={member.id} />
@@ -56,11 +56,6 @@ export default function Card() {
       ) : (
         <InactiveCard member={member} card={card} />
       )}
-
-      {/* Not designed: sign-out. Plain text, out of the way of the card. */}
-      <button type="button" className={styles.signOut} onClick={() => void signOut()}>
-        Sign out
-      </button>
 
       <MemberNav />
     </main>
@@ -110,7 +105,7 @@ function SelfReportPicker() {
       </div>
       <header className={styles.pickerHeader}>
         <h1 className={styles.pickerTitle}>Where did you redeem?</h1>
-        <p className={styles.pickerLede}>For when staff gave the discount without scanning. Tap the partner to log it.</p>
+        <p className={styles.pickerLede}>For when staff gave the discount without scanning.</p>
       </header>
 
       {failed && (
@@ -120,7 +115,7 @@ function SelfReportPicker() {
       )}
 
       <ul className={styles.partners}>
-        {partners.map((p, index) => (
+        {partners.map((p) => (
           <li key={p.partnerId} className={styles.partnerItem}>
             <button
               type="button"
@@ -129,9 +124,6 @@ function SelfReportPicker() {
               disabled={logging !== null}
               aria-busy={logging === p.partnerId}
             >
-              <span aria-hidden="true" className={`${styles.tile} ${index % 2 === 1 ? styles.tileRed : ''}`}>
-                {initials(p.name)}
-              </span>
               <span className={styles.partnerText}>
                 <span className={styles.partnerName}>{p.name}</span>
                 {p.category && <span className={styles.partnerCategory}>{p.category}</span>}
@@ -145,7 +137,6 @@ function SelfReportPicker() {
         ))}
       </ul>
 
-      <p className={styles.pickerFoot}>Logged as self-reported. You can undo on the next screen.</p>
     </main>
   )
 }
@@ -177,14 +168,16 @@ function BillExplainer({ memberId }: { memberId: string }) {
   return (
     <section role="dialog" aria-labelledby="explainer-title" className={styles.explainer}>
       <h2 id="explainer-title" className={styles.explainerTitle}>
-        After each scan, add your bill
+        Add your bill after each scan
       </h2>
       <p className={styles.explainerBody}>
-        When a partner scans your card, the app asks what the bill was. It takes a few seconds and you can always skip.
-        Reported spend shows partners what members bring in, and that is what keeps these discounts possible.
+        When you scan your card, we ask what the bill was.
+        Adding your spend shows partners what we bring in and keeps these discounts possible!
       </p>
-      <button type="button" className={styles.explainerButton} onClick={dismiss}>
-        Got it
+      <button type="button" className={styles.explainerClose} onClick={dismiss} aria-label="Dismiss" title="Dismiss">
+        <svg className={styles.explainerCloseIcon} viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3 3l6 6M9 3l-6 6" />
+        </svg>
       </button>
     </section>
   )
@@ -227,7 +220,7 @@ function ActiveCard({ member }: { member: Member }) {
           </div>
           <div className={styles.caption}>
             <span>Live code</span>
-            <span>Refreshes every {WINDOW_SECONDS}s</span>
+            <span>Valid for {WINDOW_SECONDS}s</span>
           </div>
         </div>
       </div>
@@ -279,7 +272,7 @@ function CardHeader({ muted = false, children }: { muted?: boolean; children: Re
   return (
     <div className={styles.header}>
       <div className={styles.brand}>
-        <BrandMark muted={muted} />
+        <BrandMark size="xl" muted={muted} onDark={!muted} />
         <div className={styles.brandText}>
           <span className={styles.brandName}>UTTSA</span>
           <span lang="th" className={styles.brandSub}>

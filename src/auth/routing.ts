@@ -10,6 +10,8 @@ export type AuthState =
   | {
       status: 'signed-in'
       email: string
+      /** The Google profile photo, or null without one. */
+      avatarUrl: string | null
       member: Member | null
       isAdmin: boolean
       notice: AuthNotice | null
@@ -27,7 +29,7 @@ const wait = { kind: 'wait' } as const
 const redirect = (to: string) => ({ kind: 'redirect', to }) as const
 const render = <V extends string>(view: V | 'unavailable') => ({ kind: 'render', view }) as const
 
-/* `/`, `/rewards`, `/history`, `/bill/:id`. Active and inactive members both get in: the
+/* `/`, `/rewards`, `/profile`, `/bill/:id`. Active and inactive members both get in: the
  * card shows the inactive state itself (M2). */
 export function decideMemberArea(state: AuthState): Decision<'app'> {
   switch (state.status) {

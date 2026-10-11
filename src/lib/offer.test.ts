@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { initials, offer, rewardTitle } from './offer'
+import { offer, rewardTitle } from './offer'
 
 describe('offer', () => {
   it('reads a flat discount as just the percent', () => {
@@ -32,14 +32,6 @@ describe('offer', () => {
 
   it('has no headline without tiers', () => {
     expect(offer([])).toEqual({ headline: null, tiers: [] })
-  })
-})
-
-describe('initials', () => {
-  it('takes the first letter of the first two words', () => {
-    expect(initials('Lunas')).toBe('L')
-    expect(initials('Soi 7 Noodle Bar')).toBe('S7')
-    expect(initials('  baan   grocer ')).toBe('BG')
   })
 })
 

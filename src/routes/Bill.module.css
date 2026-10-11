@@ -63,8 +63,8 @@
   gap: var(--space-10);
   padding: var(--space-10) var(--space-6) var(--space-10) var(--space-14);
   border-radius: var(--radius-14);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-ring);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
 }
 
 .loggedText {
@@ -79,6 +79,8 @@
 .loggedTitle {
   font-size: var(--text-14);
   font-weight: var(--weight-semibold);
+  /* A long partner name wraps; the body's 1.5 spreads it too far. */
+  line-height: var(--leading-1-2);
 }
 
 .loggedMeta {
@@ -111,8 +113,7 @@
 }
 
 .title {
-  font-size: var(--text-32);
-  letter-spacing: var(--tracking-tight-2);
+  font-size: var(--text-36);
   line-height: var(--leading-1-1);
 }
 

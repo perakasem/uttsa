@@ -14,6 +14,7 @@ const refused: AuthState = { status: 'signed-out', notice: 'not-a-member' }
 const signedIn = (m: Member | null, isAdmin = false): AuthState => ({
   status: 'signed-in',
   email: 'n@x.co',
+  avatarUrl: null,
   member: m,
   isAdmin,
   notice: null,
