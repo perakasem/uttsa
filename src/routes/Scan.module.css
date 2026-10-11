@@ -297,7 +297,7 @@
 .applyLabel {
   font-size: var(--text-12);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps-wide);
+  letter-spacing: var(--tracking-slight);
   text-transform: uppercase;
   opacity: var(--opacity-75);
 }
@@ -382,7 +382,7 @@
 .lookupLabel {
   font-size: var(--text-12);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps);
+  letter-spacing: var(--tracking-slight);
   text-transform: uppercase;
   color: var(--color-scanner-muted);
 }

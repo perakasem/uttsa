@@ -216,37 +216,6 @@
   color: var(--color-ink-muted);
 }
 
-/* Not designed: the emailed-link fallback. Plain, on the design's text and field styles. */
-.textButton {
-  min-height: var(--size-tap);
-  padding: var(--space-0);
-  background: none;
-  color: var(--color-ink);
-  font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: var(--space-3);
-}
-
-.emailForm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.label {
-  font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
-}
-
-.input {
-  min-height: var(--size-control-md);
-  padding-inline: var(--space-14);
-  border-color: var(--color-line-input);
-  border-radius: var(--radius-12);
-  font-size: var(--text-15);
-}
-
 .secondary {
   min-height: var(--size-button);
   margin-top: var(--space-10);
@@ -254,10 +223,4 @@
   background: none;
   color: var(--color-ink);
   font-size: var(--text-16);
-}
-
-.sent {
-  text-align: center;
-  font-size: var(--text-15);
-  line-height: var(--leading-1-5);
 }

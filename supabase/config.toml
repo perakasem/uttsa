@@ -251,10 +251,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Applies to the local stack only. A hosted project takes these from the dashboard
+# (Authentication -> Emails) or `supabase config push`.
+[auth.email.template.invite]
+subject = "Set up your UTTSA membership card"
+content_path = "./supabase/templates/invite.html"
+
+# Only invite-member sends one, for an address that already has an account: a setup email too.
+[auth.email.template.magic_link]
+subject = "Set up your UTTSA membership card"
+content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

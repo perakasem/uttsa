@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useState, type PointerEvent } from 'react'
 
 import { noticeOf, useAuth } from '../auth/AuthProvider'
 import { Guard } from '../auth/Guard'
@@ -6,12 +6,12 @@ import { decideLogin } from '../auth/routing'
 import { BrandMark, Wordmark } from '../components/BrandMark'
 import { GoogleButton } from '../components/GoogleButton'
 import { Alert } from '../components/Status'
-import { sendSignInLink, signInWithGoogle } from '../lib/api/auth'
+import { signInWithGoogle } from '../lib/api/auth'
 import card from './Card.module.css'
 import styles from './Login.module.css'
 
-/* `/login` (design: SignIn). Google, plus the emailed-link fallback (ARCHITECTURE "Auth"),
- * which the design does not show: built plain, listed under Needs design. */
+/* `/login` (design: SignIn). Google only: every active member has it, since setup cannot
+ * finish without it (ARCHITECTURE "Auth"). */
 export default function Login() {
   return (
     <Guard decide={decideLogin}>{(view) => (view === 'not-a-member' ? <NotAMember /> : <SignIn />)}</Guard>
@@ -54,7 +54,6 @@ function SignIn() {
           </Alert>
         )}
         <GoogleButton onClick={google} disabled={busy} />
-        <EmailFallback />
         <p className={styles.footnote}>Not registered yet? Ask a UTTSA organiser to add you.</p>
       </div>
     </main>
@@ -237,55 +236,6 @@ function useNoise(): string {
     return () => clearInterval(timer)
   }, [])
   return d
-}
-
-function EmailFallback() {
-  const [open, setOpen] = useState(false)
-  const [email, setEmail] = useState('')
-  const [result, setResult] = useState<'idle' | 'sending' | 'sent' | 'rate-limited'>('idle')
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setResult('sending')
-    setResult(await sendSignInLink(email))
-  }
-
-  if (!open) {
-    return (
-      <button type="button" className={styles.textButton} onClick={() => setOpen(true)}>
-        Email me a sign-in link instead
-      </button>
-    )
-  }
-  if (result === 'sent') {
-    // Same words whether or not the address is on the roster: this form must not tell a
-    // stranger who the members are.
-    return (
-      <p role="status" className={styles.sent}>
-        If {email} has been approved, a sign-in link is on its way.
-      </p>
-    )
-  }
-  return (
-    <form className={styles.emailForm} onSubmit={submit}>
-      <label htmlFor="login-email" className={styles.label}>
-        Email
-      </label>
-      <input
-        id="login-email"
-        type="email"
-        autoComplete="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className={styles.input}
-      />
-      {result === 'rate-limited' && <Alert title="Too many links requested">Wait a minute, then try again.</Alert>}
-      <button type="submit" className={styles.secondary} disabled={result === 'sending'}>
-        Send sign-in link
-      </button>
-    </form>
-  )
 }
 
 function NotAMember() {

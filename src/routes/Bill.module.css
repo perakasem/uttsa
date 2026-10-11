@@ -126,7 +126,7 @@
 .label {
   font-size: var(--text-11);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps);
+  letter-spacing: var(--tracking-slight);
   text-transform: uppercase;
   color: var(--color-ink-muted);
 }

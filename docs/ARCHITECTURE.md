@@ -89,7 +89,7 @@ All are `security definer` with a fixed `search_path`.
 1. An admin adds a member. The `invite-member` Edge Function creates the `members` row (`invited`) and sends the Supabase invite email. A trigger on `members` generates the secret, so the secret never passes through the function and every insert path gets one.
 2. The link opens `/setup`, signed in. Clicking it confirms the email, which binds the row (`auth_user_id`) by a trigger, so `/setup` can read it under RLS. The member confirms their name (`save_setup_details`, saved before the redirect), then connects Google with `linkIdentity`. Back on `/setup`, `complete_setup` makes the row `active`; it refuses unless a Google identity is linked. Both functions act only on the caller's own `invited` row, so setup can never reactivate a deactivated member.
 3. Signups are disabled in Supabase Auth: accounts exist only through invites. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
-4. Fallback for members without Google: an emailed sign-in link from `/login`. No passwords anywhere.
+4. No emailed sign-in link and no passwords: setup cannot finish without Google, so every active member can use it. A member who loses their Google account asks an organiser.
 
 Identity linking needs manual linking enabled in the Supabase auth settings. Check the current Supabase docs for `linkIdentity` before building `/setup`.
 

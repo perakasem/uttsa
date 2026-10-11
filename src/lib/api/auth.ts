@@ -47,18 +47,6 @@ export async function signInWithGoogle(returnTo: string, { chooseAccount = false
   if (error) fail(error)
 }
 
-/* The emailed-link fallback on /login. Never creates an account, and never says whether
- * the address is on the roster: the caller shows the same message either way. Only a
- * rate limit is surfaced, because it says nothing about the address. */
-export async function sendSignInLink(email: string): Promise<'sent' | 'rate-limited'> {
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: false, emailRedirectTo: urlFor('/') },
-  })
-  if (error?.status === 429) return 'rate-limited'
-  return 'sent'
-}
-
 /* /setup: connect Google to the invited account (ARCHITECTURE "Auth"). A full-page
  * redirect, back to /setup. */
 export async function connectGoogle(): Promise<void> {

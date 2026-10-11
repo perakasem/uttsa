@@ -40,7 +40,7 @@ Checks (database tests)
 
 - `invite-member` Edge Function and the "add member" form on `/admin`
 - `/setup`: confirm details, connect Google
-- `/login`: Google, plus the emailed-link fallback
+- `/login`: Google
 - Session persistence and route guards
 
 Checks

@@ -96,7 +96,11 @@ Deno.serve(async (req) => {
   const origin = req.headers.get('Origin')
   const redirectTo = origin && /^https?:\/\//.test(origin) ? `${origin}/setup` : undefined
 
-  const invite = await service.auth.admin.inviteUserByEmail(input.email, { redirectTo })
+  // full_name goes into the auth user's metadata only so the invite email can greet them.
+  const invite = await service.auth.admin.inviteUserByEmail(input.email, {
+    redirectTo,
+    data: { full_name: input.full_name },
+  })
   let sent = !invite.error
 
   // The address already has a confirmed account (they signed in before being added). An

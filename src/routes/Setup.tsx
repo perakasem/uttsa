@@ -116,7 +116,7 @@ function SetupForm() {
         )}
         {notice === 'failed' && !error && <Alert title="Google wasn’t connected">Try again.</Alert>}
         {error && <Alert title={error} />}
-        <p className={styles.footnote}>Connect Google to finish. You’ll use it to sign in on a new device.</p>
+        <p className={styles.footnote}>Connect Google to finish. You’ll use it to sign in.</p>
         <GoogleButton type="submit" form="setup" disabled={phase !== 'form' || !name.trim()}>
           {phase === 'finishing' ? 'Finishing setup…' : 'Continue with Google'}
         </GoogleButton>

@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+  Invite email: an admin added this person to the roster (invite-member). The link opens
+  /setup signed in.
+
+  Not designed (docs/design has no email). Built plain from src/styles/tokens.css, with each
+  value copied in as a literal: email clients ignore custom properties and <style> blocks,
+  so everything is inline and table-laid. Keep these in step with tokens.css by hand:
+    #FBF5EE ground · #07325B ink · #3D4651 secondary · #5A6573 muted · #C7281A red
+    #DDD4C8 rule-warm · 14px button radius
+
+  Variables (GoTrue): .ConfirmationURL, .Email, .SiteURL, .Data (user metadata; invite-member
+  sets full_name).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Set up your UTTSA membership card</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #fbf5ee">
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      One short setup and your membership card is ready.
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #fbf5ee">
+      <tr>
+        <td align="center" style="padding: 40px 20px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="max-width: 480px; font-family: 'Switzer', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #07325b"
+          >
+            <tr>
+              <td style="padding-bottom: 36px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right: 10px; vertical-align: middle">
+                      <img
+                        src="{{ .SiteURL }}/android-chrome-192x192.png"
+                        width="24"
+                        height="24"
+                        alt=""
+                        style="display: block; border: 0"
+                      />
+                    </td>
+                    <td style="vertical-align: middle; font-size: 15px; font-weight: 600; letter-spacing: 0.02em">UTTSA</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom: 12px; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1">
+                Welcome to UTTSA
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom: 28px; font-size: 16px; line-height: 1.5; color: #3d4651">
+                {{ if .Data.full_name }}Hi {{ .Data.full_name }}, you’ve{{ else }}You’ve{{ end }} been added as a UTTSA
+                member. Set up your account to get your membership card, then show it at partner businesses to claim
+                your rewards.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom: 12px">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" style="border-radius: 14px; background: #07325b">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="display: block; padding: 17px 24px; border-radius: 14px; color: #fbf5ee; font-size: 16px; font-weight: 600; line-height: 1.4; text-decoration: none"
+                        >Set up my card</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom: 32px; font-size: 13px; line-height: 1.5; color: #5a6573; text-align: center">
+                Confirm your name, then connect Google. That’s all.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top: 24px; border-top: 1px solid #ddd4c8; font-size: 13px; line-height: 1.5; color: #5a6573">
+                This link works once. If it has expired, ask a UTTSA organiser to send you a new one.
+                <br /><br />
+                Button not working? Paste this into your browser:<br />
+                <a href="{{ .ConfirmationURL }}" style="color: #07325b; word-break: break-all">{{ .ConfirmationURL }}</a>
+                <br /><br />
+                You’re getting this because a UTTSA organiser added {{ .Email }} to the member list. If you weren’t
+                expecting it, you can ignore this email.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
