@@ -79,10 +79,15 @@
 }
 
 .heading {
-  margin-top: var(--space-40);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
+}
+
+/* The design's 40 below the wordmark. Sign-in has no wordmark (the logo sits on the title's
+ * line), so its heading starts at the screen's top padding; "Not a member yet" keeps it. */
+* + .heading {
+  margin-top: var(--space-40);
 }
 
 /* Not designed: the card preview (CardPreview in Login.tsx). The real card at its phone
