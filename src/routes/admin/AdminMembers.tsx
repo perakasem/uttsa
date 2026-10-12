@@ -137,8 +137,10 @@ export default function AdminMembers() {
                         }}
                       >
                         <th scope="row">
-                          <span className={styles.memberName}>{m.full_name}</span>
-                          <span className={styles.memberEmail}>{m.email}</span>
+                          <span className={styles.who}>
+                            <span className={styles.memberName}>{m.full_name}</span>
+                            <span className={styles.memberEmail}>{m.email}</span>
+                          </span>
                         </th>
                         <td className={styles.small}>{m.member_code}</td>
                         <td className={`${styles.status} ${styles[status.tone]}`}>{status.label}</td>

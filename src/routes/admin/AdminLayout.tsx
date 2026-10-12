@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../../auth/AuthProvider'
 import { BrandMark, Wordmark } from '../../components/BrandMark'
@@ -45,6 +45,8 @@ function write(key: string, value: string | null): void {
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { signOut } = useAuth()
+  // The redemption log is a wide table: it gets more of the window than the other sections.
+  const wide = useLocation().pathname.startsWith('/admin/log')
   const [collapsed, setCollapsed] = useState(() => read(COLLAPSED_KEY) === '1')
   // Null: the default width from tokens.css.
   const [width, setWidth] = useState<number | null>(() => {
@@ -179,7 +181,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           />
         )}
       </aside>
-      <main className={styles.main}>{children}</main>
+      <main className={`${styles.main} ${wide ? styles.wide : ''}`}>{children}</main>
     </div>
   )
 }

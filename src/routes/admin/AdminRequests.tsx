@@ -70,10 +70,12 @@ export default function AdminRequests() {
                 {requests.map((r) => (
                   <tr key={r.id}>
                     <th scope="row">
-                      <span className={styles.memberName}>{r.full_name}</span>
-                      <span className={styles.memberEmail}>{r.email}</span>
-                      {/* A member whose membership ended, asking again: approving renews them. */}
-                      {r.renewal && <span className={styles.memberEmail}>Renewal · already a member</span>}
+                      <span className={styles.who}>
+                        <span className={styles.memberName}>{r.full_name}</span>
+                        <span className={styles.memberEmail}>{r.email}</span>
+                        {/* A member whose membership ended, asking again: approving renews them. */}
+                        {r.renewal && <span className={styles.memberEmail}>Renewal · already a member</span>}
+                      </span>
                     </th>
                     <td className={styles.small}>{levelLabel(r.level)}</td>
                     <td className={styles.small}>{institutionLabel(r.institution, r.institution_other)}</td>

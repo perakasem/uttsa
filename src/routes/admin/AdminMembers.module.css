@@ -83,12 +83,18 @@
   padding-left: var(--space-0);
 }
 
+/* The row header stays a table cell, so it is as tall as its row and its rule lines up
+ * with the rest; the name and email stack inside it (.who). A flex cell stops being a
+ * cell: it took its own height, and its rule sat short of the others. */
 .table tbody th {
   padding: var(--space-12) var(--space-12) var(--space-12) var(--space-0);
+  border-bottom: var(--border-1) solid var(--color-line);
+}
+
+.who {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border-bottom: var(--border-1) solid var(--color-line);
 }
 
 .table td {

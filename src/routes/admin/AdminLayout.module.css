@@ -164,6 +164,13 @@
   gap: var(--space-28);
 }
 
+/* Not designed: the redemption log, wider. No measure, and half the inset on the right; the
+ * left keeps the whole inset, which is what clears the fixed sidebar. */
+.wide {
+  max-width: none;
+  padding-right: calc(var(--space-admin-inset) / 2);
+}
+
 /* Narrow screens: the sidebar stacks above the content, unpinned, and collapses to its top
  * row. The length is --breakpoint-admin (tokens.css). */
 @media (max-width: 48rem) {
