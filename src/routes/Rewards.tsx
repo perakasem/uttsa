@@ -58,7 +58,7 @@ export default function Rewards() {
 /* "7 rewards available. Tap reward to view details." */
 function lede(count: number, anyDetails: boolean): string {
   if (count === 0) return 'No rewards yet.'
-  if (count === 1) return anyDetails ? '1 reward available. Tap it to view details.' : '1 reward available.'
+  if (count === 1) return anyDetails ? '1 reward available. Tap to view details.' : '1 reward available.'
   return anyDetails ? `${count} rewards available. Tap reward to view details.` : `${count} rewards available.`
 }
 
