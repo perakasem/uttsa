@@ -188,8 +188,8 @@
  * equal columns (wider only if a value needs it) under a hairline, hairlines between them,
  * everything flush left on its column; a small uppercase label over a tabular value. */
 .figures {
-  /* Close under the email, with the name: 6 of their gap plus this. */
-  margin: var(--space-6) var(--space-0) var(--space-0);
+  /* Under the email: 6 of the name block's gap plus this, 24 in all. */
+  margin: var(--space-18) var(--space-0) var(--space-0);
   display: grid;
   grid-template-columns: repeat(3, minmax(max-content, 1fr));
   border-top: var(--border-1) solid var(--color-rule-warm);
