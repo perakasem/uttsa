@@ -61,6 +61,7 @@ P0 ships in the sprint. P1 ships only if P0 passes acceptance with time left.
 | A4 | Deactivate a member. Their card fails verification on the next scan. | P0 |
 | A5 | Redemption dashboard and CSV export (see Logging and analytics). | P0 |
 | A6 | Membership requests: a list of pending requests with each applicant's details. Approve sends the invite (as A1) and carries the details onto the member. Decline closes the request and sends nothing. | P0 |
+| A7 | A daily email at 6 pm Toronto time to the organisers' inbox (thaisa.uoft@gmail.com, changeable without a deploy) saying how many membership requests are pending, sent only when there is at least one. | P0 |
 
 ## Card verification and anti-fraud
 

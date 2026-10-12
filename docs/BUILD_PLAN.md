@@ -136,6 +136,9 @@ Checks (database tests)
 - [x] `decline_membership_request` declines a pending request and refuses members and anonymous callers
 - [x] `save_setup_details` saves every field; opting in stamps `marketing_consent_at`, opting out clears it
 - [x] `complete_setup` refuses until the required details are set, even with Google linked
+- [x] The pending-requests email says how many at 6 pm Toronto (summer and winter), in the singular for one, and nothing at other hours or with none pending
+- [x] It sends nothing without a Resend key and sender, and no client can call it
+- [ ] In production, with the Vault secrets set, the email arrives at 6 pm on a day with a pending request
 
 Checks (end to end)
 

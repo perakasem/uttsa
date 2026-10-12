@@ -83,6 +83,7 @@ All are `security definer` with a fixed `search_path`.
 | `save_setup_details(p_full_name, p_preferred_name, p_level, p_institution, p_institution_other, p_major, p_marketing_opt_in)` | Member (invited) | Sets the caller's own details while `invited`. Opting in stamps `marketing_consent_at` with the time; opting out clears it |
 | `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked and `full_name`, `level`, `institution` (and `institution_other` when other) and `major` are set |
 | `request_membership(p_email, p_full_name, p_level, p_institution, p_institution_other, p_major)` | Applicant (anon) | Trims and lowercases the email and validates every field. Inserts a `pending` request unless the address is already a member or already pending. Returns `requested`, `pending`, `invited` (on the roster, setup not finished) or `member`, so the form can tell the applicant; this does confirm whether an address is on the roster. Refused past 30 new requests in 10 minutes across all callers |
+| `private.pending_digest(p_now)`, `private.send_pending_digest(p_now)` | pg_cron only | The daily pending-requests email (A7). The first composes it (null outside Toronto's 18:00 hour or with nothing pending); the second sends it through Resend's HTTP API with `pg_net`. Not reachable from any client |
 | `decline_membership_request(p_request_id)` | Admin | `pending` → `declined`, stamps `decided_at` and `decided_by`. Sends nothing |
 
 `verify_scan` rules:
@@ -143,6 +144,16 @@ Partners and rewards are created and edited on `/admin` (the Admin Partners scre
 - Generate and revoke partner links
 - Dashboard from SQL views: `v_partner_summary` (valid redemptions by method, unique members, bills reported, mean bill) and `v_weekly` (valid redemptions per week per partner)
 - CSV export of `redemptions`
+
+**Pending-requests email (A7).** `pg_cron` runs `private.send_pending_digest()` hourly (`pending-requests-digest`); it sends only in Toronto's 18:00 hour, so it stays at 6 pm across daylight saving, and only if a request is pending. It posts to Resend's API with `pg_net`, not through an Edge Function, so `invite-member` stays the only one. Its settings are Supabase Vault secrets; nothing is sent until the key and sender are set. Once per environment, in the SQL editor:
+
+```sql
+select vault.create_secret('re_…', 'resend_api_key');                 -- a Resend API key with send access
+select vault.create_secret('UTTSA <noreply@…>', 'digest_from');      -- a sender on the Resend-verified domain
+select vault.create_secret('https://…', 'app_url');                  -- optional: puts a link to /admin/requests in the email
+```
+
+`digest_recipient` is set by the migration to thaisa.uoft@gmail.com. To change it: `select vault.update_secret((select id from vault.secrets where name = 'digest_recipient'), 'new@…');`. Each send's reply from Resend is in `net._http_response`.
 
 Estimated member spend per partner (P1):
 
