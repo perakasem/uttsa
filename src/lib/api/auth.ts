@@ -61,11 +61,14 @@ export async function signInWithGoogle(returnTo: string, { chooseAccount = false
 }
 
 /* /setup: connect Google to the invited account (ARCHITECTURE "Auth"). A full-page
- * redirect, back to /setup. */
+ * redirect, back to /setup. Always with Google's account chooser: the account picked here is
+ * the one they sign in with from now on, and the browser's current Google session is often
+ * not it (an organiser's admin account, a shared laptop). A silent pick of an account
+ * already in use ends in "already in use". */
 export async function connectGoogle(): Promise<void> {
   const { error } = await supabase.auth.linkIdentity({
     provider: 'google',
-    options: { redirectTo: urlFor('/setup') },
+    options: { redirectTo: urlFor('/setup'), queryParams: { prompt: 'select_account' } },
   })
   if (error) fail(error)
 }
