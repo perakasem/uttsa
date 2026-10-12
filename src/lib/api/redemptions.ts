@@ -74,6 +74,13 @@ export async function undoSelfReport(id: string): Promise<void> {
   if (error) throw new ApiError(error.message, error.code)
 }
 
+/* delete_self_report: the member takes back one of their own self-reports, at any age.
+ * Scans and manual lookups are refused. */
+export async function deleteSelfReport(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_self_report', { p_redemption_id: id })
+  if (error) throw new ApiError(error.message, error.code)
+}
+
 /* `amount` is parseAmount's canonical text, e.g. "36.80". A two-decimal value under 10^8
  * survives Number() and JSON exactly, so the server's numeric(10,2) gets the typed value. */
 export async function reportBill(id: string, amount: string): Promise<void> {

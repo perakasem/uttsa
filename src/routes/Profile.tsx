@@ -7,8 +7,8 @@ import { SparkleBursts } from '../components/SparkleBursts'
 import { Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
-import { listHistory, type Redemption } from '../lib/api/redemptions'
-import { historyKey, REWARDS_KEY, useCached } from '../lib/cache'
+import { deleteSelfReport, listHistory, type Redemption } from '../lib/api/redemptions'
+import { fetchInto, historyKey, REWARDS_KEY, useCached } from '../lib/cache'
 import { FEEDBACK_URL } from '../lib/feedback'
 import { cardState } from '../lib/cardState'
 import { formatAmount } from '../lib/money'
@@ -23,13 +23,22 @@ export default function Profile() {
   const { state, signOut } = useAuth()
   const signedIn = state as Extract<typeof state, { status: 'signed-in' }>
   const member = signedIn.member as Member
-  const rows = useCached(historyKey(member.id), () => listHistory(member.id))
+  const loaded = useCached(historyKey(member.id), () => listHistory(member.id))
+  // Self-reports removed on this visit: gone from the history, the figures and the hero at
+  // once, while the cache is refreshed for the next visit.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set())
   // Shared with /rewards: the partners there now, for "partners visited" out of a total.
   const rewards = useCached(REWARDS_KEY, listRewards)
   const feedback = useFeedbackPrompt(member.id)
 
-  if (rows === 'loading') return <Waiting />
-  if (rows === 'error') return <Unavailable />
+  if (loaded === 'loading') return <Waiting />
+  if (loaded === 'error') return <Unavailable />
+
+  const rows = loaded.filter((r) => !removed.has(r.id))
+  function onRemoved(id: string) {
+    setRemoved((ids) => new Set(ids).add(id))
+    void fetchInto(historyKey(member.id), () => listHistory(member.id)).catch(() => {})
+  }
 
   const pending = rows.filter((r) => r.billAmount === null)
   const savings = savedThisYear(rows, new Date())
@@ -85,7 +94,7 @@ export default function Profile() {
         {rows.length > 0 && (
           <div className={styles.months}>
             {byMonth(rows).map(({ label, items }, i) => (
-              <Month key={label} label={label} items={items} defaultOpen={i === 0} />
+              <Month key={label} label={label} items={items} defaultOpen={i === 0} onRemoved={onRemoved} />
             ))}
           </div>
         )}
@@ -215,7 +224,17 @@ function Membership({ member, partners }: { member: Member; partners: PartnersVi
 
 /* One month of history: the newest opens, the rest start closed. The heading is the toggle;
  * the entries open and close smoothly (.reveal) and, closed, are hidden from screen readers. */
-function Month({ label, items, defaultOpen }: { label: string; items: Redemption[]; defaultOpen: boolean }) {
+function Month({
+  label,
+  items,
+  defaultOpen,
+  onRemoved,
+}: {
+  label: string
+  items: Redemption[]
+  defaultOpen: boolean
+  onRemoved: (id: string) => void
+}) {
   const [open, setOpen] = useState(defaultOpen)
   const listId = useId()
   // The month's saving, in cents, from the entries with a bill.
@@ -242,7 +261,7 @@ function Month({ label, items, defaultOpen }: { label: string; items: Redemption
       <div className={styles.reveal} data-open={open || undefined}>
         <ul id={listId} className={styles.list}>
           {items.map((r) => (
-            <HistoryItem key={r.id} r={r} />
+            <HistoryItem key={r.id} r={r} onRemoved={onRemoved} />
           ))}
         </ul>
       </div>
@@ -250,15 +269,70 @@ function Month({ label, items, defaultOpen }: { label: string; items: Redemption
   )
 }
 
-function HistoryItem({ r }: { r: Redemption }) {
+/* A self-report (the member tapped "Redeemed") can be removed from history: a quiet Remove
+ * on its date line, which turns into an inline confirmation. Scans and lookups cannot: they
+ * were verified at the till. */
+function HistoryItem({ r, onRemoved }: { r: Redemption; onRemoved: (id: string) => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const selfReported = r.method === 'self_reported'
+
+  async function remove() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await deleteSelfReport(r.id)
+      onRemoved(r.id)
+    } catch {
+      setFailed(true)
+      setBusy(false)
+    }
+  }
+
   return (
     <li className={styles.item}>
       <div className={styles.what}>
         <span className={styles.partner}>{r.partnerName}</span>
-        <span className={styles.when}>
-          {formatWhen(r.createdAt)}
-          {r.method === 'self_reported' && ' · self-reported'}
-        </span>
+        {confirming ? (
+          // One inline span inside the flex line, so the spaces between the words survive.
+          <span className={styles.when} role="group" aria-label="Remove this redemption?">
+            <span>
+              {failed ? 'Couldn’t remove it.' : 'Remove this redemption?'}{' '}
+              <button
+                type="button"
+                className={`${styles.inlineAction} ${styles.destructive}`}
+                disabled={busy}
+                onClick={remove}
+              >
+                {failed ? 'Try again' : 'Remove'}
+              </button>
+              {' · '}
+              <button type="button" className={styles.inlineAction} disabled={busy} onClick={() => setConfirming(false)}>
+                Keep
+              </button>
+            </span>
+          </span>
+        ) : (
+          <span className={styles.when}>
+            <span>
+              {formatWhen(r.createdAt)}
+              {selfReported && (
+                <>
+                  {' · self-reported · '}
+                  <button
+                    type="button"
+                    className={`${styles.inlineAction} ${styles.quiet}`}
+                    onClick={() => setConfirming(true)}
+                    aria-label={`Remove this ${r.partnerName} redemption`}
+                  >
+                    Remove
+                  </button>
+                </>
+              )}
+            </span>
+          </span>
+        )}
       </div>
       <div className={styles.right}>
         <span className={styles.reward}>{rewardLabel(r)}</span>

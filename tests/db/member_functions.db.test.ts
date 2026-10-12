@@ -112,6 +112,53 @@ describe('undo_self_report', () => {
   })
 })
 
+describe('delete_self_report', () => {
+  it("removes the owner's own self-report at any age, bill and all", async () => {
+    const partner = await newPartner()
+    const member = await newMember({ signedIn: true })
+    const { data: id } = await member.client!.rpc('self_report', { p_partner_id: partner.id })
+    await member.client!.rpc('report_bill', { p_redemption_id: id!, p_amount: 30 })
+    await service
+      .from('redemptions')
+      .update({ created_at: new Date(Date.now() - 90 * 24 * 60 * 60_000).toISOString() })
+      .eq('id', id!)
+
+    const { error } = await member.client!.rpc('delete_self_report', { p_redemption_id: id! })
+    expect(error).toBeNull()
+    expect(await redemptionsFor(member.id)).toHaveLength(0)
+  })
+
+  it("fails for another member's self-report and leaves it in place", async () => {
+    const partner = await newPartner()
+    const [owner, other] = await Promise.all([newMember({ signedIn: true }), newMember({ signedIn: true })])
+    const { data: id } = await owner.client!.rpc('self_report', { p_partner_id: partner.id })
+    const { error } = await other.client!.rpc('delete_self_report', { p_redemption_id: id! })
+
+    expect(error?.code).toBe('PT404')
+    expect(await redemptionsFor(owner.id)).toHaveLength(1)
+  })
+
+  it('cannot delete a scan', async () => {
+    const partner = await newPartner()
+    const member = await newMember({ signedIn: true })
+    await awayFromBoundary()
+    await anon.rpc('verify_scan', { p_code: await codeFor(member), p_partner_token: partner.token })
+    const [scan] = await redemptionsFor(member.id)
+    const { error } = await member.client!.rpc('delete_self_report', { p_redemption_id: scan!.id })
+
+    expect(error?.code).toBe('PT404')
+    expect(await redemptionsFor(member.id)).toHaveLength(1)
+  })
+
+  it('is not callable anonymously', async () => {
+    const partner = await newPartner()
+    const member = await newMember({ signedIn: true })
+    const { data: id } = await member.client!.rpc('self_report', { p_partner_id: partner.id })
+    expect((await anon.rpc('delete_self_report', { p_redemption_id: id! })).error).not.toBeNull()
+    expect(await redemptionsFor(member.id)).toHaveLength(1)
+  })
+})
+
 describe('report_bill', () => {
   it("sets the bill on the owner's own redemption", async () => {
     const partner = await newPartner()

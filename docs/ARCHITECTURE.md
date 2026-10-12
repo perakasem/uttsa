@@ -74,6 +74,7 @@ All are `security definer` with a fixed `search_path`.
 | `lookup_member(p_member_code, p_partner_token)` | Scanner (anon) | Manual fallback. Same checks minus the signature. Logs `method = manual`. Limited to 10 calls per partner per minute |
 | `self_report(p_partner_id)` | Member | Inserts a `self_reported`, `valid` row for the caller's own member. Not capped. Returns the redemption id |
 | `undo_self_report(p_redemption_id)` | Member | Deletes the row if it is the caller's, is `self_reported`, and is under 10 minutes old |
+| `delete_self_report(p_redemption_id)` | Member | Deletes the caller's own `self_reported` row, at any age (Remove in history). Scans and manual lookups are refused |
 | `report_bill(p_redemption_id, p_amount)` | Member | Sets `bill_amount` on the caller's own redemption |
 | `create_partner_link(p_partner_id)` | Admin | Generates a random token, stores its hash (replacing any old one, which revokes it), returns the raw token once |
 | `scanner_partner(p_partner_token)` | Scanner (anon) | Returns the partner's name for a live link, or raises like `verify_scan` for a bad or revoked one. Logs nothing. Lets the scanner show whose it is and say "ask for a new link" on load |
@@ -84,6 +85,8 @@ All are `security definer` with a fixed `search_path`.
 | `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked and `full_name`, `level`, `institution` (and `institution_other` when other) and `major` are set |
 | `request_membership(p_email, p_full_name, p_level, p_institution, p_institution_other, p_major)` | Applicant (anon) | Trims and lowercases the email and validates every field. Inserts a `pending` request unless the address is already a member or already pending. Returns `requested`, `pending`, `invited` (on the roster, setup not finished) or `member`, so the form can tell the applicant; this does confirm whether an address is on the roster. Refused past 30 new requests in 10 minutes across all callers |
 | `private.pending_digest(p_now)`, `private.send_pending_digest(p_now)` | pg_cron only | The daily pending-requests email (A7). The first composes it (null outside Toronto's 18:00 hour or with nothing pending); the second sends it through Resend's HTTP API with `pg_net`. Not reachable from any client |
+| `delete_partner(p_partner_id)` | Admin | Deletes a partner nobody has redeemed at, with its rewards, and returns `deleted`. One with redemptions is kept, so the log still names it, and deactivated instead (`active = false`: off /rewards, its scanner link stops verifying); returns `deactivated` |
+| `academic_year_end(p_now)` | Service role (invite-member) | The default end of an approved member's term: valid to the next 1 May in Toronto, stored as midnight starting 2 May |
 | `decline_membership_request(p_request_id)` | Admin | `pending` → `declined`, stamps `decided_at` and `decided_by`. Sends nothing |
 
 `verify_scan` rules:
@@ -96,7 +99,7 @@ All are `security definer` with a fixed `search_path`.
 
 **Members**
 
-0. Or an applicant asks first. `/join` calls `request_membership`, which stores a `pending` request and creates no account. An admin approves it on `/admin`: the page calls `invite-member` with the request id instead of a name and email. The function reads the request with the service role, refuses unless it is still `pending`, creates the member with the request's name and details, sends the invite as in step 1, then marks the request `approved` with its `member_id`. The rest is the same as an admin-added member.
+0. Or an applicant asks first. `/join` calls `request_membership`, which stores a `pending` request and creates no account. An admin approves it on `/admin`: the page calls `invite-member` with the request id instead of a name and email. The function reads the request with the service role, refuses unless it is still `pending`, creates the member with the request's name and details, valid to the next 1 May (`academic_year_end`), sends the invite as in step 1, then marks the request `approved` with its `member_id`. The rest is the same as an admin-added member.
 1. An admin adds a member. The `invite-member` Edge Function creates the `members` row (`invited`) and sends the Supabase invite email. A trigger on `members` generates the secret, so the secret never passes through the function and every insert path gets one.
 2. The link opens `/setup`, signed in. Clicking it confirms the email, which binds the row (`auth_user_id`) by a trigger, so `/setup` can read it under RLS. The member confirms their name and details, prefilled from the request when there was one (`save_setup_details`, saved before the redirect), then connects Google with `linkIdentity`. Back on `/setup`, `complete_setup` makes the row `active`; it refuses unless a Google identity is linked. Both functions act only on the caller's own `invited` row, so setup can never reactivate a deactivated member.
 3. Signups are disabled in Supabase Auth: accounts exist only through invites. A membership request is not an account; only approval makes one. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
@@ -142,6 +145,7 @@ Partners and rewards are created and edited on `/admin` (the Admin Partners scre
 - Add members, which must go through `invite-member`
 - Per member: rename, deactivate or reactivate, renew (a new valid-to date) and delete (`delete_member`). Rename, status and renew are plain updates under `members_update_admin`
 - Generate and revoke partner links
+- Per partner: deactivate or reactivate (a plain update of `active` under `partners_update_admin`) and delete (`delete_partner`). The panel's "Member sees" preview is the member's own Rewards item, fed the draft
 - Dashboard from SQL views: `v_partner_summary` (valid redemptions by method, unique members, bills reported, mean bill) and `v_weekly` (valid redemptions per week per partner)
 - CSV export of `redemptions`
 

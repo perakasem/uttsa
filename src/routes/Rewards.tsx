@@ -67,7 +67,8 @@ function hasDetails(reward: PartnerReward): boolean {
   return offer(reward.tiers).tiers.length > 0 || reward.terms.length > 0
 }
 
-function RewardItem({ reward }: { reward: PartnerReward }) {
+/* Exported for the admin's "Member sees" preview, so it is this item, not a copy of it. */
+export function RewardItem({ reward }: { reward: PartnerReward }) {
   const { headline, tiers } = offer(reward.tiers)
   const hasTerms = reward.terms.length > 0
   const opens = hasDetails(reward)

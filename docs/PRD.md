@@ -37,7 +37,7 @@ P0 ships in the sprint. P1 ships only if P0 passes acceptance with time left.
 | M3 | Rewards list: each partner, its offer, and any terms. | P0 |
 | M4 | Redemption history: date, partner, reward. | P0 |
 | M5 | Installable to the home screen, and the card still renders with no connection. | P1 |
-| M6 | A "Redeemed" button on the card for when a partner honours the discount without scanning. The member picks the partner, the redemption is logged as self-reported, and the bill screen follows. That screen offers an undo, which removes the self-reported entry. Self-reports are not capped. | P0 |
+| M6 | A "Redeemed" button on the card for when a partner honours the discount without scanning. The member picks the partner, the redemption is logged as self-reported, and the bill screen follows. That screen offers an undo, which removes the self-reported entry. A self-report can also be removed later from history; scanned and manual redemptions cannot. Self-reports are not capped. | P0 |
 | M7 | Request membership: a public form asks for an email to send the setup link to (any address: setup connects whichever Google account they choose), full name, level, institution and major. On submit it says they will get an email to create their account once approved. That email is the same invite an admin-added member gets (M1). An address already on the roster, already approved but not set up, or already waiting is told so instead, and nothing new is stored (revised 2026-10-12: this means the form confirms whether an address is a member). | P0 |
 
 ### Partner portal
@@ -56,11 +56,11 @@ P0 ships in the sprint. P1 ships only if P0 passes acceptance with time left.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | A1 | Add members one at a time or by CSV import. Adding a member sends their magic link. | P0 |
-| A2 | Create partners and the reward each one offers. | P0 |
+| A2 | Create partners and the reward each one offers. Deactivate a partner to take it off the rewards list, or delete it (one people have redeemed at is deactivated instead, so the log keeps its name). | P0 |
 | A3 | Generate and revoke each partner's scanner link. | P0 |
 | A4 | Deactivate a member. Their card fails verification on the next scan. | P0 |
 | A5 | Redemption dashboard and CSV export (see Logging and analytics). | P0 |
-| A6 | Membership requests: a list of pending requests with each applicant's details. Approve sends the invite (as A1) and carries the details onto the member. Decline closes the request and sends nothing. | P0 |
+| A6 | Membership requests: a list of pending requests with each applicant's details. Approve sends the invite (as A1), carries the details onto the member, and makes them valid to the next 1 May, the end of the academic year; an admin can renew from the roster as usual. Decline closes the request and sends nothing. | P0 |
 | A7 | A daily email at 6 pm Toronto time to the organisers' inbox (thaisa.uoft@gmail.com, changeable without a deploy) saying how many membership requests are pending, sent only when there is at least one. | P0 |
 
 ## Card verification and anti-fraud

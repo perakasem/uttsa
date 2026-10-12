@@ -14,6 +14,8 @@
 //
 // An approval claims the request first (pending → approved, only if still pending), so two
 // admins approving at once cannot both send. Any later failure puts it back to pending.
+// Without an expires_at of its own, an approved member is valid to the end of the academic
+// year, 1 May (academic_year_end, 20261012200000_approval_term.sql).
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -104,6 +106,19 @@ Deno.serve(async (req) => {
     if (error) return json(500, { error: 'could not approve the request' })
     if (!request) return json(409, { error: 'the request is not pending' })
     requestId = request.id
+
+    let expires = input.expires_at
+    if (expires === null) {
+      const { data: yearEnd, error: termError } = await service.rpc('academic_year_end')
+      if (termError || typeof yearEnd !== 'string') {
+        await service
+          .from('membership_requests')
+          .update({ status: 'pending', decided_at: null, decided_by: null })
+          .eq('id', requestId)
+        return json(500, { error: 'could not work out the membership term' })
+      }
+      expires = yearEnd
+    }
     row = {
       full_name: request.full_name,
       email: request.email,
@@ -111,7 +126,7 @@ Deno.serve(async (req) => {
       institution: request.institution,
       institution_other: request.institution_other,
       major: request.major,
-      expires_at: input.expires_at,
+      expires_at: expires,
     }
   }
 

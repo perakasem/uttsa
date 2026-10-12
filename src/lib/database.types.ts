@@ -223,7 +223,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "complete_setup":
+            "academic_year_end":
+{ Args: { "p_now"?: string }; Returns: string
+                           },
+"complete_setup":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "create_partner_link":
@@ -237,6 +240,12 @@ isOneToOne: false
                            },
 "delete_member":
 { Args: { "p_member_id": string }; Returns: string
+                           },
+"delete_partner":
+{ Args: { "p_partner_id": string }; Returns: string
+                           },
+"delete_self_report":
+{ Args: { "p_redemption_id": string }; Returns: undefined
                            },
 "generate_member_code":
 { Args: Record<PropertyKey, never>; Returns: string

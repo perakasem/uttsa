@@ -290,26 +290,32 @@
 }
 
 .preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
   padding: var(--space-14);
   border-radius: var(--radius-16);
   background: var(--color-ground);
   overflow-wrap: anywhere;
 }
 
-.previewName {
-  font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
+/* Holds the member's own Rewards item, without the list's page gutter. */
+.previewList {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
 }
 
-.previewPct {
-  flex-shrink: 0;
-  font-size: var(--text-26);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight-3);
-  font-variant-numeric: tabular-nums;
+/* A deactivated partner's row, set back. */
+.inactive .row {
+  opacity: var(--opacity-dim);
+}
+
+/* Not designed: the partner's status and Delete, across the foot of its panel. */
+.statusBar {
+  flex: 1 1 100%;
+  padding-top: var(--space-16);
+  border-top: var(--border-1) solid var(--color-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
 }
 
 .actions {

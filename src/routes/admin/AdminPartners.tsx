@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 
 import { Alert } from '../../components/Status'
-import { listPartners, savePartner, type AdminPartner } from '../../lib/api/partners'
+import { deletePartner, listPartners, savePartner, setPartnerActive, type AdminPartner } from '../../lib/api/partners'
 import { offer, rewardTitle } from '../../lib/offer'
 import { checkTiers, rowsFromTiers, type TierCheck, type TierRow } from '../../lib/rewardForm'
+import { RewardItem } from '../Rewards'
 import admin from './AdminMembers.module.css'
 import styles from './AdminPartners.module.css'
 import { linkStatus } from './linkStatus'
@@ -57,7 +58,8 @@ export default function AdminPartners() {
 
   useEffect(load, [load])
 
-  const live = partners?.filter((p) => p.reward).length ?? 0
+  const live = partners?.filter((p) => p.active && p.reward).length ?? 0
+  const inactive = partners?.filter((p) => !p.active).length ?? 0
   const toggle = (id: string) => setOpenId((open) => (open === id ? null : id))
 
   return (
@@ -69,6 +71,7 @@ export default function AdminPartners() {
             <span className={admin.summary}>
               {partners.length} {partners.length === 1 ? 'partner' : 'partners'} · {live}
               {live === 1 ? ' reward' : ' rewards'}
+              {inactive > 0 && ` · ${inactive} inactive`}
             </span>
           )}
         </div>
@@ -113,7 +116,7 @@ export default function AdminPartners() {
           const isOpen = openId === p.id
           const panelId = `partner-panel-${p.id}`
           return (
-            <div key={p.id} className={styles.card}>
+            <div key={p.id} className={`${styles.card} ${p.active ? '' : styles.inactive}`}>
               <button
                 type="button"
                 className={styles.row}
@@ -127,7 +130,11 @@ export default function AdminPartners() {
                 </span>
                 <span className={styles.offer}>
                   <span className={styles.pct}>{headline ? `${headline} off` : 'No reward'}</span>
-                  <span className={`${styles.staff} ${styles[status.tone]}`}>{status.sentence}</span>
+                  {p.active ? (
+                    <span className={`${styles.staff} ${styles[status.tone]}`}>{status.sentence}</span>
+                  ) : (
+                    <span className={styles.staff}>Inactive · hidden from members</span>
+                  )}
                 </span>
                 {/* Pencil to open, X to close. The row's aria-expanded already says which. */}
                 <span className={styles.toggle} aria-hidden="true">
@@ -152,6 +159,14 @@ export default function AdminPartners() {
                       load()
                     }}
                   />
+                  <PartnerStatus
+                    partner={p}
+                    onChanged={load}
+                    onDeleted={() => {
+                      setOpenId(null)
+                      load()
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -170,7 +185,7 @@ function Editor({ draft: initial, onCancel, onSaved }: { draft: Draft; onCancel:
 
   const none = draft.type === 'none'
   const check: TierCheck = none ? { ok: true, tiers: [] } : checkTiers(draft.rows)
-  const preview = offer(check.ok ? check.tiers : [])
+  const previewTiers = check.ok ? check.tiers : []
   const update = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }))
     setResult(null)
@@ -352,15 +367,24 @@ function Editor({ draft: initial, onCancel, onSaved }: { draft: Draft; onCancel:
           </div>
         )}
 
+        {/* The member's own Rewards item, fed the draft: it looks and opens exactly as it
+         * will on /rewards. */}
         {!none && (
           <div className={styles.previewBlock}>
             <span className={styles.eyebrow}>Member sees</span>
             <div className={styles.preview}>
-              <div className={styles.who}>
-                <span className={styles.previewName}>{draft.name.trim() || 'Untitled partner'}</span>
-                {draft.category.trim() && <span className={styles.detail}>{draft.category.trim()}</span>}
-              </div>
-              <span className={styles.previewPct}>{preview.headline ?? '—'}</span>
+              <ul className={styles.previewList}>
+                <RewardItem
+                  reward={{
+                    partnerId: draft.id ?? 'preview',
+                    name: draft.name.trim() || 'Untitled partner',
+                    category: draft.category.trim() || null,
+                    title: rewardTitle(previewTiers),
+                    terms: draft.terms,
+                    tiers: previewTiers,
+                  }}
+                />
+              </ul>
             </div>
           </div>
         )}
@@ -385,6 +409,93 @@ function Editor({ draft: initial, onCancel, onSaved }: { draft: Draft; onCancel:
       <span className={admin.hint}>
         Changes apply from the next scan. Past redemptions keep the reward that was live when they happened.
       </span>
+    </div>
+  )
+}
+
+/* Not designed: whether members see the partner, and deleting it. Deactivating takes it off
+ * /rewards and stops its scanner link verifying; members' history still names it. Delete
+ * asks first, and keeps a partner people have redeemed at (it is deactivated instead, so the
+ * redemption log still names it). */
+function PartnerStatus({
+  partner,
+  onChanged,
+  onDeleted,
+}: {
+  partner: AdminPartner
+  onChanged: () => void
+  onDeleted: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function setActive(active: boolean) {
+    setBusy(true)
+    setError(null)
+    try {
+      await setPartnerActive(partner.id, active)
+      onChanged()
+    } catch {
+      setError(active ? 'Couldn’t reactivate it.' : 'Couldn’t deactivate it.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    setBusy(true)
+    setError(null)
+    try {
+      const outcome = await deletePartner(partner.id)
+      if (outcome === 'deleted') onDeleted()
+      else {
+        setConfirming(false)
+        setError(null)
+        onChanged()
+      }
+    } catch {
+      setError('Couldn’t delete it.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.statusBar}>
+      {confirming ? (
+        <>
+          <p className={admin.confirmText}>
+            Delete {partner.name}? If anyone has redeemed there, it’s deactivated instead, so the redemption log keeps
+            its name.
+          </p>
+          <div className={admin.editorActions}>
+            <button type="button" className={admin.deleteButton} disabled={busy} onClick={remove}>
+              Delete partner
+            </button>
+            <button type="button" className={admin.rowButton} disabled={busy} onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className={admin.hint}>
+            {partner.active
+              ? 'Listed for members, and its scanner link works.'
+              : 'Hidden from members, and its scanner link doesn’t verify. Members’ history still shows it.'}
+          </p>
+          <div className={admin.editorActions}>
+            <button type="button" className={admin.rowButton} disabled={busy} onClick={() => setActive(!partner.active)}>
+              {partner.active ? 'Deactivate' : 'Reactivate'}
+            </button>
+            <button type="button" className={admin.deleteButton} disabled={busy} onClick={() => setConfirming(true)}>
+              Delete…
+            </button>
+          </div>
+        </>
+      )}
+      {error && <Alert title={error}>Try again.</Alert>}
     </div>
   )
 }

@@ -8,6 +8,8 @@ export type AdminPartner = {
   id: string
   name: string
   category: string | null
+  /** False when deactivated: off /rewards, and its scanner link no longer verifies. */
+  active: boolean
   /** First 12 hex of the live link's hash; null when there is no live link. */
   linkFingerprint: string | null
   /** The live reward. Null when the partner has none (Reward type: None). */
@@ -20,7 +22,8 @@ export async function listPartners(): Promise<AdminPartner[]> {
   const { data, error } = await supabase
     .from('partners')
     .select('id, name, category, active, link_fingerprint, rewards(title, terms, active, reward_tiers(min_spend, discount_percent))')
-    .eq('active', true)
+    // Active first, then by name: deactivated partners stay listed, so they can come back.
+    .order('active', { ascending: false })
     .order('name')
   if (error) throw new ApiError(error.message, error.code)
 
@@ -33,6 +36,7 @@ export async function listPartners(): Promise<AdminPartner[]> {
       id: p.id,
       name: p.name,
       category: p.category,
+      active: p.active,
       linkFingerprint: p.link_fingerprint,
       reward: live ? { title: live.title, terms: live.terms, tiers: live.reward_tiers } : null,
       lastScanAt: lastScans[i] ?? null,
@@ -91,4 +95,20 @@ export async function revokePartnerLink(partnerId: string): Promise<void> {
 
 export function scannerUrl(token: string): string {
   return new URL(`/scan#${token}`, window.location.origin).toString()
+}
+
+/* Deactivate (off /rewards, scanner link stops verifying) or bring back. A plain update:
+ * admins hold update on `active` under partners_update_admin. */
+export async function setPartnerActive(id: string, active: boolean): Promise<void> {
+  const { error } = await supabase.from('partners').update({ active }).eq('id', id)
+  if (error) throw new ApiError(error.message, error.code)
+}
+
+/* delete_partner: gone if nobody redeemed there; otherwise kept and deactivated, so the
+ * redemption log still names it. */
+export async function deletePartner(id: string): Promise<'deleted' | 'deactivated'> {
+  const { data, error } = await supabase.rpc('delete_partner', { p_partner_id: id })
+  if (error) throw new ApiError(error.message, error.code)
+  if (data !== 'deleted' && data !== 'deactivated') throw new ApiError(`unexpected result: ${data}`)
+  return data
 }

@@ -189,9 +189,10 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* Open details: a rule across the card's full width; the subgrid keeps the lists on the
- * card's left column, so they never run under the discount. Each label and list takes the
- * next row down. Closed, hidden (from screen readers too) once the fade has run. */
+/* Open details: a rule across the card's full width. Each label and list takes the next row
+ * down: the labels in the card's left column (the category sits opposite the first), the
+ * lists across the whole card, under the discount and the toggle too. Closed, hidden (from
+ * screen readers too) once the fade has run. */
 .termsRow {
   grid-column: 1 / -1;
   min-height: var(--space-0);
@@ -284,7 +285,7 @@
 }
 
 .terms {
-  grid-column: 1;
+  grid-column: 1 / -1;
   margin: var(--space-0);
   padding: var(--space-0);
   list-style: none;

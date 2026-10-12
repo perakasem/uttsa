@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '../../components/Status'
 import { approveRequest, declineRequest, listRequests, type MembershipRequest } from '../../lib/api/requests'
 import { institutionLabel, levelLabel } from '../../lib/institutions'
+import { formatValidTo } from '../../lib/validTo'
 import styles from './AdminMembers.module.css'
 
 /* Not designed: membership requests (PRD A6), in the Members screen's table style. Pending
- * requests, oldest first, each with Approve (sends the setup email, as Add member does) and
+ * requests, oldest first, each with Approve (sends the setup email, as Add member does, and
+ * makes them valid to the next 1 May, the end of the academic year) and
  * Decline (sends nothing; the applicant can ask again). A decided request leaves the list. */
 export default function AdminRequests() {
   const [requests, setRequests] = useState<MembershipRequest[] | null>(null)
@@ -106,7 +108,10 @@ function Decide({
     setBusy(true)
     const outcome = await approveRequest(request.id)
     setBusy(false)
-    if (outcome.ok) return onDone(request.id, `Approved ${request.full_name}. Their setup email is on its way.`)
+    if (outcome.ok) {
+      const term = outcome.member?.expires_at ? `, valid to ${formatValidTo(outcome.member.expires_at)}` : ''
+      return onDone(request.id, `Approved ${request.full_name}${term}. Their setup email is on its way.`)
+    }
     if (outcome.reason === 'not-pending') return onDone(request.id, `${request.full_name}’s request was already decided.`)
     onError(
       outcome.reason === 'already-on-roster'

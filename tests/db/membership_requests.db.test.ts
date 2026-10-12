@@ -187,6 +187,9 @@ describe('approving through invite-member', () => {
 
     const { data: member } = await service.from('members').select('*').eq('email', row.email).single()
     expect(member).toMatchObject({ level: 'alumni', institution: 'tmu', major: 'Nursing', status: 'invited' })
+    // Valid to the next 1 May, the end of the academic year.
+    const { data: yearEnd } = await service.rpc('academic_year_end')
+    expect(Date.parse(member!.expires_at!)).toBe(Date.parse(yearEnd!))
 
     const [after] = await requestsFor(row.email)
     expect(after).toMatchObject({ status: 'approved', member_id: member!.id })
@@ -227,6 +230,26 @@ describe('approving through invite-member', () => {
     const { status } = await approve(data.session!.access_token, { request_id: row.id })
     expect(status).toBe(403)
     expect((await requestsFor(row.email))[0]!.status).toBe('pending')
+  })
+})
+
+describe('academic_year_end', () => {
+  // The first instant after "valid to 1 May": midnight starting 2 May in Toronto.
+  it.each([
+    ['in the autumn', '2026-10-12T16:00:00Z', '2027-05-02T04:00:00.000Z'],
+    ['in the winter, on standard time', '2027-01-15T17:00:00Z', '2027-05-02T04:00:00.000Z'],
+    ['late on 1 May itself', '2027-05-02T03:00:00Z', '2027-05-02T04:00:00.000Z'],
+    ['from 2 May, the next year', '2027-05-02T04:30:00Z', '2028-05-02T04:00:00.000Z'],
+  ])('%s', async (_label, now, expected) => {
+    const { data, error } = await service.rpc('academic_year_end', { p_now: now })
+    expect(error).toBeNull()
+    expect(new Date(data!).toISOString()).toBe(expected)
+  })
+
+  it('is not callable by clients', async () => {
+    const member = await newMember({ signedIn: true })
+    expect((await anon.rpc('academic_year_end')).error).not.toBeNull()
+    expect((await member.client!.rpc('academic_year_end')).error).not.toBeNull()
   })
 })
 

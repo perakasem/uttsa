@@ -131,7 +131,7 @@ Checks (database tests)
 - [x] It rejects a bad email, a blank name or major, and `other` without a name (or a name without `other`)
 - [x] It is refused past 30 requests in 10 minutes
 - [x] Anonymous and member callers cannot select, insert, update or delete `membership_requests` directly
-- [x] Approving through `invite-member` creates an `invited` member carrying the request's details, sends the invite, and marks the request `approved` with its `member_id`
+- [x] Approving through `invite-member` creates an `invited` member carrying the request's details, valid to the next 1 May, sends the invite, and marks the request `approved` with its `member_id`
 - [x] Approving a request that is not `pending` creates and sends nothing
 - [x] `decline_membership_request` declines a pending request and refuses members and anonymous callers
 - [x] `save_setup_details` saves every field; opting in stamps `marketing_consent_at`, opting out clears it

@@ -496,6 +496,36 @@
   align-items: center;
 }
 
+/* Not designed: Remove on a self-report's date line, and its inline confirmation. Text, not
+ * buttons: the line's size, with the global button styling taken off. Remove itself is
+ * quiet (muted and underlined, as the bill link); confirming, it is the destructive red,
+ * and Keep is ink. */
+.inlineAction {
+  min-height: auto;
+  padding: var(--space-0);
+  border-radius: var(--space-0);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+}
+
+.quiet {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-warm);
+  text-underline-offset: var(--space-3);
+}
+
+.quiet:hover {
+  color: var(--color-ink);
+}
+
+.destructive {
+  color: var(--color-red);
+}
+
 .right {
   flex: none;
   max-width: 45%;
