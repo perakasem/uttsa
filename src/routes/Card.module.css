@@ -222,10 +222,12 @@
   }
 }
 
+/* The light surface and warm ring the other cards have (Rewards, the bill banner), not a
+ * darker fill: the red "Inactive" state says what is wrong. */
 .inactive {
-  background: var(--color-card-inactive);
+  background: var(--color-surface-soft);
   color: var(--color-ink-secondary);
-  border: var(--border-1) solid var(--color-rule-warm);
+  box-shadow: var(--shadow-ring-warm);
 }
 
 /* Header: brand on the left, state on the right */
@@ -472,8 +474,11 @@
 
 /* Below the card */
 
+/* Clear of the floating nav below it: a little more than the redeem row's 24, so the
+ * button reads as the end of the page rather than as stuck to the nav. */
 .contact {
   margin-top: var(--space-16);
+  margin-bottom: var(--space-32);
   min-height: var(--size-button-sm);
   display: flex;
   align-items: center;

@@ -101,13 +101,6 @@
   color: var(--color-ink);
 }
 
-/* Two lines in an ordinary cell, as the member cell stacks its name and email. */
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .memberEmail {
   font-size: var(--text-13);
   font-weight: var(--weight-regular);
@@ -272,6 +265,105 @@
 .table .editRow td {
   padding: var(--space-16);
   background: var(--color-ink-tint-subtle);
+}
+
+/* Not designed: the roster search, above the table, in the admin's field style. */
+.search {
+  width: 100%;
+  min-height: var(--size-tap);
+  padding-inline: var(--space-12);
+  background: var(--color-surface-soft);
+  font-size: var(--text-14);
+}
+
+.noMatch {
+  color: var(--color-ink-muted);
+}
+
+/* Not designed: the roster row opens its details panel (MemberPanel). The whole row is the
+ * target; an open row shares the panel's tint, so the two read as one. */
+.memberRow {
+  cursor: pointer;
+}
+
+.memberRow:hover th,
+.memberRow:hover td,
+.memberRowOpen th,
+.memberRowOpen td {
+  background: var(--color-ink-tint-subtle);
+}
+
+/* The chevron at the row's end: the keyboard and screen-reader control for the panel. */
+.detailsToggle {
+  width: var(--size-tap);
+  min-height: var(--size-tap);
+  padding: var(--space-0);
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detailsToggle:hover {
+  color: var(--color-ink);
+}
+
+.chevron {
+  width: var(--size-icon-xs);
+  height: var(--size-icon-xs);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* The panel: their details as a grid of small labelled values, then the editor. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+
+.details {
+  margin: var(--space-0);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--basis-filter), 1fr));
+  gap: var(--space-12) var(--space-16);
+}
+
+.detail {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detailLabel {
+  font-size: var(--text-11);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.detailValue {
+  margin: var(--space-0);
+  font-size: var(--text-14);
+  color: var(--color-ink);
 }
 
 .editor {

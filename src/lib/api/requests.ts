@@ -16,15 +16,24 @@ export type RequestInput = {
   major: string
 }
 
-/* What became of the request: stored, or why not (PRD M7). `invited` is approved (or added
- * by an admin) but not set up yet. */
-export type RequestResult = 'requested' | 'pending' | 'invited' | 'member'
+/* What became of the request: stored, or why not (PRD M7). `renewal` is stored as a renewal
+ * of an expired membership. `deactivated` is a member an admin deactivated: nothing stored,
+ * they contact an organiser. `invited` is approved (or added by an admin) but not set
+ * up yet. */
+export type RequestResult = 'requested' | 'renewal' | 'pending' | 'invited' | 'member' | 'deactivated'
 
 export type RequestOutcome =
   | { ok: true; result: RequestResult }
   | { ok: false; reason: 'invalid' | 'busy' | 'failed' }
 
-const RESULTS: readonly string[] = ['requested', 'pending', 'invited', 'member'] satisfies RequestResult[]
+const RESULTS: readonly string[] = [
+  'requested',
+  'renewal',
+  'pending',
+  'invited',
+  'member',
+  'deactivated',
+] satisfies RequestResult[]
 
 export async function requestMembership(input: RequestInput): Promise<RequestOutcome> {
   const { data, error } = await supabase.rpc('request_membership', {
@@ -43,14 +52,14 @@ export async function requestMembership(input: RequestInput): Promise<RequestOut
 
 export type MembershipRequest = Pick<
   Database['public']['Tables']['membership_requests']['Row'],
-  'id' | 'email' | 'full_name' | 'level' | 'institution' | 'institution_other' | 'major' | 'created_at'
+  'id' | 'email' | 'full_name' | 'level' | 'institution' | 'institution_other' | 'major' | 'renewal' | 'created_at'
 >
 
 /* Pending requests, oldest first: the order they should be answered in. */
 export async function listRequests(): Promise<MembershipRequest[]> {
   const { data, error } = await supabase
     .from('membership_requests')
-    .select('id, email, full_name, level, institution, institution_other, major, created_at')
+    .select('id, email, full_name, level, institution, institution_other, major, renewal, created_at')
     .eq('status', 'pending')
     .order('created_at', { ascending: true })
   if (error) throw new ApiError(error.message, error.code)
@@ -58,14 +67,15 @@ export async function listRequests(): Promise<MembershipRequest[]> {
 }
 
 export type DecisionOutcome =
-  | { ok: true; member?: RosterMember }
+  | { ok: true; member?: RosterMember; renewed?: boolean }
   | { ok: false; reason: 'already-on-roster' | 'not-pending' | 'not-sent' | 'forbidden' | 'failed'; message: string }
 
 export async function approveRequest(id: string): Promise<DecisionOutcome> {
-  const { data, error } = await supabase.functions.invoke<{ member: RosterMember }>('invite-member', {
-    body: { request_id: id },
-  })
-  if (!error && data) return { ok: true, member: data.member }
+  const { data, error } = await supabase.functions.invoke<{ member: RosterMember; renewed?: boolean }>(
+    'invite-member',
+    { body: { request_id: id } },
+  )
+  if (!error && data) return { ok: true, member: data.member, renewed: data.renewed === true }
 
   const status = (error as { context?: Response } | null)?.context?.status
   const message = await errorMessage(error)

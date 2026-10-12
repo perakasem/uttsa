@@ -15,7 +15,9 @@
 // An approval claims the request first (pending → approved, only if still pending), so two
 // admins approving at once cannot both send. Any later failure puts it back to pending.
 // Without an expires_at of its own, an approved member is valid to the end of the academic
-// year, 1 May (academic_year_end, 20261012200000_approval_term.sql).
+// year, 1 May (academic_year_end, 20261012200000_approval_term.sql). A renewal request (an
+// ended member asking again, 20261012240000_renewal_requests.sql) renews that member in
+// place instead: new term, active, their new details, no email. 200 { member, renewed }.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -101,7 +103,7 @@ Deno.serve(async (req) => {
       .update({ status: 'approved', decided_at: new Date().toISOString(), decided_by: who.user?.id ?? null })
       .eq('id', input.request_id)
       .eq('status', 'pending')
-      .select('id, email, full_name, level, institution, institution_other, major')
+      .select('id, email, full_name, level, institution, institution_other, major, renewal, member_id')
       .maybeSingle()
     if (error) return json(500, { error: 'could not approve the request' })
     if (!request) return json(409, { error: 'the request is not pending' })
@@ -119,6 +121,33 @@ Deno.serve(async (req) => {
       }
       expires = yearEnd
     }
+
+    // A renewal: the member already has an account. A new term, active again, and the
+    // details they gave now; no new member and no email.
+    if (request.renewal) {
+      const { data: renewed, error: renewError } = await service
+        .from('members')
+        .update({
+          status: 'active',
+          expires_at: expires,
+          level: request.level,
+          institution: request.institution,
+          institution_other: request.institution_other,
+          major: request.major,
+        })
+        .eq('id', request.member_id)
+        .select(MEMBER_FIELDS)
+        .maybeSingle()
+      if (renewError || !renewed) {
+        await service
+          .from('membership_requests')
+          .update({ status: 'pending', decided_at: null, decided_by: null })
+          .eq('id', requestId)
+        return json(renewError ? 500 : 409, { error: renewError ? 'could not renew' : 'no longer on the roster' })
+      }
+      return json(200, { member: renewed, renewed: true })
+    }
+
     row = {
       full_name: request.full_name,
       email: request.email,

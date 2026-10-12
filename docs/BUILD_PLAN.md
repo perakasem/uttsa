@@ -133,6 +133,8 @@ Checks (database tests)
 - [x] Anonymous and member callers cannot select, insert, update or delete `membership_requests` directly
 - [x] Approving through `invite-member` creates an `invited` member carrying the request's details, valid to the next 1 May, sends the invite, and marks the request `approved` with its `member_id`
 - [x] Approving a request that is not `pending` creates and sends nothing
+- [x] An expired member's request is stored as a renewal; approving it renews them in place (active, valid to 1 May, new details) and sends nothing
+- [x] A deactivated member's request stores nothing and answers `deactivated`
 - [x] `decline_membership_request` declines a pending request and refuses members and anonymous callers
 - [x] `save_setup_details` saves every field; opting in stamps `marketing_consent_at`, opting out clears it
 - [x] `complete_setup` refuses until the required details are set, even with Google linked

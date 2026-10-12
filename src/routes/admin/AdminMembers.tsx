@@ -3,20 +3,26 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } fr
 import { Alert } from '../../components/Status'
 import { deleteMember, inviteMember, listMembers, updateMember, type RosterMember } from '../../lib/api/members'
 import { institutionLabel, levelLabel } from '../../lib/institutions'
+import { matchesMember } from '../../lib/search'
 import { expiresAtFromValidTo, formatValidTo, validToFromExpiresAt } from '../../lib/validTo'
 import styles from './AdminMembers.module.css'
 import { MemberImport } from './MemberImport'
 
-/* AdminMembers.dc.html: the roster, "Add member" and "Import CSV" (A1), and per-row
- * actions: Deactivate / Reactivate (A4) as designed, plus Renew, Edit (rename, valid to)
- * and Delete, which are not designed and built plain. Not yet built: search and status
+/* AdminMembers.dc.html: the roster, "Add member" and "Import CSV" (A1). Not designed: each
+ * row opens a details panel (MemberPanel) in place of the design's per-row Deactivate /
+ * Reactivate (A4): what they gave on joining, rename and valid to (Renew for an expired
+ * member), the status action, and Delete, built plain. Not yet built: search and status
  * filters, Resend link, and the redemptions column. */
 export default function AdminMembers() {
   const [members, setMembers] = useState<RosterMember[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const fileField = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState<{ name: string; text: string } | null>(null)
-  const [editing, setEditing] = useState<{ id: string; renew: boolean } | null>(null)
+  // The member whose details panel is open; one at a time.
+  const [openId, setOpenId] = useState<string | null>(null)
+  // Not designed: search. Filters the loaded roster as you type (matchesMember).
+  const [query, setQuery] = useState('')
+  const shown = members?.filter((m) => matchesMember(m, query))
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(() => {
@@ -83,95 +89,97 @@ export default function AdminMembers() {
               onSent={load}
             />
           )}
+          {members && members.length > 0 && (
+            <input
+              type="search"
+              className={styles.search}
+              placeholder="Search name, email, ID, institution or major"
+              aria-label="Search members"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              autoComplete="off"
+            />
+          )}
           <div className={styles.tableScroll}>
             <table className={styles.table}>
               <thead>
                 <tr>
                   <th scope="col">Member</th>
-                  <th scope="col">Details</th>
-                  <th scope="col">Marketing</th>
                   <th scope="col">ID</th>
                   <th scope="col">Status</th>
                   <th scope="col">Valid to</th>
                   <th scope="col">Setup</th>
-                  <th scope="col" aria-label="Actions" />
+                  <th scope="col" aria-label="Details" />
                 </tr>
               </thead>
               <tbody>
-                {members?.map((m) => {
+                {shown?.length === 0 && query.trim() !== '' && (
+                  <tr>
+                    <td colSpan={6} className={styles.noMatch}>
+                      No members match “{query.trim()}”.
+                    </td>
+                  </tr>
+                )}
+                {shown?.map((m) => {
                   const status = statusOf(m)
+                  const isOpen = openId === m.id
+                  const panelId = `member-panel-${m.id}`
                   return (
                     <Fragment key={m.id}>
-                      <tr>
+                      {/* The whole row opens its details. The chevron is the keyboard and
+                       * screen-reader control; its click bubbles here rather than toggling
+                       * twice. */}
+                      <tr
+                        className={`${styles.memberRow} ${isOpen ? styles.memberRowOpen : ''}`}
+                        onClick={() => {
+                          setNotice(null)
+                          setOpenId(isOpen ? null : m.id)
+                        }}
+                      >
                         <th scope="row">
                           <span className={styles.memberName}>{m.full_name}</span>
-                          {m.preferred_name && <span className={styles.memberEmail}>Goes by {m.preferred_name}</span>}
                           <span className={styles.memberEmail}>{m.email}</span>
                         </th>
-                        {/* Not designed: what they gave when they asked to join or set up.
-                         * Members from before those questions have none. */}
-                        <td className={styles.small}>
-                          {m.level && m.institution ? (
-                            <span className={styles.stack}>
-                              <span>
-                                {levelLabel(m.level)} · {institutionLabel(m.institution, m.institution_other)}
-                              </span>
-                              {m.major && <span className={styles.memberEmail}>{m.major}</span>}
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className={styles.small}>
-                          {m.marketing_consent_at ? (
-                            <span className={styles.stack}>
-                              <span>Opted in</span>
-                              <span className={styles.memberEmail}>{formatConsent(m.marketing_consent_at)}</span>
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
                         <td className={styles.small}>{m.member_code}</td>
                         <td className={`${styles.status} ${styles[status.tone]}`}>{status.label}</td>
                         <td className={styles.small}>{formatValidTo(m.expires_at)}</td>
                         <td>{m.status === 'invited' ? 'Link sent' : 'Done'}</td>
                         <td>
-                          <RowActions
-                            member={m}
-                            editing={editing?.id === m.id}
-                            onEdit={(renew) => {
-                              setNotice(null)
-                              setEditing({ id: m.id, renew })
-                            }}
-                            onChanged={(member) => {
-                              setNotice(null)
-                              replace(member)
-                            }}
-                            onError={(text) => setNotice({ ok: false, text })}
-                          />
+                          <button
+                            type="button"
+                            className={styles.detailsToggle}
+                            aria-expanded={isOpen}
+                            aria-controls={panelId}
+                            aria-label={`Details for ${m.full_name}`}
+                          >
+                            <svg
+                              className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}
+                              viewBox="0 0 12 12"
+                              aria-hidden="true"
+                            >
+                              <path d="M2.5 4.5L6 8l3.5-3.5" />
+                            </svg>
+                          </button>
                         </td>
                       </tr>
-                      {editing?.id === m.id && (
-                        <tr className={styles.editRow}>
-                          <td colSpan={8}>
-                            <MemberEditor
+                      {isOpen && (
+                        <tr id={panelId} className={styles.editRow}>
+                          <td colSpan={6}>
+                            <MemberPanel
                               member={m}
-                              renew={editing.renew}
-                              onCancel={() => setEditing(null)}
-                              onSaved={(member) => {
-                                setEditing(null)
+                              onClose={() => setOpenId(null)}
+                              onChanged={(member, text) => {
                                 replace(member)
-                                setNotice({ ok: true, text: `Saved ${member.full_name}.` })
+                                setNotice(text ? { ok: true, text } : null)
                               }}
                               onDeleted={(outcome) => {
-                                setEditing(null)
+                                setOpenId(null)
                                 setNotice({
                                   ok: true,
                                   text:
                                     outcome === 'deleted'
                                       ? `Deleted ${m.full_name}.`
-                                      : `${m.full_name} has redemptions, so they were kept for the log and their membership ended today. Renew brings them back.`,
+                                      : `${m.full_name} has redemptions, so they were kept for the log and their membership ended today. A later valid-to date brings them back.`,
                                 })
                                 load()
                               }}
@@ -185,7 +193,11 @@ export default function AdminMembers() {
               </tbody>
             </table>
           </div>
-          {members && <span className={styles.summary}>{members.length} members</span>}
+          {members && shown && (
+            <span className={styles.summary}>
+              {shown.length === members.length ? `${members.length} members` : `${shown.length} of ${members.length} members`}
+            </span>
+          )}
         </section>
 
         <AddMember onAdded={load} />
@@ -270,73 +282,24 @@ function AddMember({ onAdded }: { onAdded: () => void }) {
   )
 }
 
-/* The design's one action per row (Deactivate / Reactivate), with Renew in its place for
- * an expired member, then Edit. Invited members have no status action: setup decides it. */
-function RowActions({
+/* Not designed: a member's details panel, opened from their row in place of the design's
+ * per-row actions. What they gave when they asked to join or set up (none for members from
+ * before those questions), then the editor: name and valid to, Save; the status action
+ * (Deactivate, or Reactivate; none for an invited member, whose setup decides it); and
+ * Delete, apart, with a confirm step that says what will happen. An expired member is
+ * renewed by giving a later valid-to date, which the panel offers first. */
+function MemberPanel({
   member,
-  editing,
-  onEdit,
+  onClose,
   onChanged,
-  onError,
-}: {
-  member: RosterMember
-  editing: boolean
-  onEdit: (renew: boolean) => void
-  onChanged: (member: RosterMember) => void
-  onError: (text: string) => void
-}) {
-  const [busy, setBusy] = useState(false)
-
-  async function setStatus(status: 'active' | 'inactive') {
-    setBusy(true)
-    try {
-      onChanged(await updateMember(member.id, { status }))
-    } catch {
-      onError(status === 'inactive' ? `Couldn’t deactivate ${member.full_name}` : `Couldn’t reactivate ${member.full_name}`)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className={styles.rowActions}>
-      {member.status === 'inactive' && (
-        <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setStatus('active')}>
-          Reactivate
-        </button>
-      )}
-      {member.status === 'active' && isExpired(member) && (
-        <button type="button" className={styles.rowButton} disabled={editing} onClick={() => onEdit(true)}>
-          Renew
-        </button>
-      )}
-      {member.status === 'active' && !isExpired(member) && (
-        <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setStatus('inactive')}>
-          Deactivate
-        </button>
-      )}
-      <button type="button" className={styles.rowButton} disabled={editing} onClick={() => onEdit(false)}>
-        Edit
-      </button>
-    </div>
-  )
-}
-
-/* Not designed: the inline editor under a row. Name and valid to, Save, and Delete with a
- * confirm step that says what will happen. Renew opens it with valid to focused. */
-function MemberEditor({
-  member,
-  renew,
-  onCancel,
-  onSaved,
   onDeleted,
 }: {
   member: RosterMember
-  renew: boolean
-  onCancel: () => void
-  onSaved: (member: RosterMember) => void
+  onClose: () => void
+  onChanged: (member: RosterMember, notice: string | null) => void
   onDeleted: (outcome: 'deleted' | 'expired') => void
 }) {
+  const expired = member.status === 'active' && isExpired(member)
   const initialValidTo = member.expires_at ? validToFromExpiresAt(member.expires_at) : ''
   const [name, setName] = useState(member.full_name)
   const [validTo, setValidTo] = useState(initialValidTo)
@@ -359,15 +322,30 @@ function MemberEditor({
       changes.expiresAt = expiresAt
     }
     if (Object.keys(changes).length === 0) {
-      onCancel()
+      onClose()
       return
     }
     setBusy(true)
     try {
-      onSaved(await updateMember(member.id, changes))
+      const saved = await updateMember(member.id, changes)
+      onChanged(saved, `Saved ${saved.full_name}.`)
+      onClose()
     } catch {
       setBusy(false)
       setError('Couldn’t save. Try again.')
+    }
+  }
+
+  async function setStatus(status: 'active' | 'inactive') {
+    setError(null)
+    setBusy(true)
+    try {
+      const saved = await updateMember(member.id, { status })
+      onChanged(saved, status === 'inactive' ? `Deactivated ${saved.full_name}.` : `Reactivated ${saved.full_name}.`)
+    } catch {
+      setError(status === 'inactive' ? 'Couldn’t deactivate. Try again.' : 'Couldn’t reactivate. Try again.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -383,67 +361,100 @@ function MemberEditor({
     }
   }
 
-  if (confirming) {
-    return (
-      <div className={styles.editor}>
-        <p className={styles.confirmText}>
-          Delete {member.full_name}? If they have any redemptions they’re kept for the log instead, and their
-          membership ends today.
-        </p>
-        <div className={styles.editorActions}>
-          <button type="button" className={styles.deleteButton} disabled={busy} onClick={remove}>
-            {busy ? 'Deleting…' : 'Delete'}
-          </button>
-          <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setConfirming(false)}>
-            Keep
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const details: [string, string][] = [
+    ['Preferred name', member.preferred_name ?? '—'],
+    ['Status', member.level ? levelLabel(member.level) : '—'],
+    ['Institution', member.institution ? institutionLabel(member.institution, member.institution_other) : '—'],
+    ['Major or program', member.major ?? '—'],
+    [
+      'Marketing email',
+      member.marketing_consent_at ? `Opted in ${formatConsent(member.marketing_consent_at)}` : 'Not opted in',
+    ],
+  ]
 
   return (
-    <form className={styles.editor} onSubmit={save}>
-      <div className={styles.editorFields}>
-        <div className={styles.field}>
-          <label htmlFor={`${id}-name`}>Full name</label>
-          <input
-            id={`${id}-name`}
-            type="text"
-            required
-            maxLength={200}
-            value={name}
-            autoFocus={!renew}
-            onChange={(e) => setName(e.target.value)}
-          />
+    <div className={styles.panel}>
+      <dl className={styles.details}>
+        {details.map(([label, value]) => (
+          <div key={label} className={styles.detail}>
+            <dt className={styles.detailLabel}>{label}</dt>
+            <dd className={styles.detailValue}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {confirming ? (
+        <div className={styles.editor}>
+          <p className={styles.confirmText}>
+            Delete {member.full_name}? If they have any redemptions they’re kept for the log instead, and their
+            membership ends today.
+          </p>
+          <div className={styles.editorActions}>
+            <button type="button" className={styles.deleteButton} disabled={busy} onClick={remove}>
+              {busy ? 'Deleting…' : 'Delete'}
+            </button>
+            <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setConfirming(false)}>
+              Keep
+            </button>
+          </div>
         </div>
-        <div className={styles.field}>
-          <label htmlFor={`${id}-valid`}>Valid to</label>
-          <input
-            id={`${id}-valid`}
-            type="date"
-            value={validTo}
-            autoFocus={renew}
-            onChange={(e) => setValidTo(e.target.value)}
-          />
-          <span className={styles.hint}>
-            {renew ? 'The new last day of membership. Empty for no end date.' : 'Empty for no end date.'}
-          </span>
-        </div>
-      </div>
-      {error && <Alert title={error} />}
-      <div className={styles.editorActions}>
-        <button type="submit" className={styles.submit} disabled={busy || !name.trim()}>
-          {renew ? 'Renew' : 'Save'}
-        </button>
-        <button type="button" className={styles.rowButton} disabled={busy} onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="button" className={`${styles.deleteButton} ${styles.editorDelete}`} disabled={busy} onClick={() => setConfirming(true)}>
-          Delete member
-        </button>
-      </div>
-    </form>
+      ) : (
+        <form className={styles.editor} onSubmit={save}>
+          <div className={styles.editorFields}>
+            <div className={styles.field}>
+              <label htmlFor={`${id}-name`}>Full name</label>
+              <input
+                id={`${id}-name`}
+                type="text"
+                required
+                maxLength={200}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={`${id}-valid`}>Valid to</label>
+              <input
+                id={`${id}-valid`}
+                type="date"
+                value={validTo}
+                autoFocus={expired}
+                onChange={(e) => setValidTo(e.target.value)}
+              />
+              <span className={styles.hint}>
+                {expired
+                  ? 'Their membership has ended. A later date renews it; empty for no end date.'
+                  : 'Empty for no end date.'}
+              </span>
+            </div>
+          </div>
+          {error && <Alert title={error} />}
+          <div className={styles.editorActions}>
+            <button type="submit" className={styles.submit} disabled={busy || !name.trim()}>
+              {expired ? 'Renew' : 'Save'}
+            </button>
+            {member.status === 'active' && (
+              <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setStatus('inactive')}>
+                Deactivate
+              </button>
+            )}
+            {member.status === 'inactive' && (
+              <button type="button" className={styles.rowButton} disabled={busy} onClick={() => setStatus('active')}>
+                Reactivate
+              </button>
+            )}
+            <button
+              type="button"
+              className={`${styles.deleteButton} ${styles.editorDelete}`}
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              Delete member
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   )
 }
 

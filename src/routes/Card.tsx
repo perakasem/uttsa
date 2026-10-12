@@ -13,7 +13,7 @@ import type { Member } from '../lib/api/auth'
 import { forgetSecret, loadSecret } from '../lib/api/card'
 import { getRedemption, onTillRedemption, selfReport, type Redemption } from '../lib/api/redemptions'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
-import { cardState, type CardState } from '../lib/cardState'
+import { cardState, remedyFor, type CardState } from '../lib/cardState'
 import { codeAt, onEachWindow, WINDOW_SECONDS, windowAt } from '../lib/code'
 import { offer } from '../lib/offer'
 import { matchesPartner } from '../lib/search'
@@ -376,10 +376,18 @@ function InactiveCard({ member, card }: { member: Member; card: Exclude<CardStat
         <Details member={member} last={{ label: 'Status', value: 'Inactive' }} />
       </section>
 
-      {organiser && (
-        <a className={styles.contact} href={`mailto:${organiser}`}>
-          Contact organisers
-        </a>
+      {/* An expired membership asks for a renewal at /join; one an admin deactivated, expired
+       * or not, can only be undone by an organiser (remedyFor). */}
+      {remedyFor(member, Date.now()) === 'renew' ? (
+        <Link className={styles.contact} to="/join">
+          Renew membership
+        </Link>
+      ) : (
+        organiser && (
+          <a className={styles.contact} href={`mailto:${organiser}`}>
+            Contact organisers
+          </a>
+        )
       )}
     </>
   )

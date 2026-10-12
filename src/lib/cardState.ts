@@ -17,3 +17,14 @@ export function cardState(member: Pick<Member, 'status' | 'expires_at'>, epochMs
   }
   return member.status === 'active' ? { kind: 'active' } : { kind: 'inactive' }
 }
+
+/* What someone whose card is not active can do about it, matching the server's renewal rule
+ * (request_membership): an expired membership can be renewed by asking at /join; one an
+ * admin deactivated (expired or not) cannot, and they contact an organiser. Null while the
+ * card is active. */
+export type Remedy = 'renew' | 'contact'
+
+export function remedyFor(member: Pick<Member, 'status' | 'expires_at'>, epochMs: number): Remedy | null {
+  if (cardState(member, epochMs).kind === 'active') return null
+  return member.status === 'active' ? 'renew' : 'contact'
+}

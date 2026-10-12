@@ -10,7 +10,7 @@ import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { listHistory, type Redemption } from '../lib/api/redemptions'
 import { historyKey, REWARDS_KEY, useCached } from '../lib/cache'
 import { FEEDBACK_URL } from '../lib/feedback'
-import { cardState } from '../lib/cardState'
+import { cardState, remedyFor, type Remedy } from '../lib/cardState'
 import { formatAmount } from '../lib/money'
 import { offer } from '../lib/offer'
 import { savedThisYear, savingCents, type YearSavings } from '../lib/savings'
@@ -27,6 +27,12 @@ export default function Profile() {
   // Shared with /rewards: the partners there now, for "partners visited" out of a total.
   const rewards = useCached(REWARDS_KEY, listRewards)
   const feedback = useFeedbackPrompt(member.id)
+  // An expired or deactivated membership: what they can do about it, as the card says.
+  const remedy = remedyFor(member, Date.now())
+  const [remedyClosed, setRemedyClosed] = useState(false)
+  const showRemedy = remedy !== null && !remedyClosed
+  // One prompt at a time: the membership one, while it applies, before the feedback one.
+  const showFeedback = feedback.open && remedy === null
 
   if (rows === 'loading') return <Waiting />
   if (rows === 'error') return <Unavailable />
@@ -61,7 +67,7 @@ export default function Profile() {
         </div>
         {/* Not designed: the permanent feedback link, a closing note under the membership,
          * once the one-time prompt below is gone (it asks the same). */}
-        {!feedback.open && (
+        {!showFeedback && (
           <p className={styles.feedbackNote}>
             Something not working?{' '}
             <a className={styles.feedbackLink} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
@@ -71,7 +77,8 @@ export default function Profile() {
         )}
       </header>
 
-      {feedback.open && <FeedbackPrompt onDismiss={feedback.dismiss} />}
+      {showRemedy && <RemedyPrompt remedy={remedy} member={member} onClose={() => setRemedyClosed(true)} />}
+      {showFeedback && <FeedbackPrompt onDismiss={feedback.dismiss} />}
 
       <div className={styles.historyHead}>
         <h2>History</h2>
@@ -123,6 +130,42 @@ function useFeedbackPrompt(memberId: string): { open: boolean; dismiss: () => vo
   }
 
   return { open, dismiss }
+}
+
+/* Not designed: what to do about a membership that is not active, in the feedback prompt's
+ * card. Expired: ask to renew (/join, as a renewal). Deactivated: contact an organiser,
+ * since only they can undo it. Closing it hides it for this visit only: unlike feedback,
+ * it stays true until something is done about it. */
+function RemedyPrompt({ remedy, member, onClose }: { remedy: Remedy; member: Member; onClose: () => void }) {
+  const organiser = import.meta.env.VITE_ORGANISER_EMAIL
+  return (
+    <section role="dialog" aria-labelledby="remedy-title" className={styles.prompt}>
+      <h2 id="remedy-title" className={styles.promptTitle}>
+        {remedy === 'renew' ? 'Your membership has expired' : 'Your membership is inactive'}
+      </h2>
+      <p className={styles.promptBody}>
+        {remedy === 'renew'
+          ? `It ended on ${member.expires_at ? formatValidTo(member.expires_at) : 'its last valid day'}. Renew your membership to access rewards.`
+          : 'Your membership has been deactivated. Contact the organizers if you think it’s a mistake.'}
+      </p>
+      {remedy === 'renew' ? (
+        <Link className={styles.promptAction} to="/join">
+          Renew membership <span aria-hidden="true">→</span>
+        </Link>
+      ) : (
+        organiser && (
+          <a className={styles.promptAction} href={`mailto:${organiser}`}>
+            Contact organisers <span aria-hidden="true">→</span>
+          </a>
+        )
+      )}
+      <button type="button" className={styles.promptClose} onClick={onClose} aria-label="Close" title="Close">
+        <svg className={styles.promptCloseIcon} viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3 3l6 6M9 3l-6 6" />
+        </svg>
+      </button>
+    </section>
+  )
 }
 
 function FeedbackPrompt({ onDismiss }: { onDismiss: () => void }) {
@@ -198,7 +241,11 @@ function Membership({ member, partners }: { member: Member; partners: PartnersVi
       </div>
       <div className={styles.figure}>
         <dt className={styles.figureLabel}>{card.kind === 'lapsed' ? 'Expired' : 'Valid to'}</dt>
-        <dd className={`${styles.figureValue} ${card.kind === 'active' ? '' : styles.figureWarning}`}>
+        <dd
+          className={`${styles.figureValue} ${
+            card.kind === 'inactive' ? styles.figureInactive : card.kind === 'lapsed' ? styles.figureWarning : ''
+          }`}
+        >
           {card.kind === 'inactive' ? 'Inactive' : formatValidTo(member.expires_at)}
         </dd>
       </div>

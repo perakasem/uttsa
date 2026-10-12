@@ -1,4 +1,5 @@
 import type { Member } from '../lib/api/auth'
+import { remedyFor } from '../lib/cardState'
 import type { AuthNotice } from './redirectError'
 
 /* Every route-guard decision in the app, as pure functions of the auth state. Pages ask
@@ -82,9 +83,11 @@ export function decideSetup(state: AuthState): Decision<'form' | 'no-session'> {
 }
 
 /* `/join`. Public: anyone not yet a member sees the request form, including a Google
- * account that was refused at sign-in. Someone already on the roster is sent where they
- * belong instead. */
-export function decideJoin(state: AuthState): Decision<'form'> {
+ * account that was refused at sign-in. A signed-in member whose membership expired sees it
+ * as a renewal ('renew': their own details, sent as a renewal). Anyone else on the roster
+ * is sent where they belong: a current or deactivated member to the card (which tells a
+ * deactivated one to contact an organiser), an invited one to setup. */
+export function decideJoin(state: AuthState, now = Date.now()): Decision<'form' | 'renew'> {
   switch (state.status) {
     case 'loading':
       return wait
@@ -93,6 +96,7 @@ export function decideJoin(state: AuthState): Decision<'form'> {
       return render('form')
     case 'signed-in':
       if (state.member?.status === 'invited') return redirect('/setup')
+      if (state.member && remedyFor(state.member, now) === 'renew') return render('renew')
       if (state.member) return redirect('/')
       return render('form')
   }

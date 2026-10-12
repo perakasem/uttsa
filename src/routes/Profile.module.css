@@ -236,9 +236,14 @@
   color: var(--color-ink);
 }
 
-/* A lapsed or deactivated membership. */
+/* A lapsed membership, in the warning colour; a deactivated one, in red as the inactive
+ * card's state is. */
 .figureWarning {
   color: var(--color-warning);
+}
+
+.figureInactive {
+  color: var(--color-red);
 }
 
 /* Not designed: the year's saving, the screen's one hero card (HANDOFF.md "Containers"):

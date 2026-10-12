@@ -72,6 +72,8 @@ export default function AdminRequests() {
                     <th scope="row">
                       <span className={styles.memberName}>{r.full_name}</span>
                       <span className={styles.memberEmail}>{r.email}</span>
+                      {/* A member whose membership ended, asking again: approving renews them. */}
+                      {r.renewal && <span className={styles.memberEmail}>Renewal · already a member</span>}
                     </th>
                     <td className={styles.small}>{levelLabel(r.level)}</td>
                     <td className={styles.small}>{institutionLabel(r.institution, r.institution_other)}</td>
@@ -110,7 +112,12 @@ function Decide({
     setBusy(false)
     if (outcome.ok) {
       const term = outcome.member?.expires_at ? `, valid to ${formatValidTo(outcome.member.expires_at)}` : ''
-      return onDone(request.id, `Approved ${request.full_name}${term}. Their setup email is on its way.`)
+      return onDone(
+        request.id,
+        outcome.renewed
+          ? `Renewed ${request.full_name}${term}. Their card works again; no email was sent.`
+          : `Approved ${request.full_name}${term}. Their setup email is on its way.`,
+      )
     }
     if (outcome.reason === 'not-pending') return onDone(request.id, `${request.full_name}’s request was already decided.`)
     onError(

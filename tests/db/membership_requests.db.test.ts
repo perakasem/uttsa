@@ -98,8 +98,8 @@ describe('request_membership', () => {
     expect(sql(`select count(*) from auth.users where email = :'email';`, { email: email.toLowerCase() })).toBe('0')
   })
 
-  it.each(['active', 'inactive'] as const)('answers member, and stores nothing, for an %s member', async (status) => {
-    const member = await newMember({ status })
+  it('answers member, and stores nothing, for a current member', async () => {
+    const member = await newMember({ status: 'active' })
     const { data, error } = await anon.rpc('request_membership', request({ p_email: member.email }))
     expect(error).toBeNull()
     expect(data).toBe('member')
@@ -149,6 +149,55 @@ describe('request_membership', () => {
   it('accepts other with a name', async () => {
     const row = await pendingRequest({ p_institution: 'other', p_institution_other: ' Waterloo ' })
     expect(row).toMatchObject({ institution: 'other', institution_other: 'Waterloo' })
+  })
+})
+
+describe('renewal requests', () => {
+  const ended = {
+    expired: { status: 'active' as const, expiresAt: new Date(Date.now() - 86_400_000).toISOString() },
+  }
+
+  it('stores a renewal of an expired membership, naming the member', async () => {
+    const member = await newMember(ended.expired)
+    const { data } = await anon.rpc('request_membership', request({ p_email: member.email }))
+    expect(data).toBe('renewal')
+    expect(await requestsFor(member.email)).toMatchObject([{ status: 'pending', renewal: true, member_id: member.id }])
+  })
+
+  it('answers deactivated, and stores nothing, for a member an admin deactivated, expired or not', async () => {
+    for (const expiresAt of [null, ended.expired.expiresAt]) {
+      const member = await newMember({ status: 'inactive', expiresAt })
+      const { data } = await anon.rpc('request_membership', request({ p_email: member.email }))
+      expect(data).toBe('deactivated')
+      expect(await requestsFor(member.email)).toEqual([])
+    }
+  })
+
+  it('answers pending to a second renewal while one waits', async () => {
+    const member = await newMember(ended.expired)
+    await anon.rpc('request_membership', request({ p_email: member.email }))
+    const { data } = await anon.rpc('request_membership', request({ p_email: member.email }))
+    expect(data).toBe('pending')
+    expect(await requestsFor(member.email)).toHaveLength(1)
+  })
+
+  it('approving renews the member in place: a new term, active, their new details, and no email', async () => {
+    const admin = await newAdmin()
+    const member = await newMember(ended.expired)
+    await anon.rpc('request_membership', request({ p_email: member.email, p_level: 'alumni', p_major: 'Law' }))
+    const [pending] = await requestsFor(member.email)
+
+    const { status, body } = await approve(await tokenOf(admin), { request_id: pending!.id })
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ renewed: true, member: { id: member.id, status: 'active' } })
+
+    const { data: row } = await service.from('members').select('*').eq('id', member.id).single()
+    const { data: yearEnd } = await service.rpc('academic_year_end')
+    expect(row).toMatchObject({ status: 'active', level: 'alumni', major: 'Law' })
+    expect(Date.parse(row!.expires_at!)).toBe(Date.parse(yearEnd!))
+    expect((await service.from('members').select('id').eq('email', member.email)).data).toHaveLength(1)
+    expect((await requestsFor(member.email))[0]).toMatchObject({ status: 'approved', member_id: member.id })
+    expect(await emailsTo(member.email, { timeoutMs: 1000 })).toEqual([])
   })
 })
 

@@ -70,7 +70,12 @@ describe('/join', () => {
     ['unavailable: the form needs no session', unavailable, { kind: 'render', view: 'form' }],
     ['invited', signedIn(member('invited')), { kind: 'redirect', to: '/setup' }],
     ['active', signedIn(member('active')), { kind: 'redirect', to: '/' }],
-    ['inactive', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
+    ['deactivated: the card says to contact an organiser', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
+    [
+      'expired: renew',
+      signedIn({ ...member('active'), expires_at: '2020-01-01T00:00:00Z' }),
+      { kind: 'render', view: 'renew' },
+    ],
   ])('%s', (_label, state, decision) => {
     expect(decideJoin(state)).toEqual(decision)
   })

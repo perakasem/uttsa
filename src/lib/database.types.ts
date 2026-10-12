@@ -73,14 +73,14 @@ isOneToOne: true
                   ]
                 },"membership_requests": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string,"id": string,"institution": Database["public"]['Enums']["institution"],"institution_other": string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id": string | null,"status": Database["public"]['Enums']["request_status"]
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string,"id": string,"institution": Database["public"]['Enums']["institution"],"institution_other": string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id": string | null,"renewal": boolean,"status": Database["public"]['Enums']["request_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name": string,"id"?: string,"institution": Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name": string,"id"?: string,"institution": Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id"?: string | null,"renewal"?: boolean,"status"?: Database["public"]['Enums']["request_status"]
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"institution"?: Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level"?: Database["public"]['Enums']["member_level"],"major"?: string,"member_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"institution"?: Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level"?: Database["public"]['Enums']["member_level"],"major"?: string,"member_id"?: string | null,"renewal"?: boolean,"status"?: Database["public"]['Enums']["request_status"]
                   }
                   Relationships: [
                     {
