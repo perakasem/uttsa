@@ -5,6 +5,7 @@ import { Guard } from '../auth/Guard'
 import { decideLogin } from '../auth/routing'
 import { BrandMark, Wordmark } from '../components/BrandMark'
 import { GoogleButton } from '../components/GoogleButton'
+import { useRevealFlip } from '../components/revealFlip'
 import { SparkleBursts } from '../components/SparkleBursts'
 import { Sparkles } from '../components/Sparkles'
 import { Alert } from '../components/Status'
@@ -73,9 +74,12 @@ function SignIn() {
  * or taken for anyone's card.
  *
  * It tilts toward the pointer (or a finger dragging over it) with a soft highlight that
- * follows, and sways gently on its own otherwise. Reduced motion: still. */
+ * follows, and sways gently on its own otherwise. A tap turns it over to the member card's
+ * back, and another turns it back. It opens on its back and turns over (useRevealFlip).
+ * Reduced motion: still, on the front, and the faces swap. */
 function CardPreview() {
   const [tilt, setTilt] = useState<{ x: number; y: number } | null>(null)
+  const { flipped, setFlipped, round } = useRevealFlip()
   const noise = useNoise()
 
   function follow(event: PointerEvent<HTMLDivElement>) {
@@ -97,66 +101,75 @@ function CardPreview() {
     <div
       aria-hidden="true"
       className={styles.preview}
+      data-flipped={flipped || undefined}
+      onClick={() => setFlipped((f) => !f)}
       onPointerMove={follow}
       onPointerDown={follow}
       onPointerLeave={() => setTilt(null)}
       onPointerCancel={() => setTilt(null)}
     >
       <div className={`${styles.previewTilt} ${tilt ? '' : styles.previewIdle}`} style={pose}>
-        <div className={`${card.card} ${card.active} ${styles.previewCard}`}>
-          <div className={card.header}>
-            <div className={card.brand}>
-              <BrandMark size="xl" onDark />
-              <div className={card.brandText}>
-                <span className={card.brandName}>UTTSA</span>
-                <span lang="th" className={card.brandSub}>
-                  UofT Thai Student Association
-                </span>
+        <div key={round} className={styles.previewFlipper}>
+          <div className={`${card.front} ${card.card} ${card.active} ${styles.previewCard}`}>
+            <div className={card.header}>
+              <div className={card.brand}>
+                <BrandMark size="xl" onDark />
+                <div className={card.brandText}>
+                  <span className={card.brandName}>UTTSA</span>
+                  <span lang="th" className={card.brandSub}>
+                    UofT Thai Student Association
+                  </span>
+                </div>
+              </div>
+              <span className={card.state}>
+                <span className={card.dot} />
+                Active
+              </span>
+            </div>
+
+            <div className={card.codeArea}>
+              <div className={card.qrFrame}>
+                <svg className={styles.previewQr} viewBox="0 0 21 21" shapeRendering="crispEdges">
+                  {[
+                    [0, 0],
+                    [14, 0],
+                    [0, 14],
+                  ].map(([x = 0, y = 0]) => (
+                    <g key={`${x}-${y}`}>
+                      <rect x={x} y={y} width="7" height="7" />
+                      <rect x={x + 1} y={y + 1} width="5" height="5" className={styles.previewQrGap} />
+                      <rect x={x + 2} y={y + 2} width="3" height="3" />
+                    </g>
+                  ))}
+                  <path d={noise} />
+                </svg>
               </div>
             </div>
-            <span className={card.state}>
-              <span className={card.dot} />
-              Active
-            </span>
-          </div>
 
-          <div className={card.codeArea}>
-            <div className={card.qrFrame}>
-              <svg className={styles.previewQr} viewBox="0 0 21 21" shapeRendering="crispEdges">
-                {[
-                  [0, 0],
-                  [14, 0],
-                  [0, 14],
-                ].map(([x = 0, y = 0]) => (
-                  <g key={`${x}-${y}`}>
-                    <rect x={x} y={y} width="7" height="7" />
-                    <rect x={x + 1} y={y + 1} width="5" height="5" className={styles.previewQrGap} />
-                    <rect x={x + 2} y={y + 2} width="3" height="3" />
-                  </g>
-                ))}
-                <path d={noise} />
-              </svg>
-            </div>
-          </div>
-
-          <div className={card.details}>
-            <div className={card.field}>
-              <span className={card.label}>Member</span>
-              <span className={card.name}>Your UTTSA Card</span>
-            </div>
-            <div className={card.pair}>
+            <div className={card.details}>
               <div className={card.field}>
-                <span className={card.label}>Member ID</span>
-                <span className={styles.previewPill} />
+                <span className={card.label}>Member</span>
+                <span className={card.name}>Your UTTSA Card</span>
               </div>
-              <div className={card.field}>
-                <span className={card.label}>Valid to</span>
-                <span className={`${styles.previewPill} ${styles.previewPillShort}`} />
+              <div className={card.pair}>
+                <div className={card.field}>
+                  <span className={card.label}>Member ID</span>
+                  <span className={styles.previewPill} />
+                </div>
+                <div className={card.field}>
+                  <span className={card.label}>Valid to</span>
+                  <span className={`${styles.previewPill} ${styles.previewPillShort}`} />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className={styles.previewGlare} style={glare} />
+            <div className={styles.previewGlare} style={glare} />
+          </div>
+          <div className={card.back}>
+            <BrandMark size="card" />
+            <div className={card.backShade} />
+            <div className={card.backGlare} />
+          </div>
         </div>
       </div>
     </div>

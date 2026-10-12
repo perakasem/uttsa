@@ -1,14 +1,12 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 
-import { hapticTick } from '../lib/haptics'
 import { StarburstPixels } from './Sparkles'
 import styles from './SparkleBursts.module.css'
 
 /* Not designed: a burst of pixel sparkles wherever the end of Rewards or Profile (or the
- * sign-in card's band) is tapped, flying out from the finger and blinking away, with a
- * haptic tick (lib/haptics). A small reward for scrolling to the bottom;
- * it takes no taps from anything (the bursts ignore the pointer) and does nothing under
- * reduced motion. A tap only: it bursts on release, and not at all once the finger has
+ * sign-in card's band) is tapped, flying out from the finger and blinking away. A small
+ * reward for scrolling to the bottom; it takes no taps from anything (the bursts ignore the
+ * pointer) and does nothing under reduced motion. A tap only: it bursts on release, and not at all once the finger has
  * moved past TAP_SLOP or the browser has taken the touch for a scroll (pointercancel).
  *
  * Renders the area itself (a <footer>, or the element `as` names) with `className`, around
@@ -84,7 +82,6 @@ export function SparkleBursts({
 
   function burst(event: PointerEvent<HTMLElement>) {
     if (reducedMotion() || !field.current) return
-    hapticTick()
     // Placed in percent of the field, which may reach past the area.
     const box = field.current.getBoundingClientRect()
     const added: Burst = {

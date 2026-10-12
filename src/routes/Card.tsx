@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
 import { QrCode } from '../components/QrCode'
+import { useRevealFlip } from '../components/revealFlip'
 import { Sparkles } from '../components/Sparkles'
 import { useSparkleTransition } from '../components/SparkleTransition'
 import { Alert, Unavailable, Waiting } from '../components/Status'
@@ -238,15 +239,17 @@ function restFoil(event: PointerEvent<HTMLElement>) {
  * tilting toward a finger and swaying on its own, with a soft sheen and the sign-in
  * sparkles round it.
  *
- * The back has no code, so the card never stays turned: it comes back on a tap, after
- * FLIP_BACK_MS, or when the app is put away, and the screen always opens on the code. A scan
- * still moves to the bill prompt either way. Tilt is written straight to the element, not
+ * It opens on the back and turns over to the code (useRevealFlip): when the app opens
+ * (sign-in included) and each time it comes back into view, but not when the Card tab is
+ * chosen again in the app. The back has no code, so the card
+ * never stays turned: a tap, or FLIP_BACK_MS, brings the code back. A scan still moves to
+ * the bill prompt either way. Tilt is written straight to the element, not
  * state, so moving a finger re-renders nothing (and makes no new QR). Reduced motion: the
  * faces swap without turning, and nothing sways. */
 const FLIP_BACK_MS = 8000
 
 function FlipCard({ children }: { children: ReactNode }) {
-  const [flipped, setFlipped] = useState(false)
+  const { flipped, setFlipped, round } = useRevealFlip('member-card')
   const tilt = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -255,13 +258,8 @@ function FlipCard({ children }: { children: ReactNode }) {
       return
     }
     const timer = setTimeout(() => setFlipped(false), FLIP_BACK_MS)
-    const onHide = () => document.visibilityState === 'hidden' && setFlipped(false)
-    document.addEventListener('visibilitychange', onHide)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onHide)
-    }
-  }, [flipped])
+    return () => clearTimeout(timer)
+  }, [flipped, setFlipped])
 
   function untilt() {
     const el = tilt.current
@@ -299,7 +297,7 @@ function FlipCard({ children }: { children: ReactNode }) {
     >
       {flipped && <Sparkles count={22} className={styles.flipSparkles} />}
       <div ref={tilt} className={styles.flipTilt}>
-        <div className={styles.flipper}>
+        <div key={round} className={styles.flipper}>
           <div className={styles.front} aria-hidden={flipped || undefined}>
             {children}
           </div>

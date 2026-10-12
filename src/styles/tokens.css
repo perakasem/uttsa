@@ -364,9 +364,9 @@
    * that. The ground's hue (--color-ground, 32°) taken dark, so it reads as the paper in
    * shadow rather than a blue cast on it. Sizes are the full card's: the turned card, and
    * so the blob, is shrunk by --scale-card-back. */
-  --color-card-backdrop: rgb(43 36 28 / 0.3);
+  --color-card-backdrop: rgb(43 36 28 / 0.2);
   --spread-card-backdrop: 2.25rem;
-  --blur-card-backdrop: 8rem;
+  --blur-card-backdrop: 10rem;
   --measure-form: 23.75rem;
   --measure-admin: 50rem;
 

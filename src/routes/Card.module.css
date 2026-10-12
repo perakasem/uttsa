@@ -42,28 +42,6 @@
   -webkit-tap-highlight-color: var(--color-shine-clear);
 }
 
-/* The dark blob behind the turned card (--color-card-backdrop), fading in with the turn:
- * the turned card's box, filled and with a wide box-shadow round it. A box-shadow, not a
- * blur filter: the filter was drawn coarser (and darker) while the fade ran, then snapped
- * to its settled look. Painted before the sparkles, so they twinkle over it. */
-.flipScene::before {
-  content: '';
-  position: absolute;
-  inset: var(--space-0);
-  z-index: -1;
-  pointer-events: none;
-  border-radius: var(--radius-card);
-  background: var(--color-card-backdrop);
-  box-shadow: 0 0 var(--blur-card-backdrop) var(--spread-card-backdrop) var(--color-card-backdrop);
-  transform: scale(var(--scale-card-back));
-  opacity: 0;
-  transition: opacity var(--duration-flip) var(--ease-flip);
-}
-
-.flipScene[data-flipped]::before {
-  opacity: 1;
-}
-
 /* Out past the card to the screen's edges and a little above and below it, as on sign-in. */
 .flipSparkles {
   inset: calc(var(--space-24) * -1) calc(var(--space-20) * -1);
@@ -120,17 +98,18 @@
   transition: visibility 0s linear var(--delay-flip-swap);
 }
 
+/* Turned by any ancestor's data-flipped: FlipCard's scene here, the sign-in preview there. */
 .back,
-.flipScene[data-flipped] .front {
+[data-flipped] .front {
   visibility: hidden;
 }
 
-.flipScene[data-flipped] .back {
+[data-flipped] .back {
   visibility: visible;
 }
 
 /* Only the face showing takes taps; the scene handles them. */
-.flipScene[data-flipped] .front,
+[data-flipped] .front,
 .back {
   pointer-events: none;
 }
@@ -146,6 +125,10 @@
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--color-ink);
+  /* The dark blob behind the turned card (--color-card-backdrop): the back's own shadow, so
+   * it turns and shrinks with the card and comes and goes with the back, never waiting at
+   * the card's resting place. */
+  box-shadow: 0 0 var(--blur-card-backdrop) var(--spread-card-backdrop) var(--color-card-backdrop);
   color: var(--color-on-ink);
   display: flex;
   flex-direction: column;
@@ -239,7 +222,6 @@
 @media (prefers-reduced-motion: reduce) {
   .flipper,
   .flipTilt,
-  .flipScene::before,
   .front,
   .back {
     transition: none;

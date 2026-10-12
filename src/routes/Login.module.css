@@ -51,6 +51,25 @@
   padding-block: var(--space-32);
   perspective: var(--perspective-card);
   touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: var(--color-shine-clear);
+  /* A picture of a card: nothing in it to select or long-press. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Tapped, it turns over to the member card's back (Card.module.css .front and .back), at
+ * the preview's size: the zoom is on the flipper, so both faces shrink alike. */
+.previewFlipper {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform var(--duration-flip) var(--ease-flip);
+  zoom: var(--zoom-card-preview);
+}
+
+.preview[data-flipped] .previewFlipper {
+  transform: rotateY(180deg);
 }
 
 .previewTilt {
@@ -73,7 +92,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .previewTilt {
+  .previewTilt,
+  .previewFlipper {
     transition: none;
   }
 
@@ -86,7 +106,6 @@
   position: relative;
   overflow: hidden;
   width: var(--size-card-phone);
-  zoom: var(--zoom-card-preview);
 }
 
 /* A decorative QR in the real one's colour, smaller than its footprint. */
