@@ -20,6 +20,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
+  /* More air between the photo row and the name: 16 of the header's gap plus this. */
+  margin-bottom: var(--space-8);
 }
 
 .avatar {
@@ -68,45 +70,21 @@
   stroke-linejoin: round;
 }
 
-/* The email, and opposite it the feedback button, which lines up under Sign out. */
-.emailRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-}
-
-.emailRow .email {
-  min-width: 0;
-}
-
-/* Not designed: the permanent feedback link. Type, not a chip, as "Add bill →" below: an
- * action on a grid page (HANDOFF.md "Containers"), the height of the email opposite. */
-.feedbackLink {
-  flex: none;
-  min-height: var(--space-24);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  color: var(--color-ink);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-
-/* The feedback prompt's action, inside its card: a chip. */
-.promptAction {
-  flex: none;
-  min-height: var(--space-24);
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-4) var(--space-10);
-  border-radius: var(--radius-8);
-  background: var(--color-chip);
-  color: var(--color-ink);
+/* Not designed: the permanent feedback link, a closing note under the membership figures:
+ * a small muted lead, the link as type, not a chip, as "Add bill →" below
+ * (HANDOFF.md "Containers"). */
+.feedbackNote {
+  /* Set apart: 16 of the header's gap plus this above, the header's 24 plus this below. */
+  margin-block: var(--space-8);
   font-size: var(--text-12);
+  color: var(--color-ink-muted);
+}
+
+.feedbackLink {
+  color: var(--color-ink);
   font-weight: var(--weight-semibold);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 /* Not designed: the one-time feedback prompt, as the card's bill explainer: a warm card,
@@ -138,11 +116,18 @@
   text-wrap: pretty;
 }
 
+/* The prompt's action as type, not a chip, as "Feedback →" and "Add bill →": Toronto blue,
+ * semibold, a trailing arrow; the size of the prompt's body above it. */
 .promptAction {
+  min-height: var(--space-24);
   margin-top: var(--space-4);
-  /* The size of the prompt's body above it. */
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-ink);
   font-size: var(--text-13);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
 }
 
 /* A bare X in the top-right corner, as the bill explainer's. */
@@ -203,7 +188,8 @@
  * equal columns (wider only if a value needs it) under a hairline, hairlines between them,
  * everything flush left on its column; a small uppercase label over a tabular value. */
 .figures {
-  margin: var(--space-0);
+  /* Close under the email, with the name: 6 of their gap plus this. */
+  margin: var(--space-6) var(--space-0) var(--space-0);
   display: grid;
   grid-template-columns: repeat(3, minmax(max-content, 1fr));
   border-top: var(--border-1) solid var(--color-rule-warm);

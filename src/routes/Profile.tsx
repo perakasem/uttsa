@@ -26,6 +26,7 @@ export default function Profile() {
   const rows = useCached(historyKey(member.id), () => listHistory(member.id))
   // Shared with /rewards: the partners there now, for "partners visited" out of a total.
   const rewards = useCached(REWARDS_KEY, listRewards)
+  const feedback = useFeedbackPrompt(member.id)
 
   if (rows === 'loading') return <Waiting />
   if (rows === 'error') return <Unavailable />
@@ -55,19 +56,22 @@ export default function Profile() {
         </div>
         <div className={styles.who}>
           <h1>{member.full_name}</h1>
-          {/* Not designed: the email, with the permanent feedback button opposite it, under
-           * Sign out. */}
-          <div className={styles.emailRow}>
-            <p className={styles.email}>{member.email}</p>
+          <p className={styles.email}>{member.email}</p>
+          <Membership member={member} partners={partnersVisited(rows, rewards)} />
+        </div>
+        {/* Not designed: the permanent feedback link, a closing note under the membership,
+         * once the one-time prompt below is gone (it asks the same). */}
+        {!feedback.open && (
+          <p className={styles.feedbackNote}>
+            Something not working?{' '}
             <a className={styles.feedbackLink} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
               Feedback <span aria-hidden="true">→</span>
             </a>
-          </div>
-        </div>
-        <Membership member={member} partners={partnersVisited(rows, rewards)} />
+          </p>
+        )}
       </header>
 
-      <FeedbackPrompt memberId={member.id} />
+      {feedback.open && <FeedbackPrompt onDismiss={feedback.dismiss} />}
 
       <div className={styles.historyHead}>
         <h2>History</h2>
@@ -96,11 +100,11 @@ export default function Profile() {
 }
 
 /* Not designed: a one-time prompt for feedback, as the bill explainer on the card: a warm
- * card with a close button, dismissed for good per member on this device. The button
- * beside the email stays after it is gone. */
+ * card with a close button, dismissed for good per member on this device. The feedback
+ * note under the membership takes its place once it is gone. */
 const FEEDBACK_DISMISSED_KEY = 'uttsa.feedbackDismissed.'
 
-function FeedbackPrompt({ memberId }: { memberId: string }) {
+function useFeedbackPrompt(memberId: string): { open: boolean; dismiss: () => void } {
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(FEEDBACK_DISMISSED_KEY + memberId) === null
@@ -108,7 +112,6 @@ function FeedbackPrompt({ memberId }: { memberId: string }) {
       return false
     }
   })
-  if (!open) return null
 
   function dismiss() {
     try {
@@ -119,6 +122,10 @@ function FeedbackPrompt({ memberId }: { memberId: string }) {
     setOpen(false)
   }
 
+  return { open, dismiss }
+}
+
+function FeedbackPrompt({ onDismiss }: { onDismiss: () => void }) {
   return (
     <section role="dialog" aria-labelledby="feedback-title" className={styles.prompt}>
       <h2 id="feedback-title" className={styles.promptTitle}>
@@ -128,9 +135,9 @@ function FeedbackPrompt({ memberId }: { memberId: string }) {
         Something not working? A partner you would like to see? Take one minute to help us improve this platform.
       </p>
       <a className={styles.promptAction} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-        Give us feedback
+        Give us feedback <span aria-hidden="true">→</span>
       </a>
-      <button type="button" className={styles.promptClose} onClick={dismiss} aria-label="Dismiss" title="Dismiss">
+      <button type="button" className={styles.promptClose} onClick={onDismiss} aria-label="Dismiss" title="Dismiss">
         <svg className={styles.promptCloseIcon} viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3 3l6 6M9 3l-6 6" />
         </svg>
