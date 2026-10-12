@@ -132,3 +132,10 @@ export async function partnerNames(): Promise<{ id: string; name: string }[]> {
   if (error) fail(error)
   return data
 }
+
+/* delete_redemption: one entry out of the log, for good (counts, export and the member's
+ * history with it). Admins only; no client writes redemptions any other way. */
+export async function deleteRedemption(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_redemption', { p_redemption_id: id })
+  if (error) throw new ApiError(error.message, error.code)
+}

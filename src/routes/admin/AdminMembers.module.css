@@ -101,6 +101,13 @@
   color: var(--color-ink);
 }
 
+/* Two lines in an ordinary cell, as the member cell stacks its name and email. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .memberEmail {
   font-size: var(--text-13);
   font-weight: var(--weight-regular);

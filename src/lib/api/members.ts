@@ -6,13 +6,29 @@ import { ApiError } from './auth'
 
 export type RosterMember = Pick<
   Database['public']['Tables']['members']['Row'],
-  'id' | 'member_code' | 'full_name' | 'email' | 'status' | 'expires_at' | 'created_at'
+  | 'id'
+  | 'member_code'
+  | 'full_name'
+  | 'preferred_name'
+  | 'email'
+  | 'status'
+  | 'level'
+  | 'institution'
+  | 'institution_other'
+  | 'major'
+  | 'marketing_consent_at'
+  | 'expires_at'
+  | 'created_at'
 >
+
+/* Everything the roster shows, including what they gave when they asked to join or set up. */
+const ROSTER_COLUMNS =
+  'id, member_code, full_name, preferred_name, email, status, level, institution, institution_other, major, marketing_consent_at, expires_at, created_at'
 
 export async function listMembers(): Promise<RosterMember[]> {
   const { data, error } = await supabase
     .from('members')
-    .select('id, member_code, full_name, email, status, expires_at, created_at')
+    .select(ROSTER_COLUMNS)
     .order('created_at', { ascending: false })
   if (error) throw new ApiError(error.message, error.code)
   return data
@@ -32,7 +48,7 @@ export async function updateMember(
       ...(changes.expiresAt !== undefined && { expires_at: changes.expiresAt }),
     })
     .eq('id', id)
-    .select('id, member_code, full_name, email, status, expires_at, created_at')
+    .select(ROSTER_COLUMNS)
     .single()
   if (error) throw new ApiError(error.message, error.code)
   return data

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Alert } from '../../components/Status'
-import { ALL, allLogRows, logPage, partnerNames, type LogFilters, type LogRow } from '../../lib/api/dashboard'
+import { ALL, allLogRows, deleteRedemption, logPage, partnerNames, type LogFilters, type LogRow } from '../../lib/api/dashboard'
 import { download } from '../../lib/csv'
 import { logCsv, METHOD_LABEL, RESULT_LABEL } from '../../lib/logExport'
 import { formatAmount } from '../../lib/money'
@@ -30,6 +30,8 @@ export default function AdminLog() {
   const [page, setPage] = useState<{ rows: LogRow[]; total: number } | null>(null)
   const [partners, setPartners] = useState<{ id: string; name: string }[]>([])
   const [loadError, setLoadError] = useState(false)
+  // Bumped after a delete, to read the page (and its total) again.
+  const [reloads, setReloads] = useState(0)
   const query: LogFilters = { ...filters, since: sinceFor(range) }
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function AdminLog() {
     return () => {
       cancelled = true
     }
-  }, [filters, range, offset])
+  }, [filters, range, offset, reloads])
 
   const set = (patch: Partial<Omit<LogFilters, 'since'>>) => {
     setFilters((f) => ({ ...f, ...patch }))
@@ -107,7 +109,16 @@ export default function AdminLog() {
       </div>
 
       {loadError && <Alert title="Couldn’t load the log">Reload the page to try again.</Alert>}
-      {page && <LogTable rows={page.rows} />}
+      {page && (
+        <LogTable
+          rows={page.rows}
+          onDeleted={() => {
+            // The last row on a later page: step back a page rather than show an empty one.
+            if (page.rows.length === 1 && offset > 0) setOffset(Math.max(0, offset - PAGE_SIZE))
+            else setReloads((n) => n + 1)
+          }}
+        />
+      )}
 
       {page && (
         <div className={styles.pager}>
@@ -164,8 +175,18 @@ function Filter({
 }
 
 /* Shared with the Overview. `compact` is the Overview's "Latest scans": no ID or link
- * columns. */
-export function LogTable({ rows, compact = false }: { rows: LogRow[]; compact?: boolean }) {
+ * columns. With `onDeleted` (the log page only), each row ends in Delete, confirmed in its
+ * own cell. */
+export function LogTable({
+  rows,
+  compact = false,
+  onDeleted,
+}: {
+  rows: LogRow[]
+  compact?: boolean
+  onDeleted?: () => void
+}) {
+  const columns = (compact ? 6 : 7) + (onDeleted ? 1 : 0)
   return (
     <div className={admin.tableScroll}>
       <table className={`${admin.table} ${styles.table}`}>
@@ -180,12 +201,13 @@ export function LogTable({ rows, compact = false }: { rows: LogRow[]; compact?: 
             <th scope="col" className={styles.num}>
               Bill
             </th>
+            {onDeleted && <th scope="col" aria-label="Actions" />}
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <td colSpan={compact ? 6 : 7} className={styles.empty}>
+              <td colSpan={columns} className={styles.empty}>
                 No redemptions yet.
               </td>
             </tr>
@@ -209,10 +231,56 @@ export function LogTable({ rows, compact = false }: { rows: LogRow[]; compact?: 
               <td className={r.method === 'self_reported' ? styles.self : undefined}>{METHOD_LABEL[r.method]}</td>
               <td className={r.result === 'valid' ? styles.valid : styles.rejected}>{RESULT_LABEL[r.result]}</td>
               <td className={`${styles.num} ${styles.small}`}>{r.billAmount === null ? '—' : formatAmount(r.billAmount)}</td>
+              {onDeleted && (
+                <td>
+                  <DeleteEntry row={r} onDeleted={onDeleted} />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/* Not designed: Delete at the end of a log row, as the roster's: it asks in place first.
+ * For an entry that should not count (a test scan, a mistaken lookup, a duplicate). */
+function DeleteEntry({ row, onDeleted }: { row: LogRow; onDeleted: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function remove() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await deleteRedemption(row.id)
+      onDeleted()
+    } catch {
+      setFailed(true)
+      setBusy(false)
+    }
+  }
+
+  if (!confirming) {
+    return (
+      <div className={admin.rowActions}>
+        <button type="button" className={admin.deleteButton} onClick={() => setConfirming(true)}>
+          Delete
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className={admin.rowActions} role="group" aria-label="Delete this entry?">
+      {failed && <span className={styles.small}>Couldn’t delete.</span>}
+      <button type="button" className={admin.deleteButton} disabled={busy} onClick={remove}>
+        {failed ? 'Try again' : 'Delete entry'}
+      </button>
+      <button type="button" className={admin.rowButton} disabled={busy} onClick={() => setConfirming(false)}>
+        Cancel
+      </button>
     </div>
   )
 }

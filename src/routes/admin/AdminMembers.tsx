@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } fr
 
 import { Alert } from '../../components/Status'
 import { deleteMember, inviteMember, listMembers, updateMember, type RosterMember } from '../../lib/api/members'
+import { institutionLabel, levelLabel } from '../../lib/institutions'
 import { expiresAtFromValidTo, formatValidTo, validToFromExpiresAt } from '../../lib/validTo'
 import styles from './AdminMembers.module.css'
 import { MemberImport } from './MemberImport'
@@ -87,6 +88,8 @@ export default function AdminMembers() {
               <thead>
                 <tr>
                   <th scope="col">Member</th>
+                  <th scope="col">Details</th>
+                  <th scope="col">Marketing</th>
                   <th scope="col">ID</th>
                   <th scope="col">Status</th>
                   <th scope="col">Valid to</th>
@@ -102,8 +105,33 @@ export default function AdminMembers() {
                       <tr>
                         <th scope="row">
                           <span className={styles.memberName}>{m.full_name}</span>
+                          {m.preferred_name && <span className={styles.memberEmail}>Goes by {m.preferred_name}</span>}
                           <span className={styles.memberEmail}>{m.email}</span>
                         </th>
+                        {/* Not designed: what they gave when they asked to join or set up.
+                         * Members from before those questions have none. */}
+                        <td className={styles.small}>
+                          {m.level && m.institution ? (
+                            <span className={styles.stack}>
+                              <span>
+                                {levelLabel(m.level)} · {institutionLabel(m.institution, m.institution_other)}
+                              </span>
+                              {m.major && <span className={styles.memberEmail}>{m.major}</span>}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className={styles.small}>
+                          {m.marketing_consent_at ? (
+                            <span className={styles.stack}>
+                              <span>Opted in</span>
+                              <span className={styles.memberEmail}>{formatConsent(m.marketing_consent_at)}</span>
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                         <td className={styles.small}>{m.member_code}</td>
                         <td className={`${styles.status} ${styles[status.tone]}`}>{status.label}</td>
                         <td className={styles.small}>{formatValidTo(m.expires_at)}</td>
@@ -126,7 +154,7 @@ export default function AdminMembers() {
                       </tr>
                       {editing?.id === m.id && (
                         <tr className={styles.editRow}>
-                          <td colSpan={6}>
+                          <td colSpan={8}>
                             <MemberEditor
                               member={m}
                               renew={editing.renew}
@@ -455,4 +483,11 @@ function summarise(members: RosterMember[]) {
     inactive: tones.filter((t) => t === 'off').length,
     invited: tones.filter((t) => t === 'pending').length,
   }
+}
+
+/* When they opted in to marketing email (the consent record), e.g. "12 Oct 2026". */
+function formatConsent(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Toronto' }).format(
+    new Date(iso),
+  )
 }

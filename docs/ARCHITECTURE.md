@@ -62,7 +62,7 @@ Enums: `member_level` is `undergrad`, `grad`, `alumni`. `institution` is `utsg`,
 | `admins` | None | None | Select |
 | `membership_requests` | None | None (writes only through `request_membership`) | Select all. Changes only through `decline_membership_request` and `invite-member` |
 
-No role has insert, update or delete on `redemptions` from the client.
+No role has insert, update or delete on `redemptions` from the client. Deleting goes through functions only: `undo_self_report` and `delete_self_report` for a member's own self-reports, `delete_redemption` for an admin.
 
 ## Functions
 
@@ -85,6 +85,7 @@ All are `security definer` with a fixed `search_path`.
 | `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked and `full_name`, `level`, `institution` (and `institution_other` when other) and `major` are set |
 | `request_membership(p_email, p_full_name, p_level, p_institution, p_institution_other, p_major)` | Applicant (anon) | Trims and lowercases the email and validates every field. Inserts a `pending` request unless the address is already a member or already pending. Returns `requested`, `pending`, `invited` (on the roster, setup not finished) or `member`, so the form can tell the applicant; this does confirm whether an address is on the roster. Refused past 30 new requests in 10 minutes across all callers |
 | `private.pending_digest(p_now)`, `private.send_pending_digest(p_now)` | pg_cron only | The daily pending-requests email (A7). The first composes it (null outside Toronto's 18:00 hour or with nothing pending); the second sends it through Resend's HTTP API with `pg_net`. Not reachable from any client |
+| `delete_redemption(p_redemption_id)` | Admin | Deletes one log entry, any kind, for good (counts, export and the member's history with it). The only write on `redemptions` an admin has |
 | `delete_partner(p_partner_id)` | Admin | Deletes a partner nobody has redeemed at, with its rewards, and returns `deleted`. One with redemptions is kept, so the log still names it, and deactivated instead (`active = false`: off /rewards, its scanner link stops verifying); returns `deactivated` |
 | `academic_year_end(p_now)` | Service role (invite-member) | The default end of an approved member's term: valid to the next 1 May in Toronto, stored as midnight starting 2 May |
 | `decline_membership_request(p_request_id)` | Admin | `pending` → `declined`, stamps `decided_at` and `decided_by`. Sends nothing |
@@ -147,7 +148,8 @@ Partners and rewards are created and edited on `/admin` (the Admin Partners scre
 - Generate and revoke partner links
 - Per partner: deactivate or reactivate (a plain update of `active` under `partners_update_admin`) and delete (`delete_partner`). The panel's "Member sees" preview is the member's own Rewards item, fed the draft
 - Dashboard from SQL views: `v_partner_summary` (valid redemptions by method, unique members, bills reported, mean bill) and `v_weekly` (valid redemptions per week per partner)
-- CSV export of `redemptions`
+- CSV export of `redemptions`, and Delete per log entry (`delete_redemption`), confirmed in place
+- The roster shows each member's details from joining or setup: preferred name, status, institution, major, and when they opted in to marketing email
 
 **Pending-requests email (A7).** `pg_cron` runs `private.send_pending_digest()` hourly (`pending-requests-digest`); it sends only in Toronto's 18:00 hour, so it stays at 6 pm across daylight saving, and only if a request is pending. It posts to Resend's API with `pg_net`, not through an Edge Function, so `invite-member` stays the only one. Its settings are Supabase Vault secrets; nothing is sent until the key and sender are set. Once per environment, in the SQL editor:
 

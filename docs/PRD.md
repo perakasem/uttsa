@@ -111,7 +111,7 @@ Every scan writes one row, including rejected scans, because rejections are the 
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | L1 | Admin dashboard: redemptions per partner, redemptions per week, unique members redeeming. Self-reported redemptions are counted separately from scanned ones. | P0 |
-| L2 | CSV export of the raw log. | P0 |
+| L2 | CSV export of the raw log. An admin can delete an entry that should not count (a test scan, a mistaken lookup). | P0 |
 | L3 | Partners see their own counts. | P1 |
 | L4 | After each valid scan, the member's card switches to a post-scan screen asking for the bill, skippable, with one line on why it matters: reported spend is what keeps the discounts negotiable. An onboarding popup explains the same thing once. Unanswered prompts stay available in history. Estimated spend per partner is the sampled average bill × redemption count, shown with its sample size and response rate, for deal renegotiation. | P1 for the estimate; the bill screen itself ships with M6 |
 

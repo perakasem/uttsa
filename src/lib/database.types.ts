@@ -244,6 +244,9 @@ isOneToOne: false
 "delete_partner":
 { Args: { "p_partner_id": string }; Returns: string
                            },
+"delete_redemption":
+{ Args: { "p_redemption_id": string }; Returns: undefined
+                           },
 "delete_self_report":
 { Args: { "p_redemption_id": string }; Returns: undefined
                            },
