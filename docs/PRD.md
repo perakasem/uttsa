@@ -37,7 +37,7 @@ P0 ships in the sprint. P1 ships only if P0 passes acceptance with time left.
 | M3 | Rewards list: each partner, its offer, and any terms. | P0 |
 | M4 | Redemption history: date, partner, reward. | P0 |
 | M5 | Installable to the home screen, and the card still renders with no connection. | P1 |
-| M6 | A "Redeemed" button on the card for when a partner honours the discount without scanning. The member picks the partner, the redemption is logged as self-reported, and the bill screen follows. That screen offers an undo, which removes the self-reported entry. A self-report can also be removed later from history; scanned and manual redemptions cannot. Self-reports are not capped. | P0 |
+| M6 | A "Redeemed" button on the card for when a partner honours the discount without scanning. The member picks the partner, the redemption is logged as self-reported, and the bill screen follows. That screen offers an undo, which removes the self-reported entry. Opened later from history, the same screen offers Remove instead, at any age; scanned and manual redemptions cannot be removed. Self-reports are not capped. | P0 |
 | M7 | Request membership: a public form asks for an email to send the setup link to (any address: setup connects whichever Google account they choose), full name, level, institution and major. On submit it says they will get an email to create their account once approved. That email is the same invite an admin-added member gets (M1). An address already on the roster, already approved but not set up, or already waiting is told so instead, and nothing new is stored (revised 2026-10-12: this means the form confirms whether an address is a member). | P0 |
 
 ### Partner portal

@@ -9,8 +9,11 @@
 // A bare name means <name>@uttsa.test. Admins land on /admin, everyone else on /, unless a
 // path is given.
 //
-// Only for an account that already exists: the admin API would otherwise create one (it is
-// not bound by enable_signup = false), so an unknown address is refused before asking.
+// Only for someone who has an account or is on the roster. The admin API creates an account
+// for any address it is given (it is not bound by enable_signup = false), so anyone else is
+// refused before asking. A roster member with no account yet (the seed members) gets one
+// from the link, bound to their row when it confirms, as an invite's link would. Refused,
+// it lists who you can use.
 
 import { execFileSync, execSync } from 'node:child_process'
 
@@ -37,13 +40,30 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(api)) {
 // Looked up through the database container, as the database tests' sql() helper does: the
 // auth schema is not reachable through the API. The address is a psql variable, never
 // spliced into the SQL.
-const exists = execFileSync(
-  'docker',
-  ['exec', '-i', 'supabase_db_uttsa', 'psql', '-U', 'postgres', '-At', '-v', `email=${email}`],
-  { input: "select count(*) from auth.users where lower(email) = lower(:'email');", encoding: 'utf8' },
-).trim()
-if (exists === '0') {
-  console.error(`No account for ${email}. Links are only made for existing accounts.`)
+function psql(query, vars = {}) {
+  const args = Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`])
+  return execFileSync('docker', ['exec', '-i', 'supabase_db_uttsa', 'psql', '-U', 'postgres', '-At', ...args], {
+    input: query,
+    encoding: 'utf8',
+  }).trim()
+}
+
+const known = psql(
+  `select (exists (select 1 from auth.users where lower(email) = lower(:'email'))
+       or exists (select 1 from public.members where email = lower(:'email')))::int;`,
+  { email },
+)
+if (known !== '1') {
+  // The database tests' throwaway accounts (@test.invalid) are left out.
+  const who = psql(`
+    select email || '  (' || kind || ')' from (
+      select u.email, 'admin' as kind from auth.users u join public.admins a on a.auth_user_id = u.id
+      union
+      select m.email, 'member, ' || m.status from public.members m
+    ) people
+    where email not like '%@test.invalid'
+    order by 1;`)
+  console.error(`No account or roster entry for ${email}. You can use:\n${who.replace(/^/gm, '  ')}`)
   process.exit(1)
 }
 

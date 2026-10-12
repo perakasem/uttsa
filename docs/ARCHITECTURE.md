@@ -74,7 +74,7 @@ All are `security definer` with a fixed `search_path`.
 | `lookup_member(p_member_code, p_partner_token)` | Scanner (anon) | Manual fallback. Same checks minus the signature. Logs `method = manual`. Limited to 10 calls per partner per minute |
 | `self_report(p_partner_id)` | Member | Inserts a `self_reported`, `valid` row for the caller's own member. Not capped. Returns the redemption id |
 | `undo_self_report(p_redemption_id)` | Member | Deletes the row if it is the caller's, is `self_reported`, and is under 10 minutes old |
-| `delete_self_report(p_redemption_id)` | Member | Deletes the caller's own `self_reported` row, at any age (Remove in history). Scans and manual lookups are refused |
+| `delete_self_report(p_redemption_id)` | Member | Deletes the caller's own `self_reported` row, at any age: Remove on the bill screen when it is opened from history, where Undo would be. Scans and manual lookups are refused |
 | `report_bill(p_redemption_id, p_amount)` | Member | Sets `bill_amount` on the caller's own redemption |
 | `create_partner_link(p_partner_id)` | Admin | Generates a random token, stores its hash (replacing any old one, which revokes it), returns the raw token once |
 | `scanner_partner(p_partner_token)` | Scanner (anon) | Returns the partner's name for a live link, or raises like `verify_scan` for a bad or revoked one. Logs nothing. Lets the scanner show whose it is and say "ask for a new link" on load |

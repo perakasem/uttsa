@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { Unavailable, Waiting } from '../components/Status'
-import { getRedemption, reportBill, undoSelfReport, type Redemption } from '../lib/api/redemptions'
+import { useAuth } from '../auth/AuthProvider'
+import { deleteSelfReport, getRedemption, listHistory, reportBill, undoSelfReport, type Redemption } from '../lib/api/redemptions'
+import { fetchInto, historyKey } from '../lib/cache'
 import { parseAmount } from '../lib/money'
 import { offer } from '../lib/offer'
 import styles from './Bill.module.css'
@@ -45,13 +47,19 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
   const location = useLocation()
   const back = (location.state as { from?: string } | null)?.from ?? '/'
   const [typed, setTyped] = useState(r.billAmount === null ? '' : r.billAmount.toFixed(2))
-  const [busy, setBusy] = useState<'saving' | 'undoing' | null>(null)
+  const [busy, setBusy] = useState<'saving' | 'undoing' | 'removing' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Opened from history on a bill already given: the same screen, worded as a correction.
   const editing = r.billAmount !== null
   const selfReported = r.method === 'self_reported'
-  const canUndo = selfReported && Date.now() - Date.parse(r.createdAt) < UNDO_WINDOW_MS
+  // Opened from history, a self-report can be removed at any age (delete_self_report).
+  // Straight after logging it, it is the 10-minute Undo (undo_self_report), as before.
+  const fromHistory = back === '/profile'
+  const canRemove = selfReported && fromHistory
+  const canUndo = selfReported && !fromHistory && Date.now() - Date.parse(r.createdAt) < UNDO_WINDOW_MS
+  const { state: auth } = useAuth()
+  const memberId = auth.status === 'signed-in' ? auth.member?.id : undefined
   const reward = rewardLabel(r)
   const time = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).format(
     new Date(r.createdAt),
@@ -87,6 +95,20 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
     }
   }
 
+  async function remove() {
+    setBusy('removing')
+    setError(null)
+    try {
+      await deleteSelfReport(r.id)
+      // Refresh history before going back to it, so the removed entry is not shown again.
+      if (memberId) await fetchInto(historyKey(memberId), () => listHistory(memberId)).catch(() => {})
+      navigate(back, { replace: true })
+    } catch {
+      setBusy(null)
+      setError('Couldn’t remove it. Check your connection and try again.')
+    }
+  }
+
   return (
     <main className={styles.screen}>
       {/* Not designed: the stacked lines, the time then the reward on the second, and a
@@ -110,6 +132,11 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
         {canUndo && (
           <button type="button" className={styles.undo} onClick={() => void undo()} disabled={busy !== null}>
             {busy === 'undoing' ? 'Undoing…' : 'Undo'}
+          </button>
+        )}
+        {canRemove && (
+          <button type="button" className={styles.undo} onClick={() => void remove()} disabled={busy !== null}>
+            {busy === 'removing' ? 'Removing…' : 'Remove'}
           </button>
         )}
       </div>
