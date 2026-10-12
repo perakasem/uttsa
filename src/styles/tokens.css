@@ -352,6 +352,8 @@
   --angle: 0deg;
   --reach: 1;
   --perspective-card: 50rem;
+  /* How far each face of the turning card sits out from its middle (FlipCard). */
+  --depth-card-face: 1px;
   /* The card's back (FlipCard in Card.tsx): turned over it is the sign-in preview's size,
    * the logo large in its middle. */
   --scale-card-back: var(--zoom-card-preview);

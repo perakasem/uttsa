@@ -90,26 +90,20 @@
 .front,
 .back {
   grid-area: 1 / 1;
-}
-
-/* Each face hides when turned away. On every element inside it too, not just the face:
- * iOS Safari applies it only to the element it is set on, so the front's own layers (the
- * draining bar, the glow) and the back's (grain, rim) would otherwise show through,
- * mirrored. No timed swap, so nothing can land a frame early or late. */
-.front,
-.back,
-.front *,
-.back *,
-.front *::before,
-.front *::after,
-.back::before,
-.back::after {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
 
-/* Turned by any ancestor's data-flipped: FlipCard's scene here, the sign-in preview there. */
-/* Only the face showing takes taps; the scene handles them. */
+/* The faces a hair apart, each pushed out on its own side: whichever faces the viewer is
+ * in front, so it covers anything of the other that iOS Safari draws through (the front's
+ * draining bar and glow, mirrored). In the same plane they fought, and Safari split the
+ * card down the middle between them once it tilted. */
+.front {
+  transform: translateZ(var(--depth-card-face));
+}
+
+/* Only the face showing takes taps; the scene handles them. Turned by any ancestor's
+ * data-flipped: FlipCard's scene here, the sign-in preview there. */
 [data-flipped] .front,
 .back {
   pointer-events: none;
@@ -122,7 +116,7 @@
 .back {
   position: relative;
   isolation: isolate;
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(var(--depth-card-face));
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--color-ink);
