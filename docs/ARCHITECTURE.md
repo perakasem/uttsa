@@ -3,6 +3,8 @@
 One React PWA on Supabase. The browser talks to Supabase directly. Anything that must be trusted runs in a Postgres function.
 
 ```
+Applicant (anon) ──rpc: request_membership──► Postgres (membership_requests)
+
 Member phone ──(Google session)──► Supabase Auth
      │  reads own rows (RLS), subscribes to own redemptions (Realtime)
      │  rpc: self_report, undo_self_report, report_bill
@@ -10,7 +12,7 @@ Member phone ──(Google session)──► Supabase Auth
   Postgres ◄── rpc: verify_scan, lookup_member ──(link token)── Partner scanner
      ▲
      └── Admin (Google session, in `admins`): table editor, /admin page,
-         Edge Function `invite-member` (service role)
+         Edge Function `invite-member` (service role; also approves requests)
 ```
 
 ## Rotating code
@@ -36,13 +38,16 @@ Cut line: if rotation is not working by gate 3, drop the window from the message
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| `members` | `id`, `auth_user_id` (nullable, unique), `member_code` (unique), `full_name`, `email` (unique), `status` (`invited`, `active`, `inactive`), `expires_at` (nullable), `created_at` | Leave room for portal fields. Do not put secrets here |
+| `members` | `id`, `auth_user_id` (nullable, unique), `member_code` (unique), `full_name`, `preferred_name` (nullable), `email` (unique), `status` (`invited`, `active`, `inactive`), `level` (`member_level`, nullable), `institution` (`institution`, nullable), `institution_other` (nullable), `major` (nullable), `marketing_consent_at` (nullable), `expires_at` (nullable), `created_at` | Leave room for portal fields. Do not put secrets here. The detail columns are nullable for members added before them; `complete_setup` requires them from now on. `marketing_consent_at` is the consent record (CASL): null means no consent |
+| `membership_requests` | `id`, `email`, `full_name`, `level`, `institution`, `institution_other` (nullable), `major`, `status` (`pending`, `approved`, `declined`), `member_id` (nullable fk, set on approval), `created_at`, `decided_at` (nullable), `decided_by` (nullable) | Requests never touch `members` until approved, so junk cannot reach the roster or create a secret. One pending request per email (partial unique index) |
 | `member_secrets` | `member_id` (pk, fk), `secret` (bytea) | Separate so `members` is safe to expose to its owner |
 | `partners` | `id`, `name`, `category` (nullable), `link_token_hash` (unique), `link_fingerprint` (generated: first 12 hex of the hash), `active`, `created_at` | Only the SHA-256 of the link token is stored. Clients can read the fingerprint, never the hash |
 | `rewards` | `id`, `partner_id`, `title`, `terms` (`text[]`, one chip each), `type` (default `flat_discount`), `active` | `type` exists so one-time rewards need no migration |
 | `reward_tiers` | `reward_id` (fk), `min_spend` (`numeric(10,2)`, inclusive), `discount_percent` (1–100); pk (`reward_id`, `min_spend`) | Discount by bill: "10% under $20, 15% from $20" is (0, 10), (20, 15). A flat discount is one tier from 0. Visible exactly when its reward is |
 | `redemptions` | `id`, `member_id` (nullable), `partner_id`, `reward_id` (nullable), `created_at`, `method` (`scan`, `manual`, `self_reported`), `result` (`valid`, `expired_code`, `inactive_member`, `unrecognised`), `bill_amount` (nullable), `bill_reported_at` (nullable), `link_fingerprint` (null only for self-reports) | Rejected scans are rows too. `link_fingerprint` records which partner link performed the scan, so it survives the link being replaced |
 | `admins` | `auth_user_id` (pk) | Membership in this table is the admin role |
+
+Enums: `member_level` is `undergrad`, `grad`, `alumni`. `institution` is `utsg`, `utm`, `utsc`, `tmu`, `york`, `ocad`, `george_brown`, `humber`, `seneca`, `centennial`, `other`; `institution_other` holds the name, required exactly when `institution = 'other'` (check constraint). A new institution is a migration adding an enum value.
 
 ## Row-level security
 
@@ -55,6 +60,7 @@ Cut line: if rotation is not working by gate 3, drop the window from the message
 | `reward_tiers` | Select where the reward is visible | None | All |
 | `redemptions` | Select own rows | None | Select all |
 | `admins` | None | None | Select |
+| `membership_requests` | None | None (writes only through `request_membership`) | Select all. Changes only through `decline_membership_request` and `invite-member` |
 
 No role has insert, update or delete on `redemptions` from the client.
 
@@ -73,9 +79,11 @@ All are `security definer` with a fixed `search_path`.
 | `scanner_partner(p_partner_token)` | Scanner (anon) | Returns the partner's name for a live link, or raises like `verify_scan` for a bad or revoked one. Logs nothing. Lets the scanner show whose it is and say "ask for a new link" on load |
 | `revoke_partner_link(p_partner_id)` | Admin | Clears the link hash: the old link stops working and none replaces it until one is generated |
 | `save_partner(p_partner_id, p_name, p_category, p_title, p_terms, p_tiers)` | Admin | Creates or edits a partner and its reward in one transaction. A changed reward is retired and replaced, never edited, so past redemptions keep theirs. `p_title` is built from the tiers by the admin screen |
-| `delete_member(p_member_id)` | Admin | Deletes a member with no redemptions and returns `deleted`. A member with redemptions is kept, so the log still names them: their `expires_at` is set to now (if later) and it returns `expired` |
-| `save_setup_details(p_full_name)` | Member (invited) | Sets the caller's own name while `invited` |
-| `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked |
+| `delete_member(p_member_id)` | Admin | Deletes a member with no redemptions, and their sign-in account unless it is an admin's, and returns `deleted`. Deleting the account releases the Google account they connected, which can only belong to one user, so they can join again. A member with redemptions is kept, so the log still names them: their `expires_at` is set to now (if later) and it returns `expired` |
+| `save_setup_details(p_full_name, p_preferred_name, p_level, p_institution, p_institution_other, p_major, p_marketing_opt_in)` | Member (invited) | Sets the caller's own details while `invited`. Opting in stamps `marketing_consent_at` with the time; opting out clears it |
+| `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked and `full_name`, `level`, `institution` (and `institution_other` when other) and `major` are set |
+| `request_membership(p_email, p_full_name, p_level, p_institution, p_institution_other, p_major)` | Applicant (anon) | Trims and lowercases the email and validates every field. Inserts a `pending` request unless the address is already a member or already pending. Returns `requested`, `pending`, `invited` (on the roster, setup not finished) or `member`, so the form can tell the applicant; this does confirm whether an address is on the roster. Refused past 30 new requests in 10 minutes across all callers |
+| `decline_membership_request(p_request_id)` | Admin | `pending` → `declined`, stamps `decided_at` and `decided_by`. Sends nothing |
 
 `verify_scan` rules:
 
@@ -87,9 +95,10 @@ All are `security definer` with a fixed `search_path`.
 
 **Members**
 
+0. Or an applicant asks first. `/join` calls `request_membership`, which stores a `pending` request and creates no account. An admin approves it on `/admin`: the page calls `invite-member` with the request id instead of a name and email. The function reads the request with the service role, refuses unless it is still `pending`, creates the member with the request's name and details, sends the invite as in step 1, then marks the request `approved` with its `member_id`. The rest is the same as an admin-added member.
 1. An admin adds a member. The `invite-member` Edge Function creates the `members` row (`invited`) and sends the Supabase invite email. A trigger on `members` generates the secret, so the secret never passes through the function and every insert path gets one.
-2. The link opens `/setup`, signed in. Clicking it confirms the email, which binds the row (`auth_user_id`) by a trigger, so `/setup` can read it under RLS. The member confirms their name (`save_setup_details`, saved before the redirect), then connects Google with `linkIdentity`. Back on `/setup`, `complete_setup` makes the row `active`; it refuses unless a Google identity is linked. Both functions act only on the caller's own `invited` row, so setup can never reactivate a deactivated member.
-3. Signups are disabled in Supabase Auth: accounts exist only through invites. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
+2. The link opens `/setup`, signed in. Clicking it confirms the email, which binds the row (`auth_user_id`) by a trigger, so `/setup` can read it under RLS. The member confirms their name and details, prefilled from the request when there was one (`save_setup_details`, saved before the redirect), then connects Google with `linkIdentity`. Back on `/setup`, `complete_setup` makes the row `active`; it refuses unless a Google identity is linked. Both functions act only on the caller's own `invited` row, so setup can never reactivate a deactivated member.
+3. Signups are disabled in Supabase Auth: accounts exist only through invites. A membership request is not an account; only approval makes one. Later sign-ins use `/login` with Google. A sign-in that matches no member row shows "not a member yet" and nothing else.
 4. No emailed sign-in link and no passwords: setup cannot finish without Google, so every active member can use it. A member who loses their Google account asks an organiser.
 
 Identity linking needs manual linking enabled in the Supabase auth settings. Check the current Supabase docs for `linkIdentity` before building `/setup`.
@@ -114,9 +123,10 @@ Signups are disabled, so on a fresh hosted project nothing creates that first ac
 | `/bill/:id` | Post-scan and post-self-report bill prompt, with skip, and undo for self-reports |
 | `/rewards` | Partners, offers, terms |
 | `/profile` | Name, email and sign-out, then own redemptions with a prompt on any that lack a bill amount |
-| `/setup`, `/login` | Account setup and sign-in |
+| `/join` | Public membership request form, then the "email when approved" message |
+| `/setup`, `/login` | Account setup (name and details, then Google) and sign-in. `/login` links to `/join` |
 | `/scan` | Partner scanner, verdict, manual lookup |
-| `/admin` | Add members (single and CSV), partner links, dashboard, CSV export |
+| `/admin` | Membership requests, add members (single and CSV), partner links, dashboard, CSV export |
 
 - **Card:** fetch the secret once after sign-in and keep it on the device. Recompute the QR on a timer aligned to the 30-second boundary. Generate with the `qrcode` package. Dark on white with a quiet zone.
 - **Scanner:** use the `qr-scanner` package, not the browser `BarcodeDetector`, which is not dependable on iPhones. Camera starts on load. The verdict is full screen and returns to scanning after a few seconds or a tap.
@@ -127,6 +137,7 @@ Signups are disabled, so on a fresh hosted project nothing creates that first ac
 
 Partners and rewards are created and edited on `/admin` (the Admin Partners screen, gate 4). The `/admin` page also does what the table editor cannot:
 
+- Membership requests: pending ones with their details; Approve (through `invite-member`) and Decline (`decline_membership_request`)
 - Add members, which must go through `invite-member`
 - Per member: rename, deactivate or reactivate, renew (a new valid-to date) and delete (`delete_member`). Rename, status and renew are plain updates under `members_update_admin`
 - Generate and revoke partner links
@@ -141,5 +152,5 @@ where $N$ is valid redemptions, $n$ the number with a bill amount, and $\bar{x}$
 
 ## Portability to the portal
 
-- `members` and Supabase Auth are the pieces the portal will reuse. Keep rewards-specific columns out of `members`.
+- `members` and Supabase Auth are the pieces the portal will reuse. Keep rewards-specific columns out of `members`. The detail columns and `membership_requests` are membership data, not rewards data, so they belong to the portable half.
 - Put rewards tables and functions in their own migration files so they read as one module.

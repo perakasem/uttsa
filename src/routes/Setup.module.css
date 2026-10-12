@@ -52,12 +52,169 @@
   font-weight: var(--weight-semibold);
 }
 
+/* As the search on Rewards: soft fill, warm ring instead of a border, 12 corners, and 16px
+ * text so iOS does not zoom on focus. */
 .input {
   min-height: var(--size-control-md);
   padding-inline: var(--space-14);
-  border-color: var(--color-line-input);
+  border: none;
   border-radius: var(--radius-12);
-  font-size: var(--text-15);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  font-size: var(--text-16);
+}
+
+.input:focus-visible,
+.input[aria-invalid='true'] {
+  outline: var(--border-2) solid var(--color-ink);
+  outline-offset: var(--space-0);
+}
+
+/* Invalid, the field keeps its shape and sits above the FieldNotice tucked under it, so the
+ * notice comes out from behind it. */
+.input[aria-invalid='true'] {
+  position: relative;
+  z-index: 1;
+}
+
+/* The institution list's wrapper carries it: the list is inside. */
+.selectWrap:has([aria-invalid='true']) {
+  z-index: 1;
+}
+
+/* Not designed: a fieldset laid out as the other fields, its legend as their labels. */
+fieldset.field {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: none;
+}
+
+legend.label {
+  margin-bottom: var(--space-6);
+  padding: var(--space-0);
+}
+
+/* "(optional)" after a label. */
+.optional {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+/* The institution list in the fields' style. Native appearance off, or Safari and iOS draw
+ * their own control and ignore the height, fill and padding; the chevron is drawn here
+ * instead, in the muted ink, as a mask so it takes the token colour. "Choose one" (the
+ * empty, invalid choice) is set in the placeholder colour. */
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.selectWrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--space-14);
+  width: var(--space-12);
+  height: var(--space-12);
+  translate: 0 -50%;
+  background: var(--color-ink-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+.select {
+  width: 100%;
+  appearance: none;
+  padding-right: var(--space-40);
+  text-overflow: ellipsis;
+}
+
+.select:invalid {
+  color: var(--color-placeholder);
+}
+
+.select option {
+  color: var(--color-ink);
+}
+
+/* Not designed: the level, three choices in a row, each a field-sized box in the fields'
+ * style with its label centred; the chosen one outlined as a focused field is. The radio
+ * itself is hidden (the outline shows the choice) so "Undergrad" fits a third of a phone. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.choice {
+  position: relative;
+  min-width: 0;
+  min-height: var(--size-control-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  font-size: var(--text-16);
+  cursor: pointer;
+}
+
+.choice:has(:checked),
+.choice:has(:focus-visible) {
+  outline: var(--border-2) solid var(--color-ink);
+  outline-offset: var(--space-0);
+}
+
+/* Still focusable and announced; just not drawn. */
+.choiceInput {
+  position: absolute;
+  inset: var(--space-0);
+  min-height: auto;
+  margin: var(--space-0);
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Not designed: the marketing opt-in, a round checkbox beside its sentence, centred on it. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-45);
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+}
+
+/* Drawn here, not by the browser: a Toronto blue ring, clear inside so the page shows
+ * through; ticked, a blue dot inside it, set off by a ring of the page's own ground. Still
+ * a real checkbox for keyboards and screen readers. */
+.checkInput {
+  flex: none;
+  appearance: none;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  min-height: auto;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  /* As thick as the fields' warm ring (--shadow-ring-warm). */
+  border: var(--border-1) solid var(--color-ink);
+  border-radius: var(--radius-round);
+  background: none;
+  cursor: pointer;
+}
+
+.checkInput:checked {
+  background: var(--color-ink);
+  box-shadow: inset 0 0 0 var(--space-3) var(--color-ground);
+}
+
+.checkInput:focus-visible {
+  outline: var(--border-2) solid var(--color-ink);
+  outline-offset: var(--space-2);
 }
 
 /* The email is fixed: tinted, borderless, with "Verified" beside it. */
@@ -94,6 +251,26 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
+}
+
+/* /join's actions, spaced as /login's: the button, then the line linking across. */
+.actionsPaired {
+  gap: var(--space-16);
+}
+
+/* The link in that line, as /login's "Ask to join →". */
+.footnoteLink {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* A note under a field. */
+.hint {
+  font-size: var(--text-13);
+  line-height: var(--leading-1-45);
+  color: var(--color-ink-muted);
 }
 
 .footnote {

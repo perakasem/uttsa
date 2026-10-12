@@ -1,6 +1,6 @@
 # Build plan
 
-Six gates, in order. At each gate: run the checks, report pass or fail for each, list anything under "Needs design", and stop until told to continue.
+Seven gates, in order. Gate 7 was added after P0 acceptance passed (PRD M7, A6). At each gate: run the checks, report pass or fail for each, list anything under "Needs design", and stop until told to continue.
 
 ## Gate 0: Scaffold
 
@@ -112,6 +112,35 @@ Checks
 - [ ] The export contains every row, including rejected scans
 - [ ] A 10-row CSV import creates 10 invited members and sends 10 emails
 - [ ] A non-admin Google account cannot open `/admin`
+
+## Gate 7: Membership requests and setup details
+
+Database first, as gate 1: functions and their tests before any screen calls them.
+
+- Migration: `member_level` and `institution` enums, the detail columns on `members`, `membership_requests` with its RLS, `request_membership`, `decline_membership_request`, the new `save_setup_details` signature, and `complete_setup` requiring the details
+- `invite-member` accepts a request id and approves it
+- `/join`: the request form and its confirmation
+- `/setup`: name and details (prefilled from a request), marketing opt-in, then Google
+- `/admin`: the Requests list with Approve and Decline
+- `/login` links to `/join`
+
+Checks (database tests)
+
+- [x] `request_membership` stores a `pending` request with a trimmed, lowercased email and creates no member and no auth user
+- [x] It returns `requested` for a new address, and `pending`, `invited` or `member` (storing nothing new) for one already waiting or on the roster
+- [x] It rejects a bad email, a blank name or major, and `other` without a name (or a name without `other`)
+- [x] It is refused past 30 requests in 10 minutes
+- [x] Anonymous and member callers cannot select, insert, update or delete `membership_requests` directly
+- [x] Approving through `invite-member` creates an `invited` member carrying the request's details, sends the invite, and marks the request `approved` with its `member_id`
+- [x] Approving a request that is not `pending` creates and sends nothing
+- [x] `decline_membership_request` declines a pending request and refuses members and anonymous callers
+- [x] `save_setup_details` saves every field; opting in stamps `marketing_consent_at`, opting out clears it
+- [x] `complete_setup` refuses until the required details are set, even with Google linked
+
+Checks (end to end)
+
+- [x] The PRD's membership request acceptance checks pass on a phone
+- [x] `/join`, the setup details and the Requests list match a reference screen, or are listed under "Needs design"
 
 ## After P0
 

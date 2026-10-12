@@ -16,6 +16,7 @@ import styles from './AdminLayout.module.css'
 const SECTIONS = [
   { to: '/admin', label: 'Overview' },
   { to: '/admin/members', label: 'Members' },
+  { to: '/admin/requests', label: 'Requests' },
   { to: '/admin/partners', label: 'Partners and rewards' },
   { to: '/admin/log', label: 'Redemption log' },
 ] as const

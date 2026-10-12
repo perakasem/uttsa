@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { anon, newAdmin, newMember, newPartner, service } from './support'
+import { randomUUID } from 'node:crypto'
+
+import { anon, newAdmin, newMember, newPartner, service, sql, uniqueEmail } from './support'
 
 async function memberRow(id: string) {
   const { data, error } = await service.from('members').select('id, status, expires_at').eq('id', id).maybeSingle()
@@ -72,6 +74,55 @@ describe('delete_member', () => {
     const admin = await newAdmin()
     const { error } = await admin.rpc('delete_member', { p_member_id: '00000000-0000-4000-8000-000000000000' })
     expect(error?.code).toBe('PT404')
+  })
+
+  it('deletes their sign-in account too, freeing their Google account for someone new', async () => {
+    const admin = await newAdmin()
+    const member = await newMember({ signedIn: true })
+    const google = `google-${randomUUID()}`
+    const identity = (user: string) =>
+      sql(
+        `insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+         values (:'pid', :'uid', jsonb_build_object('sub', :'pid'), 'google', now(), now());`,
+        { pid: google, uid: user },
+      )
+    identity(member.authUserId!)
+
+    const { data } = await admin.rpc('delete_member', { p_member_id: member.id })
+    expect(data).toBe('deleted')
+    expect(sql(`select count(*) from auth.users where id = :'id';`, { id: member.authUserId! })).toBe('0')
+    expect(sql(`select count(*) from auth.identities where provider_id = :'pid';`, { pid: google })).toBe('0')
+
+    // The same Google account can now be connected to a new member's account.
+    const { data: next } = await service.auth.admin.createUser({ email: uniqueEmail('rejoined'), email_confirm: true })
+    expect(() => identity(next.user!.id)).not.toThrow()
+  })
+
+  it('keeps the account of a member who is also an admin', async () => {
+    const admin = await newAdmin()
+    const other = await newAdmin()
+    const { data: who } = await other.auth.getUser()
+    const { data: row } = await service
+      .from('members')
+      .insert({ full_name: 'Admin Member', email: who.user!.email!, auth_user_id: who.user!.id })
+      .select('id')
+      .single()
+
+    const { data } = await admin.rpc('delete_member', { p_member_id: row!.id })
+    expect(data).toBe('deleted')
+    expect(sql(`select count(*) from auth.users where id = :'id';`, { id: who.user!.id })).toBe('1')
+    expect(await other.rpc('is_admin')).toMatchObject({ data: true })
+  })
+
+  it('keeps the account of a member with redemptions, who is expired instead', async () => {
+    const admin = await newAdmin()
+    const member = await newMember({ signedIn: true })
+    const partner = await newPartner()
+    await member.client!.rpc('self_report', { p_partner_id: partner.id })
+
+    const { data } = await admin.rpc('delete_member', { p_member_id: member.id })
+    expect(data).toBe('expired')
+    expect(sql(`select count(*) from auth.users where id = :'id';`, { id: member.authUserId! })).toBe('1')
   })
 
   it('raises PT403 for a signed-in member, and deletes nothing', async () => {

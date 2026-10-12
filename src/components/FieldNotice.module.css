@@ -1,0 +1,67 @@
+/* Toronto blue with ground-coloured text, as the hero card, padded in line with the field's
+ * text (14). */
+.notice {
+  margin: var(--space-0);
+  padding: var(--space-8) var(--space-14);
+  border-radius: var(--radius-12);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-1-4);
+  animation: emerge var(--duration-nav) var(--ease-nav) both;
+}
+
+/* A tab tucked under the field above. Out to the invalid field's navy outline (2, drawn
+ * outside it) on each side; its top runs up behind the field past the field's 6 gap
+ * (Setup.module.css .field) and the full depth of the outline's rounded corner (12 + 2), so
+ * its top edge is hidden behind the field's straight sides and only its straight edges show
+ * round the field's corners. Square on top for the same reason; rounded below to the
+ * outline's outer curve. Padded down by that depth so its text clears the field. Beneath
+ * the field in the stacking order (the invalid field is raised there), so it slides out
+ * from behind it. */
+.attached {
+  position: relative;
+  z-index: 0;
+  margin: calc((var(--space-6) + var(--radius-12) + var(--border-2)) * -1)
+    calc(var(--border-2) * -1) var(--space-0);
+  padding-top: calc(var(--space-8) + var(--radius-12) + var(--border-2));
+  padding-inline: calc(var(--space-14) + var(--border-2));
+  border-radius: var(--space-0) var(--space-0)
+    calc(var(--radius-12) + var(--border-2))
+    calc(var(--radius-12) + var(--border-2));
+}
+
+/* Slides down from behind the field. It starts a full height up; the clip hides whatever
+ * is above its resting top edge (which is itself behind the field), moving in step with the
+ * slide, so no part of it ever shows above the field, however tall the message. */
+@keyframes emerge {
+  from {
+    translate: 0 -100%;
+    clip-path: inset(100% var(--space-0) var(--space-0) var(--space-0));
+  }
+  to {
+    translate: 0 0;
+    clip-path: inset(var(--space-0));
+  }
+}
+
+/* Free-standing, there is nothing to come out from behind: it fades in instead. */
+.notice:not(.attached) {
+  animation-name: appear;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}

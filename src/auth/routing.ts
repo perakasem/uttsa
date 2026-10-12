@@ -81,6 +81,23 @@ export function decideSetup(state: AuthState): Decision<'form' | 'no-session'> {
   }
 }
 
+/* `/join`. Public: anyone not yet a member sees the request form, including a Google
+ * account that was refused at sign-in. Someone already on the roster is sent where they
+ * belong instead. */
+export function decideJoin(state: AuthState): Decision<'form'> {
+  switch (state.status) {
+    case 'loading':
+      return wait
+    case 'unavailable':
+    case 'signed-out':
+      return render('form')
+    case 'signed-in':
+      if (state.member?.status === 'invited') return redirect('/setup')
+      if (state.member) return redirect('/')
+      return render('form')
+  }
+}
+
 /* `/admin`. Signed-out and non-admin both see the admin sign-in; the second with the
  * "isn't an admin" alert. */
 export function decideAdmin(state: AuthState): Decision<'sign-in' | 'denied' | 'app'> {

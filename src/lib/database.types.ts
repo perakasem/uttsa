@@ -59,17 +59,37 @@ isOneToOne: true
                   ]
                 },"members": {
                   Row: {
-                    "auth_user_id": string | null,"created_at": string,"email": string,"expires_at": string | null,"full_name": string,"id": string,"member_code": string,"status": Database["public"]['Enums']["member_status"]
+                    "auth_user_id": string | null,"created_at": string,"email": string,"expires_at": string | null,"full_name": string,"id": string,"institution": Database["public"]['Enums']["institution"] | null,"institution_other": string | null,"level": Database["public"]['Enums']["member_level"] | null,"major": string | null,"marketing_consent_at": string | null,"member_code": string,"preferred_name": string | null,"status": Database["public"]['Enums']["member_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth_user_id"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string | null,"full_name": string,"id"?: string,"member_code"?: string,"status"?: Database["public"]['Enums']["member_status"]
+                    "auth_user_id"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string | null,"full_name": string,"id"?: string,"institution"?: Database["public"]['Enums']["institution"] | null,"institution_other"?: string | null,"level"?: Database["public"]['Enums']["member_level"] | null,"major"?: string | null,"marketing_consent_at"?: string | null,"member_code"?: string,"preferred_name"?: string | null,"status"?: Database["public"]['Enums']["member_status"]
                   }
                   Update: {
-                    "auth_user_id"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string | null,"full_name"?: string,"id"?: string,"member_code"?: string,"status"?: Database["public"]['Enums']["member_status"]
+                    "auth_user_id"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string | null,"full_name"?: string,"id"?: string,"institution"?: Database["public"]['Enums']["institution"] | null,"institution_other"?: string | null,"level"?: Database["public"]['Enums']["member_level"] | null,"major"?: string | null,"marketing_consent_at"?: string | null,"member_code"?: string,"preferred_name"?: string | null,"status"?: Database["public"]['Enums']["member_status"]
                   }
                   Relationships: [
                     
+                  ]
+                },"membership_requests": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string,"id": string,"institution": Database["public"]['Enums']["institution"],"institution_other": string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id": string | null,"status": Database["public"]['Enums']["request_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name": string,"id"?: string,"institution": Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level": Database["public"]['Enums']["member_level"],"major": string,"member_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"institution"?: Database["public"]['Enums']["institution"],"institution_other"?: string | null,"level"?: Database["public"]['Enums']["member_level"],"major"?: string,"member_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_requests_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"partners": {
                   Row: {
@@ -212,6 +232,9 @@ isOneToOne: false
 "current_member_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"decline_membership_request":
+{ Args: { "p_request_id": string }; Returns: undefined
+                           },
 "delete_member":
 { Args: { "p_member_id": string }; Returns: string
                            },
@@ -232,6 +255,9 @@ isOneToOne: false
 "report_bill":
 { Args: { "p_amount": number,"p_redemption_id": string }; Returns: undefined
                            },
+"request_membership":
+{ Args: { "p_email": string,"p_full_name": string,"p_institution": Database["public"]['Enums']["institution"],"p_institution_other": string,"p_level": Database["public"]['Enums']["member_level"],"p_major": string }; Returns: string
+                           },
 "revoke_partner_link":
 { Args: { "p_partner_id": string }; Returns: undefined
                            },
@@ -239,7 +265,7 @@ isOneToOne: false
 { Args: { "p_category": string,"p_name": string,"p_partner_id": string,"p_terms": (string)[],"p_tiers": Json,"p_title": string }; Returns: string
                            },
 "save_setup_details":
-{ Args: { "p_full_name": string }; Returns: undefined
+{ Args: { "p_full_name": string,"p_institution": Database["public"]['Enums']["institution"],"p_institution_other": string,"p_level": Database["public"]['Enums']["member_level"],"p_major": string,"p_marketing_opt_in": boolean,"p_preferred_name": string }; Returns: undefined
                            },
 "scanner_partner":
 { Args: { "p_partner_token": string }; Returns: string
@@ -263,7 +289,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "member_status": "invited"|"active"|"inactive","redemption_method": "scan"|"manual"|"self_reported","redemption_result": "valid"|"expired_code"|"inactive_member"|"unrecognised"
+            "institution": "utsg"|"utm"|"utsc"|"tmu"|"york"|"ocad"|"george_brown"|"humber"|"seneca"|"centennial"|"other","member_level": "undergrad"|"grad"|"alumni","member_status": "invited"|"active"|"inactive","redemption_method": "scan"|"manual"|"self_reported","redemption_result": "valid"|"expired_code"|"inactive_member"|"unrecognised","request_status": "pending"|"approved"|"declined"
           }
           CompositeTypes: {
             "scan_verdict": {
@@ -385,7 +411,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "member_status": ["invited", "active", "inactive"],"redemption_method": ["scan", "manual", "self_reported"],"redemption_result": ["valid", "expired_code", "inactive_member", "unrecognised"]
+            "institution": ["utsg", "utm", "utsc", "tmu", "york", "ocad", "george_brown", "humber", "seneca", "centennial", "other"],"member_level": ["undergrad", "grad", "alumni"],"member_status": ["invited", "active", "inactive"],"redemption_method": ["scan", "manual", "self_reported"],"redemption_result": ["valid", "expired_code", "inactive_member", "unrecognised"],"request_status": ["pending", "approved", "declined"]
           }
         }
 } as const

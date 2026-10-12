@@ -77,7 +77,8 @@ export async function inviteMember(input: InviteInput): Promise<InviteOutcome> {
   }
 }
 
-async function errorMessage(error: unknown): Promise<string> {
+/* The `{ error }` body an Edge Function sends back, or the client's own message. */
+export async function errorMessage(error: unknown): Promise<string> {
   const context = (error as { context?: Response } | null)?.context
   try {
     const body = (await context?.clone().json()) as { error?: string } | undefined

@@ -7,6 +7,7 @@ import AdminLog from './admin/AdminLog'
 import AdminMembers from './admin/AdminMembers'
 import AdminOverview from './admin/AdminOverview'
 import AdminPartners from './admin/AdminPartners'
+import AdminRequests from './admin/AdminRequests'
 import { AdminSignIn } from './admin/AdminSignIn'
 
 /* `/admin`: Google sign-in plus a row in `admins` (ARCHITECTURE "Auth"). Desktop-first,
@@ -20,6 +21,7 @@ export default function Admin() {
             <Routes>
               <Route index element={<AdminOverview />} />
               <Route path="members" element={<AdminMembers />} />
+              <Route path="requests" element={<AdminRequests />} />
               <Route path="partners" element={<AdminPartners />} />
               {/* Scanner links moved into each partner's panel; old bookmarks land there. */}
               <Route path="links" element={<Navigate to="/admin/partners" replace />} />

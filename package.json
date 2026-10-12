@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "gen:types": "supabase gen types typescript --local > src/lib/database.types.ts",
-    "test:db": "vitest run --config vitest.db.config.ts"
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "link": "node scripts/link.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

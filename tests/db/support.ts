@@ -117,8 +117,10 @@ export type TestMember = {
   client?: Client
 }
 
+/* `details: false` leaves out what setup asks for (level, institution, major), as for a
+ * member added before gate 7 or one who has not saved their details yet. */
 export async function newMember(
-  options: { status?: Status; expiresAt?: string | null; signedIn?: boolean } = {},
+  options: { status?: Status; expiresAt?: string | null; signedIn?: boolean; details?: boolean } = {},
 ): Promise<TestMember> {
   const email = `${unique('member')}@test.invalid`
   let authUserId: string | null = null
@@ -143,6 +145,7 @@ export async function newMember(
         status: options.status ?? 'active',
         expires_at: options.expiresAt ?? null,
         auth_user_id: authUserId,
+        ...(options.details !== false && { level: 'undergrad', institution: 'utsg', major: 'Test Studies' }),
       })
       .select('id')
       .single()

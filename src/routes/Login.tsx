@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { noticeOf, useAuth } from '../auth/AuthProvider'
 import { Guard } from '../auth/Guard'
@@ -57,7 +58,12 @@ function SignIn() {
           </Alert>
         )}
         <GoogleButton onClick={google} disabled={busy} />
-        <p className={styles.footnote}>Not registered yet? Ask a UTTSA organiser to add you.</p>
+        <p className={styles.footnote}>
+          Not a member yet?{' '}
+          <Link to="/join" className={styles.footnoteLink}>
+            Ask to join <span aria-hidden="true">→</span>
+          </Link>
+        </p>
       </div>
     </main>
   )
@@ -244,12 +250,19 @@ function NotAMember() {
       <Wordmark />
       <div className={styles.heading}>
         <h1>Not a member yet</h1>
-        <p className={styles.lede}>That Google account isn’t on the UTTSA member list. Ask a UTTSA organiser to add you.</p>
+        <p className={styles.lede}>
+          That Google account isn’t on the UTTSA member list. Ask to join, and an organiser will review your request.
+        </p>
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.secondary} onClick={another}>
           Use a different account
         </button>
+        <p className={styles.footnote}>
+          <Link to="/join" className={styles.footnoteLink}>
+            Ask to join <span aria-hidden="true">→</span>
+          </Link>
+        </p>
       </div>
     </main>
   )

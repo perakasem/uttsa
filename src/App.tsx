@@ -10,6 +10,7 @@ import { SparkleTransitionProvider } from './components/SparkleTransition'
 import Admin from './routes/Admin'
 import Bill from './routes/Bill'
 import Card from './routes/Card'
+import Join from './routes/Join'
 import Profile from './routes/Profile'
 import Login from './routes/Login'
 import NotFound from './routes/NotFound'
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
           <Route path="/setup" element={<><Grain /><Setup /></>} />
           <Route path="/login" element={<><Grain /><Login /></>} />
+          <Route path="/join" element={<><Grain /><Join /></>} />
           <Route path="/scan" element={<Scan />} />
           <Route path="/admin/*" element={<Admin />} />
           <Route path="*" element={<NotFound />} />

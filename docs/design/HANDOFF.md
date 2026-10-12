@@ -104,3 +104,6 @@ These are in the PRD but have no screen. Follow the existing patterns, or ask:
 - Partner monthly spend check-in (P6, P1 priority)
 - CSV import preview (A1)
 - Sign-out, and error, empty and loading states
+- Join form and its confirmation (M7)
+- Setup details: preferred name, level, institution, major, marketing opt-in (M1)
+- Admin membership requests (A6)

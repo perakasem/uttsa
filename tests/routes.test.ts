@@ -35,7 +35,7 @@ function declaredRoutes(): string[] {
 describe('routes match ARCHITECTURE', () => {
   it('reads the route table', () => {
     expect(documentedRoutes()).toContain('/scan')
-    expect(documentedRoutes().length).toBe(8)
+    expect(documentedRoutes().length).toBe(9)
   })
 
   it('declares every documented route', () => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Member } from '../lib/api/auth'
-import { decideAdmin, decideLogin, decideMemberArea, decideSetup, type AuthState } from './routing'
+import { decideAdmin, decideJoin, decideLogin, decideMemberArea, decideSetup, type AuthState } from './routing'
 
 function member(status: Member['status']): Member {
-  return { id: 'm', member_code: 'M-23456', full_name: 'N', email: 'n@x.co', status, expires_at: null, created_at: '2025-09-01T00:00:00Z' }
+  return { id: 'm', member_code: 'M-23456', full_name: 'N', email: 'n@x.co', status, expires_at: null, created_at: '2025-09-01T00:00:00Z', preferred_name: null, level: null, institution: null, institution_other: null, major: null, marketing_consent_at: null }
 }
 
 const loading: AuthState = { status: 'loading' }
@@ -59,6 +59,20 @@ describe('/setup', () => {
     ['inactive: setup cannot reactivate', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
   ])('%s', (_label, state, decision) => {
     expect(decideSetup(state)).toEqual(decision)
+  })
+})
+
+describe('/join', () => {
+  it.each([
+    ['signed out', signedOut, { kind: 'render', view: 'form' }],
+    ['Google account refused at sign-in', refused, { kind: 'render', view: 'form' }],
+    ['session with no roster row', signedIn(null), { kind: 'render', view: 'form' }],
+    ['unavailable: the form needs no session', unavailable, { kind: 'render', view: 'form' }],
+    ['invited', signedIn(member('invited')), { kind: 'redirect', to: '/setup' }],
+    ['active', signedIn(member('active')), { kind: 'redirect', to: '/' }],
+    ['inactive', signedIn(member('inactive')), { kind: 'redirect', to: '/' }],
+  ])('%s', (_label, state, decision) => {
+    expect(decideJoin(state)).toEqual(decision)
   })
 })
 

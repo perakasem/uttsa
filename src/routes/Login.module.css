@@ -330,6 +330,15 @@
   color: var(--color-ink-muted);
 }
 
+/* "Ask to join →": type, not a button, as the other inline actions (HANDOFF.md
+ * "Containers"). */
+.footnoteLink {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .secondary {
   min-height: var(--size-button);
   margin-top: var(--space-10);
