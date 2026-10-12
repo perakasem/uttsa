@@ -8,7 +8,7 @@ export function BrandMark({
   muted = false,
   onDark = false,
 }: {
-  size?: 'md' | 'lg' | 'xl' | 'xxl' | 'title'
+  size?: 'md' | 'lg' | 'xl' | 'xxl' | 'title' | 'card'
   muted?: boolean
   onDark?: boolean
 }) {

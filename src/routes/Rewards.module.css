@@ -10,7 +10,7 @@
 .header {
   margin: var(--space-0) var(--space-16) var(--space-16);
   padding-bottom: var(--space-16);
-  border-bottom: var(--border-1) solid var(--color-edge-warm);
+  border-bottom: var(--border-1) solid var(--color-rule-warm);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -43,6 +43,9 @@
  * takes the slack the nav's auto margin would have, so the logo stays centred. */
 .end {
   flex: 1 0 auto;
+  /* The sparkles fill it, behind the logo. */
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -66,15 +69,24 @@
 
 /* A strict two-column grid: everything on the left (name, category, tiers, terms) stays in
  * the left column on every row, so no left text ever runs under the discount's column. The
- * discount shares the name's baseline. */
+ * discount is centred on the name. The discount's column is as wide as the discount, up to
+ * half the card; the name's takes the rest. So a short discount leaves the name (and the
+ * open details) the card's full width left of it, and a long name and a long reward title
+ * meet halfway rather than one squeezing the other. Only the closed card's content sizes them: the open
+ * details are contained (.category, .termsRow > *), so opening a card cannot move its
+ * discount or toggle. */
 .item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: first baseline;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  /* Centred, not on a baseline: on a one-line card the name sits level with the discount
+   * and the toggle's disc, which is taller than the name. */
+  align-items: center;
   column-gap: var(--space-16);
   /* Tight from the name to the tiers; the terms rule adds its own space (.termsRow). */
   row-gap: var(--space-4);
   padding: var(--space-16);
+  /* As tall as a one-line card with the toggle's disc, so cards without terms match. */
+  min-height: calc(var(--space-16) * 2 + var(--size-toggle-disc));
   border-radius: var(--radius-12);
   background: var(--color-surface-soft);
   box-shadow: var(--shadow-ring-warm);
@@ -83,20 +95,42 @@
   overflow-wrap: anywhere;
 }
 
+/* A card with terms has a third column, the toggle, to the right of the discount. Sized
+ * max-content, so it is exactly the toggle's width, at the right edge. */
+.withTerms {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%) max-content;
+  cursor: pointer;
+}
+
+/* The discount (or title) and the toggle sit on the name's row, centred on it. Columns are set too: with a row but no column, the grid would put the discount in the
+ * first free cell, the name's. */
+.discount,
+.title,
+.termsToggle {
+  grid-row: 1;
+  align-self: center;
+}
+
+.discount,
+.title {
+  grid-column: 2;
+}
+
 .who {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
 }
 
-/* In the open terms, on the "Terms" row in the discount's column, right-aligned. Capped
- * so a long category wraps instead of widening that column for the whole card. */
+/* In the open details, on the first label's row under the discount and toggle,
+ * right-aligned. Contained, so it wraps within those columns instead of widening them. */
 .category {
-  grid-column: 2;
+  grid-column: 2 / -1;
   grid-row: 1;
-  max-width: 40vw;
-  justify-self: end;
+  contain: inline-size;
   text-align: end;
   font-size: var(--text-14);
   color: var(--color-ink-muted);
@@ -116,7 +150,7 @@
 .percent,
 .off {
   font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-tight-1);
   line-height: var(--leading-1-1);
 }
@@ -128,24 +162,15 @@
 /* A reward with no tiers yet: its title, where the percent would be. */
 .title {
   justify-self: end;
-  max-width: 40vw;
   text-align: end;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-1-4);
-}
-
-.tiers {
-  grid-column: 1;
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
   line-height: var(--leading-1-4);
-  color: var(--color-ink-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
-/* Open terms: a rule across the card's full width; the subgrid keeps the list on the
- * card's left column, so it never runs under the discount. */
+/* Open details: a rule across the card's full width; the subgrid keeps the lists on the
+ * card's left column, so they never run under the discount. Each label and list takes the
+ * next row down. */
 .termsRow {
   grid-column: 1 / -1;
   margin-top: var(--space-12);
@@ -157,7 +182,6 @@
 
 .termsLabel {
   grid-column: 1;
-  grid-row: 1;
   margin-bottom: var(--space-4);
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
@@ -169,29 +193,34 @@
   display: none;
 }
 
-/* The toggle: a bare chevron in the card's bottom-right corner, its icon on the card's
- * padding lines. The tap target is the full corner square around it. */
-.withTerms {
-  position: relative;
-  cursor: pointer;
-  /* Room for the corner toggle under the discount when the card is a single line. */
-  min-height: calc(var(--space-16) * 2 + var(--size-tap));
-}
-
+/* The toggle: a chevron on a warm disc, right of the discount, the disc on the card's
+ * right padding line and 8 from the discount. The tap target is the full square around the
+ * disc; its negative margins keep it from adding height or space to the card. */
 .termsToggle {
-  position: absolute;
-  right: var(--space-0);
-  bottom: var(--space-0);
+  grid-column: 3;
+  position: relative;
   width: var(--size-tap);
   min-height: var(--size-tap);
   height: var(--size-tap);
+  margin-block: calc((var(--size-toggle-disc) - var(--size-tap)) / 2);
+  margin-inline: calc((var(--size-toggle-disc) - var(--size-tap)) / 2 - var(--space-8))
+    calc((var(--size-toggle-disc) - var(--size-tap)) / 2);
   padding: var(--space-0);
-  border-radius: var(--radius-12);
+  border-radius: var(--radius-round);
   background: none;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.termsToggle::before {
+  content: '';
+  position: absolute;
+  width: var(--size-toggle-disc);
+  height: var(--size-toggle-disc);
+  border-radius: var(--radius-round);
+  background: var(--color-chip);
 }
 
 .termsToggle:hover {
@@ -206,6 +235,7 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  position: relative;
   transition: transform var(--duration-nav) var(--ease-nav);
 }
 
@@ -215,7 +245,6 @@
 
 .terms {
   grid-column: 1;
-  grid-row: 2;
   margin: var(--space-0);
   padding: var(--space-0);
   list-style: none;
@@ -225,6 +254,21 @@
   font-size: var(--text-14);
   line-height: var(--leading-1-4);
   color: var(--color-ink-muted);
+}
+
+/* The open details take the column widths the closed card set, never widen them: each
+ * is laid out at its column's width and wraps there. */
+.termsRow > * {
+  contain: inline-size;
+}
+
+/* Space between the discount list and the terms label under it. */
+.terms + .termsLabel {
+  margin-top: var(--space-12);
+}
+
+.tierList {
+  font-variant-numeric: tabular-nums;
 }
 
 /* One term per line, a bullet hanging in its own track so wrapped lines align with the

@@ -16,9 +16,15 @@ const UNDO_WINDOW_MS = 10 * 60 * 1000
 
 export default function Bill() {
   const { id } = useParams<{ id: string }>()
-  const [redemption, setRedemption] = useState<Redemption | null | 'loading' | 'error'>('loading')
+  // The card hands over the redemption it fetched during the scan transition, so the
+  // prompt shows at once instead of loading.
+  const handed = (useLocation().state as { redemption?: Redemption } | null)?.redemption
+  const [redemption, setRedemption] = useState<Redemption | null | 'loading' | 'error'>(
+    handed && handed.id === id ? handed : 'loading',
+  )
 
   useEffect(() => {
+    if (handed?.id === id) return
     let cancelled = false
     getRedemption(id!)
       .then((r) => !cancelled && setRedemption(r))
@@ -26,7 +32,7 @@ export default function Bill() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, handed])
 
   if (redemption === 'loading') return <Waiting />
   if (redemption === 'error') return <Unavailable />
@@ -42,6 +48,8 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
   const [busy, setBusy] = useState<'saving' | 'undoing' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Opened from history on a bill already given: the same screen, worded as a correction.
+  const editing = r.billAmount !== null
   const selfReported = r.method === 'self_reported'
   const canUndo = selfReported && Date.now() - Date.parse(r.createdAt) < UNDO_WINDOW_MS
   const reward = rewardLabel(r)
@@ -80,38 +88,34 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
   }
 
   return (
-    <main className={`${styles.screen} ${selfReported ? styles.selfReported : ''}`}>
-      {selfReported ? (
-        <div className={styles.logged}>
-          <div className={styles.loggedText}>
-            <span className={styles.loggedTitle}>
-              Logged at {r.partnerName}
-              {reward && ` · ${reward}`}
-            </span>
-            <span className={styles.loggedMeta}>Self-reported · {time}</span>
-          </div>
-          {canUndo && (
-            <button type="button" className={styles.undo} onClick={() => void undo()} disabled={busy !== null}>
-              {busy === 'undoing' ? 'Undoing…' : 'Undo'}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className={styles.redeemed}>
-          <svg className={styles.tick} viewBox="0 0 18 18" aria-hidden="true">
-            <circle cx="9" cy="9" r="8.25" />
-            <path d="M5.2 9.3l2.5 2.4 5-5.2" />
-          </svg>
-          <span className={styles.redeemedText}>
-            <span className={styles.redeemedAt}>Redeemed at {r.partnerName}</span>
+    <main className={styles.screen}>
+      {/* Not designed: the stacked lines, the time then the reward on the second, and a
+       * self-report set the same way as a scan (its own design had a card with smaller
+       * text), with Undo on the right. The tick spans the two lines' lettering. */}
+      <div className={styles.redeemed}>
+        <svg className={styles.tick} viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="9" cy="9" r="8.25" />
+          <path d="M5.2 9.3l2.5 2.4 5-5.2" />
+        </svg>
+        <span className={styles.redeemedText}>
+          <span className={styles.redeemedAt}>
+            {selfReported ? 'Logged' : 'Redeemed'} at {r.partnerName}
+          </span>
+          <span className={styles.redeemedMeta}>
+            {selfReported && 'Self-reported · '}
+            {time}
             {reward && ` · ${reward}`}
           </span>
-          <span className={styles.time}>{time}</span>
-        </div>
-      )}
+        </span>
+        {canUndo && (
+          <button type="button" className={styles.undo} onClick={() => void undo()} disabled={busy !== null}>
+            {busy === 'undoing' ? 'Undoing…' : 'Undo'}
+          </button>
+        )}
+      </div>
 
       <form id="bill" className={styles.form} onSubmit={submit}>
-        <h1 className={styles.title}>What was the bill?</h1>
+        <h1 className={styles.title}>{editing ? 'Edit the bill' : 'What was the bill?'}</h1>
 
         <div className={styles.field}>
           <label htmlFor="bill-amount" className={styles.label}>
@@ -147,16 +151,16 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
 
         <p className={styles.why}>
           Reported spend shows partners what members bring in, and{' '}
-          {selfReported ? 'helps us keep these discounts possible.' : <b>helps us keep these discounts possible.</b>}
+          <b>helps us keep these discounts possible.</b>
         </p>
       </form>
 
       <div className={styles.actions}>
         <button type="button" className={styles.skip} onClick={() => navigate(back, { replace: true })} disabled={busy !== null}>
-          Skip
+          {editing ? 'Cancel' : 'Skip'}
         </button>
         <button type="submit" form="bill" className={styles.submit} disabled={busy !== null}>
-          {busy === 'saving' ? 'Saving…' : 'Submit'}
+          {busy === 'saving' ? 'Saving…' : editing ? 'Save' : 'Submit'}
         </button>
       </div>
     </main>

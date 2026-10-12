@@ -19,7 +19,11 @@
   content: '';
   position: absolute;
   inset: var(--space-0);
-  background: linear-gradient(
+  /* Ground with the screens' grain on it (window-anchored, as in Grain), faded in by the
+   * mask, so the grain carries on under the bar instead of stopping at a plain band. */
+  background: var(--image-grain) repeat fixed, var(--color-ground);
+  background-size: var(--size-grain), auto;
+  mask-image: linear-gradient(
     to bottom,
     var(--color-ground-clear),
     var(--color-ground)

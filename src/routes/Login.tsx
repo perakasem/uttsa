@@ -5,6 +5,8 @@ import { Guard } from '../auth/Guard'
 import { decideLogin } from '../auth/routing'
 import { BrandMark, Wordmark } from '../components/BrandMark'
 import { GoogleButton } from '../components/GoogleButton'
+import { SparkleBursts } from '../components/SparkleBursts'
+import { Sparkles } from '../components/Sparkles'
 import { Alert } from '../components/Status'
 import { signInWithGoogle } from '../lib/api/auth'
 import card from './Card.module.css'
@@ -43,10 +45,10 @@ function SignIn() {
         <p className={styles.lede}>Sign in to access your member card.</p>
       </div>
       {/* The sparkles stay in the card's band, clear of the heading and the buttons. */}
-      <div className={styles.previewArea}>
-        <Sparkles />
+      <SparkleBursts as="div" className={styles.previewArea} burstsClassName={styles.sparkles}>
+        <Sparkles count={26} className={styles.sparkles} />
         <CardPreview />
-      </div>
+      </SparkleBursts>
       <div className={styles.actions}>
         {failed && (
           <Alert title={noticeOf(state) === 'link-expired' ? 'That link has expired' : 'Sign-in didn’t finish'}>
@@ -157,57 +159,6 @@ function CardPreview() {
           <div className={styles.previewGlare} style={glare} />
         </div>
       </div>
-    </div>
-  )
-}
-
-/* Not designed: the sign-in background. Pixel sparkles, each a four-pixel starburst (one
- * pixel either side of an empty centre, a few with the centre lit), in the brand's blue
- * and red, blinking on their own clocks, in the band around the card preview. Placed at random once
- * per visit; decorative, behind the card, and still and faint under reduced motion. */
-const SPARKLE_COUNT = 26
-
-type Sparkle = { left: number; top: number; red: boolean; large: boolean; core: boolean; delay: number; period: number }
-
-function placeSparkles(): Sparkle[] {
-  return Array.from({ length: SPARKLE_COUNT }, () => ({
-    left: Math.random() * 100,
-    top: Math.random() * 100,
-    red: Math.random() < 0.35,
-    large: Math.random() < 0.3,
-    core: Math.random() < 0.25,
-    delay: Math.random() * 4000,
-    period: 2400 + Math.random() * 2600,
-  }))
-}
-
-function Sparkles() {
-  const [sparkles] = useState(placeSparkles)
-  return (
-    <div aria-hidden="true" className={styles.sparkles}>
-      {sparkles.map((s, i) => (
-        <svg
-          key={i}
-          viewBox="0 0 3 3"
-          shapeRendering="crispEdges"
-          className={`${styles.sparkle} ${s.red ? styles.sparkleRed : ''} ${s.large ? styles.sparkleLarge : ''}`}
-          style={{
-            left: `${s.left.toFixed(1)}%`,
-            top: `${s.top.toFixed(1)}%`,
-            // Pulled back by the same share of its own size, so one placed at 100% sits
-            // flush inside the edge rather than hanging over it and being clipped.
-            transform: `translate(-${s.left.toFixed(1)}%, -${s.top.toFixed(1)}%)`,
-            animationDelay: `-${Math.round(s.delay)}ms`,
-            animationDuration: `${Math.round(s.period)}ms`,
-          }}
-        >
-          <rect x="1" y="0" width="1" height="1" />
-          <rect x="0" y="1" width="1" height="1" />
-          <rect x="2" y="1" width="1" height="1" />
-          <rect x="1" y="2" width="1" height="1" />
-          {s.core && <rect x="1" y="1" width="1" height="1" />}
-        </svg>
-      ))}
     </div>
   )
 }

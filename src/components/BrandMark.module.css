@@ -34,6 +34,12 @@
   height: var(--space-64);
 }
 
+/* Alone in the middle of the card's back. */
+.card {
+  width: var(--size-mark-card);
+  height: var(--size-mark-card);
+}
+
 /* Beside a screen title (/login): the title's own size, so the two read as one line. */
 .title {
   width: var(--title-size);

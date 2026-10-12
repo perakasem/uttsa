@@ -165,6 +165,20 @@ describe('admins', () => {
     expect(data!.status).toBe('inactive')
   })
 
+  it('can rename a member and renew their membership', async () => {
+    const admin = await newAdmin()
+    const member = await newMember({ expiresAt: '2025-04-30T03:59:59+00:00' })
+    const renewed = '2027-04-30T03:59:59+00:00'
+    const { error } = await admin
+      .from('members')
+      .update({ full_name: 'Renamed Member', expires_at: renewed })
+      .eq('id', member.id)
+    expect(error).toBeNull()
+    const { data } = await service.from('members').select('full_name, expires_at').eq('id', member.id).single()
+    expect(data!.full_name).toBe('Renamed Member')
+    expect(Date.parse(data!.expires_at!)).toBe(Date.parse(renewed))
+  })
+
   it('cannot insert members directly: that path skips the invite (A1)', async () => {
     const admin = await newAdmin()
     const { error } = await admin.from('members').insert({ full_name: 'x', email: 'x@test.invalid' })

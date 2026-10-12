@@ -1,18 +1,21 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
 import { QrCode } from '../components/QrCode'
+import { Sparkles } from '../components/Sparkles'
+import { useSparkleTransition } from '../components/SparkleTransition'
 import { Alert, Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { forgetSecret, loadSecret } from '../lib/api/card'
-import { onTillRedemption, selfReport } from '../lib/api/redemptions'
+import { getRedemption, onTillRedemption, selfReport, type Redemption } from '../lib/api/redemptions'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { cardState, type CardState } from '../lib/cardState'
 import { codeAt, onEachWindow, WINDOW_SECONDS, windowAt } from '../lib/code'
 import { offer } from '../lib/offer'
+import { matchesPartner } from '../lib/search'
 import { formatValidTo } from '../lib/validTo'
 import styles from './Card.module.css'
 
@@ -31,11 +34,23 @@ export default function Card() {
   const navigate = useNavigate()
 
   // A valid scan at the till moves the card to the bill prompt (ARCHITECTURE "Live
-  // prompt"). Only while the card is open, and only for a card that can be scanned.
+  // prompt"), through the sparkle transition (not designed). Only while the card is open,
+  // and only for a card that can be scanned. A second scan mid-transition is ignored.
+  const sparkleTo = useSparkleTransition()
   useEffect(() => {
     if (card.kind !== 'active') return
-    return onTillRedemption(member.id, (id) => navigate(`/bill/${id}`))
-  }, [card.kind, member.id, navigate])
+    return onTillRedemption(member.id, (id) => {
+      // Fetched during the build-up and handed over, so the bill prompt is ready under the
+      // sparkles at the peak rather than blank while it loads. If it is not back by then,
+      // the prompt loads it as usual.
+      let fetched: Redemption | null = null
+      void getRedemption(id).then(
+        (r) => (fetched = r),
+        () => {},
+      )
+      sparkleTo(() => navigate(`/bill/${id}`, { state: fetched ? { redemption: fetched } : null }))
+    })
+  }, [card.kind, member.id, navigate, sparkleTo])
 
   if (card.kind === 'active' && params.has('redeem')) return <SelfReportPicker />
 
@@ -43,7 +58,9 @@ export default function Card() {
     <main className={styles.screen}>
       {card.kind === 'active' ? (
         <>
-          <ActiveCard member={member} />
+          <FlipCard>
+            <ActiveCard member={member} />
+          </FlipCard>
           <div className={styles.redeemRow}>
             <span className={styles.redeemPrompt}>Got the discount without a scan?</span>
             <Link to="/?redeem" className={styles.redeem}>
@@ -66,6 +83,7 @@ function SelfReportPicker() {
   const [partners, setPartners] = useState<PartnerReward[] | 'loading' | 'error'>('loading')
   const [logging, setLogging] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -93,6 +111,7 @@ function SelfReportPicker() {
   if (partners === 'loading') return <Waiting />
   if (partners === 'error') return <Unavailable />
 
+  const shown = partners.filter((p) => matchesPartner(p, query))
   return (
     <main className={styles.picker}>
       <div className={styles.pickerBar}>
@@ -103,6 +122,19 @@ function SelfReportPicker() {
       <header className={styles.pickerHeader}>
         <h1 className={styles.pickerTitle}>Where did you redeem?</h1>
         <p className={styles.pickerLede}>For when staff gave the discount without scanning.</p>
+        {/* Not designed: search, as on Rewards. */}
+        {partners.length > 0 && (
+          <input
+            type="search"
+            className={styles.pickerSearch}
+            placeholder="Search partners"
+            aria-label="Search partners"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            enterKeyHint="search"
+            autoComplete="off"
+          />
+        )}
       </header>
 
       {failed && (
@@ -111,29 +143,33 @@ function SelfReportPicker() {
         </div>
       )}
 
-      <ul className={styles.partners}>
-        {partners.map((p) => (
-          <li key={p.partnerId} className={styles.partnerItem}>
-            <button
-              type="button"
-              className={styles.partnerButton}
-              onClick={() => void log(p.partnerId)}
-              disabled={logging !== null}
-              aria-busy={logging === p.partnerId}
-            >
-              <span className={styles.partnerText}>
-                <span className={styles.partnerName}>{p.name}</span>
-                {p.category && <span className={styles.partnerCategory}>{p.category}</span>}
-              </span>
-              <span className={styles.partnerPct}>{logging === p.partnerId ? 'Logging…' : offer(p.tiers).headline}</span>
-              <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M4.5 2.5L8 6l-3.5 3.5" />
-              </svg>
-            </button>
-          </li>
-        ))}
-      </ul>
-
+      {shown.length > 0 && (
+        <ul className={styles.partners}>
+          {shown.map((p) => (
+            <li key={p.partnerId} className={styles.partnerItem}>
+              <button
+                type="button"
+                className={styles.partnerButton}
+                onClick={() => void log(p.partnerId)}
+                disabled={logging !== null}
+                aria-busy={logging === p.partnerId}
+              >
+                <span className={styles.partnerText}>
+                  <span className={styles.partnerName}>{p.name}</span>
+                  {p.category && <span className={styles.partnerCategory}>{p.category}</span>}
+                </span>
+                <span className={styles.partnerPct}>{logging === p.partnerId ? 'Logging…' : offer(p.tiers).headline}</span>
+                <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M4.5 2.5L8 6l-3.5 3.5" />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {partners.length > 0 && shown.length === 0 && (
+        <p className={styles.pickerNoMatch}>No partners match “{query.trim()}”.</p>
+      )}
     </main>
   )
 }
@@ -180,11 +216,117 @@ function BillExplainer({ memberId }: { memberId: string }) {
   )
 }
 
+/* Not designed: a soft glow that follows a finger dragged over the active card (an inactive
+ * one stays matte). The card never tilts, and the glow sits behind the QR's panel, so the
+ * code is never moved, skewed or covered. The finger's position goes straight to CSS
+ * variables, not state: no re-render, and no new QR, on every move. */
+function followFoil(event: PointerEvent<HTMLElement>) {
+  const card = event.currentTarget
+  const box = card.getBoundingClientRect()
+  card.style.setProperty('--foil-x', ((event.clientX - box.left) / box.width).toFixed(3))
+  card.style.setProperty('--foil-y', ((event.clientY - box.top) / box.height).toFixed(3))
+  card.dataset.touched = ''
+}
+
+function restFoil(event: PointerEvent<HTMLElement>) {
+  delete event.currentTarget.dataset.touched
+}
+
+/* Not designed: the card's back. Tapping the card (anywhere but the code) turns it over, as
+ * a payment card in a banking app: the back is a metal card with the logo alone on it, the card
+ * shrunk to the sign-in preview's size, and it moves as that preview does, more gently:
+ * tilting toward a finger and swaying on its own, with a soft sheen and the sign-in
+ * sparkles round it.
+ *
+ * The back has no code, so the card never stays turned: it comes back on a tap, after
+ * FLIP_BACK_MS, or when the app is put away, and the screen always opens on the code. A scan
+ * still moves to the bill prompt either way. Tilt is written straight to the element, not
+ * state, so moving a finger re-renders nothing (and makes no new QR). Reduced motion: the
+ * faces swap without turning, and nothing sways. */
+const FLIP_BACK_MS = 8000
+
+function FlipCard({ children }: { children: ReactNode }) {
+  const [flipped, setFlipped] = useState(false)
+  const tilt = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!flipped) {
+      untilt()
+      return
+    }
+    const timer = setTimeout(() => setFlipped(false), FLIP_BACK_MS)
+    const onHide = () => document.visibilityState === 'hidden' && setFlipped(false)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [flipped])
+
+  function untilt() {
+    const el = tilt.current
+    if (!el) return
+    el.style.transform = ''
+    delete el.dataset.tilting
+  }
+
+  function follow(event: PointerEvent<HTMLDivElement>) {
+    const el = tilt.current
+    if (!flipped || !el) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - box.left) / box.width
+    const y = (event.clientY - box.top) / box.height
+    el.style.transform = `rotateX(${((0.5 - y) * 10).toFixed(2)}deg) rotateY(${((x - 0.5) * 12).toFixed(2)}deg)`
+    el.style.setProperty('--foil-x', x.toFixed(3))
+    el.style.setProperty('--foil-y', y.toFixed(3))
+    el.dataset.tilting = ''
+  }
+
+  function toggle(event: MouseEvent<HTMLDivElement>) {
+    if ((event.target as Element).closest('[data-no-flip]') && !flipped) return
+    setFlipped((f) => !f)
+  }
+
+  return (
+    <div
+      className={styles.flipScene}
+      data-flipped={flipped || undefined}
+      onClick={toggle}
+      onPointerMove={follow}
+      onPointerDown={follow}
+      onPointerLeave={untilt}
+      onPointerCancel={untilt}
+    >
+      {flipped && <Sparkles count={22} className={styles.flipSparkles} />}
+      <div ref={tilt} className={styles.flipTilt}>
+        <div className={styles.flipper}>
+          <div className={styles.front} aria-hidden={flipped || undefined}>
+            {children}
+          </div>
+          <div className={styles.back} aria-hidden="true">
+            <BrandMark size="card" />
+            <div className={styles.backShade} />
+            <div className={styles.backGlare} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ActiveCard({ member }: { member: Member }) {
   const live = useLiveCode(member)
 
   return (
-    <section aria-label="Member card" className={`${styles.card} ${styles.active}`}>
+    <section
+      aria-label="Member card"
+      className={`${styles.card} ${styles.active}`}
+      onPointerMove={followFoil}
+      onPointerDown={followFoil}
+      onPointerLeave={restFoil}
+      onPointerCancel={restFoil}
+    >
+      <div className={styles.foilGlow} aria-hidden="true" />
       <CardHeader>
         <span className={styles.state}>
           <span className={styles.dot} aria-hidden="true" />
@@ -193,7 +335,8 @@ function ActiveCard({ member }: { member: Member }) {
       </CardHeader>
 
       <div className={styles.codeArea}>
-        <div className={styles.qrFrame}>
+        {/* A tap on the code never turns the card over (FlipCard). */}
+        <div className={styles.qrFrame} data-no-flip>
           {live.kind === 'ready' ? (
             <QrCode text={live.code} label="Member QR code" />
           ) : (

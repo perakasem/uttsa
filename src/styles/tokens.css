@@ -90,12 +90,12 @@
 
   /* Type --------------------------------------------------------------------------- */
 
-  /* Anuphan carries only the Thai subset (see fonts.css), so it sits after Switzer: Latin
-   * renders in Switzer, Thai falls through to Anuphan. No monospace anywhere. */
-  --font-sans: 'Switzer', 'Anuphan', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-thai: 'Anuphan', 'Switzer', system-ui, sans-serif;
+  /* Anuphan carries only the Thai subset (see fonts.css), so it sits after General Sans: Latin
+   * renders in General Sans, Thai falls through to Anuphan. No monospace anywhere. */
+  --font-sans: 'General Sans', 'Anuphan', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-thai: 'Anuphan', 'General Sans', system-ui, sans-serif;
   /* Screen titles on the member's phone screens. Thai falls through to Anuphan. Admin and
-   * the scanner keep Switzer titles. */
+   * the scanner keep General Sans titles. */
   --font-serif: 'Instrument Serif', 'Anuphan', Georgia, serif;
 
   /* What an h1 is set in. Member screens take the serif defaults; admin and the scanner
@@ -235,6 +235,13 @@
   /* The highlight that follows the pointer over the /login card preview, and its clear end. */
   --color-shine: rgb(255 255 255 / 0.18);
   --color-shine-clear: rgb(255 255 255 / 0);
+  /* The card's back: a softer highlight than the sign-in preview's. */
+  --color-shine-soft: rgb(255 255 255 / 0.09);
+  /* The glow under a finger on the active card. */
+  --color-foil-glow: rgb(255 255 255 / 0.12);
+  /* The finger's position over the active card, 0 to 1 (set by Card.tsx as it moves). */
+  --foil-x: 0.5;
+  --foil-y: 0.3;
   --shadow-list: 0 1px 2px rgb(7 50 91 / 0.06), 0 0 0 1px rgb(7 50 91 / 0.06);
 
   --opacity-dim: 0.72;
@@ -253,7 +260,11 @@
   --duration-nav: 200ms;
   /* The /login card preview's idle sway, one way. */
   --duration-sway: 6s;
+  --duration-burst: 800ms;
   --ease-nav: cubic-bezier(0.2, 0, 0, 1);
+  /* Turning the card over: quick off the mark, settling at the end. */
+  --duration-flip: 550ms;
+  --ease-flip: cubic-bezier(0.3, 0.7, 0.2, 1);
   /* The scanner's sweep line, down and back */
   --duration-sweep: 2.4s;
 
@@ -272,6 +283,8 @@
   --size-status-dot: 0.4375rem;
   --size-icon-sm: 1.125rem;
   --size-icon-xs: 0.75rem;
+  /* The terms toggle's warm disc on Rewards, inside its full tap target. */
+  --size-toggle-disc: 1.75rem;
   /* The closed admin sidebar, hugging the small mark: sidebar padding, the brand button's
    * padding and the 18px mark on each side, plus the 1px edge */
   --size-admin-rail: 4rem;
@@ -313,9 +326,43 @@
   /* A mask, not a colour: opaque in the middle, clear at the top and bottom, so the
    * sparkle band fades out at its ends. */
   --mask-fade-ends: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0) 8%, rgb(0 0 0) 92%, rgb(0 0 0 / 0));
+  /* A mask, not a colour: opaque everywhere. Two of them, one clipped to the content box,
+   * cut a border-width ring (the card back's lit edge). */
+  --mask-solid: linear-gradient(rgb(0 0 0) 0 0);
+  /* The member screens' background grain: a tiled fractal-noise texture, its faintness
+   * baked into the alpha so it can sit in any background stack. */
+  --image-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --size-grain: 10rem;
+  /* The card's back grain: the same noise as grey flecks either side of mid-grey, fully
+   * opaque, for a soft-light blend. Light flecks lighten and dark ones darken, so the ink
+   * reads matte without washing out. Its strength is --opacity-grain-card. */
+  --image-grain-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -0.5 2 0 0 0 -0.5 2 0 0 0 -0.5 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --opacity-grain-card: 0.6;
+  /* The metal's shading: lit toward the top-left corner, falling off to the bottom-right. */
+  --color-metal-lit: rgb(255 255 255 / 0.14);
+  --color-metal-shade: rgb(0 0 0 / 0.28);
+  /* The highlight caught on the top-left edge and corner: a bright rim, and a bloom inside it. */
+  --color-metal-rim: rgb(255 255 255 / 0.95);
+  --color-metal-bloom: rgb(255 255 255 / 0.4);
   --opacity-sparkle: 0.55;
   --opacity-sparkle-dim: 0.25;
+  /* The tap bursts at the end of Rewards and Profile: how far a spark flies, and for how
+   * long (SparkleBursts.tsx removes a burst after the same time). */
+  --size-burst-reach: 4.5rem;
+  --angle: 0deg;
+  --reach: 1;
   --perspective-card: 50rem;
+  /* The card's back (FlipCard in Card.tsx): turned over it is the sign-in preview's size,
+   * the logo large in its middle. */
+  --scale-card-back: var(--zoom-card-preview);
+  --size-mark-card: 6rem;
+  /* A dark blob behind the turned card, so its lit edge shows against the light ground: the
+   * card's own shape, a little larger than the shrunken card, blurred well past its edges.
+   * The ground's hue (--color-ground, 32°) taken dark, so it reads as the paper in shadow
+   * rather than a blue cast on it. */
+  --color-card-backdrop: rgb(43 36 28 / 0.3);
+  --scale-card-backdrop: 0.75;
+  --blur-card-backdrop: 8rem;
   --measure-form: 23.75rem;
   --measure-admin: 50rem;
 

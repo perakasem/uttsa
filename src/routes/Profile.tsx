@@ -3,12 +3,16 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
+import { SparkleBursts } from '../components/SparkleBursts'
+import { Sparkles } from '../components/Sparkles'
 import { Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
 import { listHistory, type Redemption } from '../lib/api/redemptions'
 import { historyKey, useCached } from '../lib/cache'
+import { FEEDBACK_URL } from '../lib/feedback'
 import { formatAmount } from '../lib/money'
 import { offer } from '../lib/offer'
+import { savedThisYear, type YearSavings } from '../lib/savings'
 import styles from './Profile.module.css'
 
 /* `/profile` — who is signed in, sign-out, and own redemptions with a prompt on any that
@@ -46,17 +50,26 @@ export default function Profile() {
         </div>
         <div className={styles.who}>
           <h1>{member.full_name}</h1>
-          <p className={styles.email}>{member.email}</p>
+          {/* Not designed: the email, with the permanent feedback button opposite it, under
+           * Sign out. */}
+          <div className={styles.emailRow}>
+            <p className={styles.email}>{member.email}</p>
+            <a className={styles.feedbackButton} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+              Feedback
+            </a>
+          </div>
         </div>
       </header>
 
+      <FeedbackPrompt memberId={member.id} />
+
       <div className={styles.historyHead}>
         <h2>History</h2>
-        <p className={styles.lede}>
-          {rows.length === 0
-            ? 'Nothing redeemed yet. Show your card at a partner.'
-            : `${rows.length} ${rows.length === 1 ? 'redemption' : 'redemptions'}.`}
-        </p>
+        {rows.length === 0 ? (
+          <p className={styles.lede}>Nothing redeemed yet. Show your card at a partner.</p>
+        ) : (
+          <Figures savings={savedThisYear(rows, new Date())} />
+        )}
       </div>
       <div className={styles.body}>
         {pending.length > 0 && (
@@ -93,7 +106,15 @@ export default function Profile() {
                         Add bill
                       </Link>
                     ) : (
-                      <span className={styles.bill}>Bill {formatAmount(r.billAmount)}</span>
+                      // Not designed: the bill is a link back to the bill screen, to correct it.
+                      <Link
+                        to={`/bill/${r.id}`}
+                        state={{ from: '/profile' }}
+                        className={`${styles.bill} ${styles.billEdit}`}
+                        aria-label={`Bill ${formatAmount(r.billAmount)}, edit`}
+                      >
+                        Bill {formatAmount(r.billAmount)}
+                      </Link>
                     )}
                   </div>
                 </li>
@@ -104,10 +125,86 @@ export default function Profile() {
       </div>
 
       {/* Not designed: the end of the page, as on Rewards. */}
-      <footer className={styles.end}>
+      <SparkleBursts className={styles.end}>
+        <Sparkles count={14} />
         <BrandMark size="xxl" />
-      </footer>
+      </SparkleBursts>
     </main>
+  )
+}
+
+/* Not designed: a one-time prompt for feedback, as the bill explainer on the card: a warm
+ * card with a close button, dismissed for good per member on this device. The button
+ * beside the email stays after it is gone. */
+const FEEDBACK_DISMISSED_KEY = 'uttsa.feedbackDismissed.'
+
+function FeedbackPrompt({ memberId }: { memberId: string }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(FEEDBACK_DISMISSED_KEY + memberId) === null
+    } catch {
+      return false
+    }
+  })
+  if (!open) return null
+
+  function dismiss() {
+    try {
+      localStorage.setItem(FEEDBACK_DISMISSED_KEY + memberId, '1')
+    } catch {
+      // Not stored: it shows again next time, which is the lesser problem.
+    }
+    setOpen(false)
+  }
+
+  return (
+    <section role="dialog" aria-labelledby="feedback-title" className={styles.prompt}>
+      <h2 id="feedback-title" className={styles.promptTitle}>
+        Tell us what you think
+      </h2>
+      <p className={styles.promptBody}>
+        Something not working? A partner you would like to see? Take one minute to help us improve this platform.
+      </p>
+      <a className={styles.promptAction} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+        Give us feedback
+      </a>
+      <button type="button" className={styles.promptClose} onClick={dismiss} aria-label="Dismiss" title="Dismiss">
+        <svg className={styles.promptCloseIcon} viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3 3l6 6M9 3l-6 6" />
+        </svg>
+      </button>
+    </section>
+  )
+}
+
+/* Not designed: the year in three figures, side by side on a ruled grid: redemptions, the
+ * amount saved, and how many of those redemptions have a bill (only those count toward the
+ * amount). The calendar year, as the month headings below. Saved is a dash until there is a
+ * bill to count, rather than a $0.00 that reads as nothing saved. */
+function Figures({ savings }: { savings: YearSavings }) {
+  const { year, cents, missing, redemptions } = savings
+  if (redemptions === 0) return <p className={styles.lede}>Nothing redeemed yet in {year}.</p>
+  const counted = redemptions - missing
+  return (
+    <>
+      <dl className={styles.figures}>
+        <div className={styles.figure}>
+          <dt className={styles.figureLabel}>Redemptions</dt>
+          <dd className={styles.figureValue}>{redemptions}</dd>
+        </div>
+        <div className={styles.figure}>
+          <dt className={styles.figureLabel}>Saved</dt>
+          <dd className={styles.figureValue}>{counted === 0 ? '–' : formatAmount(cents / 100)}</dd>
+        </div>
+        <div className={styles.figure}>
+          <dt className={styles.figureLabel}>Bills counted</dt>
+          <dd className={styles.figureValue}>
+            {counted}
+            <span className={styles.figureOf}>/{redemptions}</span>
+          </dd>
+        </div>
+      </dl>
+    </>
   )
 }
 

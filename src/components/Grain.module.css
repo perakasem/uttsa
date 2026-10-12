@@ -1,0 +1,11 @@
+/* Not designed: the member screens' background grain. Fixed to the window, so it covers
+ * the whole screen rather than main's phone-width column, and behind everything on it. The
+ * tile is anchored to the window too, so the grain in MemberNav's fade lines up with it. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--image-grain) repeat fixed;
+  background-size: var(--size-grain);
+}

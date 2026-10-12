@@ -73,6 +73,7 @@ All are `security definer` with a fixed `search_path`.
 | `scanner_partner(p_partner_token)` | Scanner (anon) | Returns the partner's name for a live link, or raises like `verify_scan` for a bad or revoked one. Logs nothing. Lets the scanner show whose it is and say "ask for a new link" on load |
 | `revoke_partner_link(p_partner_id)` | Admin | Clears the link hash: the old link stops working and none replaces it until one is generated |
 | `save_partner(p_partner_id, p_name, p_category, p_title, p_terms, p_tiers)` | Admin | Creates or edits a partner and its reward in one transaction. A changed reward is retired and replaced, never edited, so past redemptions keep theirs. `p_title` is built from the tiers by the admin screen |
+| `delete_member(p_member_id)` | Admin | Deletes a member with no redemptions and returns `deleted`. A member with redemptions is kept, so the log still names them: their `expires_at` is set to now (if later) and it returns `expired` |
 | `save_setup_details(p_full_name)` | Member (invited) | Sets the caller's own name while `invited` |
 | `complete_setup()` | Member (invited) | `invited` → `active` for the caller, only once Google is linked |
 
@@ -127,6 +128,7 @@ Signups are disabled, so on a fresh hosted project nothing creates that first ac
 Partners and rewards are created and edited on `/admin` (the Admin Partners screen, gate 4). The `/admin` page also does what the table editor cannot:
 
 - Add members, which must go through `invite-member`
+- Per member: rename, deactivate or reactivate, renew (a new valid-to date) and delete (`delete_member`). Rename, status and renew are plain updates under `members_update_admin`
 - Generate and revoke partner links
 - Dashboard from SQL views: `v_partner_summary` (valid redemptions by method, unique members, bills reported, mean bill) and `v_weekly` (valid redemptions per week per partner)
 - CSV export of `redemptions`

@@ -5,6 +5,15 @@
   gap: var(--space-0);
 }
 
+/* No overscroll bounce while sign-in is showing: the page is one fixed screen, and the
+ * bounce made it feel loose. The root scroller is the one that bounces, so it is set there,
+ * only while this screen is on the page. Scrolling still works when the screen is taller
+ * than the window. */
+:global(html):has(.screen),
+:global(body):has(.screen) {
+  overscroll-behavior: none;
+}
+
 /* The band between the heading and the actions that holds the card and its sparkles. It
  * takes all the free space, so the sparkles reach to within 16 of the heading and the
  * buttons, with the card centred in it. Its own stacking context, so the sparkles sit
@@ -19,63 +28,9 @@
   justify-content: center;
 }
 
-/* Out to the screen's edges (past main's 24 gutter), but only the band's height. The top
- * and bottom fade out, so the field tapers rather than stopping at a line. */
-.sparkles {
-  position: absolute;
+/* Out to the screen's edges (past main's 24 gutter), but only the band's height. */
+.previewArea > .sparkles {
   inset: var(--space-0) calc(var(--space-24) * -1);
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  mask-image: var(--mask-fade-ends);
-}
-
-.sparkle {
-  position: absolute;
-  width: var(--size-sparkle);
-  height: var(--size-sparkle);
-  fill: var(--color-ink);
-  opacity: 0;
-  /* Duration and delay are set inline, per sparkle. Stepped, so it blinks like pixels
-   * rather than fading. */
-  animation: twinkle 3s steps(1, end) infinite;
-}
-
-.sparkleRed {
-  fill: var(--color-red);
-}
-
-.sparkleLarge {
-  width: var(--size-sparkle-large);
-  height: var(--size-sparkle-large);
-}
-
-@keyframes twinkle {
-  0%,
-  55% {
-    opacity: 0;
-  }
-  60% {
-    opacity: var(--opacity-sparkle-dim);
-  }
-  70%,
-  80% {
-    opacity: var(--opacity-sparkle);
-  }
-  88% {
-    opacity: var(--opacity-sparkle-dim);
-  }
-  94%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sparkle {
-    animation: none;
-    opacity: var(--opacity-sparkle-dim);
-  }
 }
 
 .heading {

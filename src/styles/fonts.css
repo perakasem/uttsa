@@ -2,39 +2,16 @@
  * service worker precaches these with the app shell. Sources and licences:
  * public/fonts/README.md. */
 
+/* Variable font: one file serves every weight the app uses (400 to 700). */
 @font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/switzer-400.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'General Sans';
+  src: url('/fonts/general-sans-variable.woff2') format('woff2');
+  font-weight: 200 700;
   font-style: normal;
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/switzer-500.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/switzer-600.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/switzer-700.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Variable font: one file serves 400 and 500. Thai subset only — Latin is Switzer's. */
+/* Variable font: one file serves 400 and 500. Thai subset only — Latin is General Sans's. */
 @font-face {
   font-family: 'Anuphan';
   src: url('/fonts/anuphan-thai.woff2') format('woff2');

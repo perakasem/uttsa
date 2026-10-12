@@ -212,6 +212,9 @@ isOneToOne: false
 "current_member_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"delete_member":
+{ Args: { "p_member_id": string }; Returns: string
+                           },
 "generate_member_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

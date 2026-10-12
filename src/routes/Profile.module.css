@@ -5,7 +5,9 @@
 }
 
 .header {
-  padding: var(--space-0) var(--space-20) var(--space-24);
+  /* One 16 edge for the whole page, as on Rewards: header text, the rule, the history's
+   * text and its cards all start on it. */
+  padding: var(--space-0) var(--space-16) var(--space-24);
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
@@ -66,14 +68,123 @@
   stroke-linejoin: round;
 }
 
-/* A warm rule above, inset like the cards below it (16); the text keeps the header's 20. */
+/* The email, and opposite it the feedback button, which lines up under Sign out. */
+.emailRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.emailRow .email {
+  min-width: 0;
+}
+
+/* Not designed: the permanent feedback button. A chip, as "Add bill" below. */
+.feedbackButton,
+.promptAction {
+  flex: none;
+  min-height: var(--space-24);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-8);
+  background: var(--color-chip);
+  color: var(--color-ink);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+/* Not designed: the one-time feedback prompt, as the card's bill explainer: a warm card,
+ * inset like the history below it (16), above the rule. */
+.prompt {
+  position: relative;
+  margin: var(--space-0) var(--space-16) var(--space-24);
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.promptTitle {
+  /* As the "bills to add" banner on Profile, but medium: a note, not a call to act. */
+  font-size: var(--text-15);
+  font-weight: var(--weight-medium);
+  /* Clear of the close button in the corner. */
+  padding-right: var(--space-32);
+}
+
+.promptBody {
+  font-size: var(--text-13);
+  line-height: var(--leading-1-45);
+  text-wrap: pretty;
+}
+
+.promptAction {
+  margin-top: var(--space-4);
+  /* The size of the prompt's body above it. */
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+}
+
+/* The size of the email beside it. */
+.feedbackButton {
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+}
+
+/* A bare X in the top-right corner, as the bill explainer's. */
+.promptClose {
+  position: absolute;
+  top: var(--space-0);
+  right: var(--space-0);
+  width: var(--size-tap);
+  height: var(--size-tap);
+  min-height: var(--size-tap);
+  padding: var(--space-0);
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.promptClose:hover {
+  color: var(--color-ink);
+}
+
+.promptCloseIcon {
+  width: var(--size-icon-xs);
+  height: var(--size-icon-xs);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* A warm rule above, on the page's 16 edge, as the text and cards. */
 .historyHead {
   margin: var(--space-0) var(--space-16);
-  padding: var(--space-24) var(--space-4) var(--space-14);
-  border-top: var(--border-1) solid var(--color-edge-warm);
+  padding: var(--space-32) var(--space-0) var(--space-14);
+  border-top: var(--border-1) solid var(--color-rule-warm);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* Set as the screen titles (the name above, "Available Rewards"): the title serif and size. */
+.historyHead h2 {
+  font-family: var(--title-font);
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  line-height: var(--leading-1-05);
+  letter-spacing: var(--title-tracking);
 }
 
 .lede {
@@ -81,10 +192,66 @@
   color: var(--color-ink-muted);
 }
 
+/* Not designed: the year in three figures. A Swiss grid: three equal columns (wider only
+ * if an amount needs it) under a hairline, hairlines between them, everything flush left on
+ * its column; a small uppercase label over a large tabular figure. */
+.figures {
+  margin: var(--space-12) var(--space-0) var(--space-0);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  border-top: var(--border-1) solid var(--color-rule-warm);
+}
+
+.figure {
+  min-width: 0;
+  margin: var(--space-0);
+  padding: var(--space-10) var(--space-12) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.figure:first-child {
+  padding-left: var(--space-0);
+}
+
+.figure + .figure {
+  border-left: var(--border-1) solid var(--color-rule-warm);
+}
+
+.figureLabel {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-slight);
+  text-transform: uppercase;
+  line-height: var(--leading-1-35);
+  color: var(--color-ink-muted);
+}
+
+.figureValue {
+  margin: var(--space-0);
+  font-size: var(--text-26);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight-2);
+  line-height: var(--leading-1);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+/* "/12" after the bills counted: the same line, smaller and muted. */
+.figureOf {
+  font-size: var(--text-14);
+  letter-spacing: normal;
+  color: var(--color-ink-muted);
+}
+
 /* As on Rewards: the only space between the last card and the floating toggle, split
  * evenly around the logo, and taking any slack on a short page so it stays centred. */
 .end {
   flex: 1 0 auto;
+  /* The sparkles fill it, behind the logo. */
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,7 +265,9 @@
   gap: var(--space-18);
 }
 
+/* Clear of the figures above it: the head's 14 below them plus this. */
 .banner {
+  margin-top: var(--space-12);
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -148,7 +317,7 @@
 }
 
 .monthLabel {
-  padding: var(--space-0) var(--space-4);
+  padding: var(--space-0);
   font-size: var(--text-11);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-slight);
@@ -187,7 +356,7 @@
 
 .partner {
   font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-1-35);
 }
 
@@ -210,9 +379,24 @@
 
 .reward {
   font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-1-35);
+}
+
+/* A reported bill, tappable to edit: the same muted text, underlined in the warm rule so it
+ * reads as a link without shouting, on a full-height tap row. */
+.billEdit {
+  min-height: var(--space-24);
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-warm);
+  text-underline-offset: var(--space-3);
+}
+
+.billEdit:hover {
+  color: var(--color-ink);
 }
 
 .addBill {
@@ -224,6 +408,6 @@
   background: var(--color-chip);
   color: var(--color-ink);
   font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   text-decoration: none;
 }

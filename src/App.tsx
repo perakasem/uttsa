@@ -4,7 +4,9 @@ import { Outlet, Route, Routes, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { Guard } from './auth/Guard'
 import { decideMemberArea } from './auth/routing'
+import { Grain } from './components/Grain'
 import { MemberNav } from './components/MemberNav'
+import { SparkleTransitionProvider } from './components/SparkleTransition'
 import Admin from './routes/Admin'
 import Bill from './routes/Bill'
 import Card from './routes/Card'
@@ -20,25 +22,32 @@ import Setup from './routes/Setup'
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route element={<MemberArea><Tabs /></MemberArea>}>
-          <Route path="/" element={<Card />} />
-          <Route path="/rewards" element={<Rewards />} />
-          <Route path="/profile" element={<Profile />} />
-        </Route>
-        <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
-        <Route path="/setup" element={<Setup />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/scan" element={<Scan />} />
-        <Route path="/admin/*" element={<Admin />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <SparkleTransitionProvider>
+        <Routes>
+          <Route element={<MemberArea><Tabs /></MemberArea>}>
+            <Route path="/" element={<Card />} />
+            <Route path="/rewards" element={<Rewards />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+          <Route path="/bill/:id" element={<MemberArea><Bill /></MemberArea>} />
+          <Route path="/setup" element={<><Grain /><Setup /></>} />
+          <Route path="/login" element={<><Grain /><Login /></>} />
+          <Route path="/scan" element={<Scan />} />
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </SparkleTransitionProvider>
     </AuthProvider>
   )
 }
 
 function MemberArea({ children }: { children: ReactNode }) {
-  return <Guard decide={decideMemberArea}>{() => children}</Guard>
+  return (
+    <>
+      <Grain />
+      <Guard decide={decideMemberArea}>{() => children}</Guard>
+    </>
+  )
 }
 
 /* The three tabs share one MemberNav, outside the screens, so switching tabs keeps the bar

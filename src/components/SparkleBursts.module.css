@@ -1,0 +1,66 @@
+/* Behind the area's content (the logo), as the background sparkles are: z-index -1 in the
+ * area's own stacking context, and after them in the page, so over them. Never in the way
+ * of a tap. Faded at the top and bottom as they are, so a burst near an end tapers too. */
+.bursts {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: var(--mask-fade-ends);
+}
+
+/* A point at the tap; the sparks start on it. */
+.burst {
+  position: absolute;
+  width: var(--space-0);
+  height: var(--space-0);
+}
+
+/* Each spark flies out along its own angle, up to its share of the reach, and blinks off
+ * near the end, stepped like the background sparkles rather than fading. */
+.spark {
+  position: absolute;
+  left: var(--space-0);
+  top: var(--space-0);
+  width: var(--size-sparkle);
+  height: var(--size-sparkle);
+  fill: var(--color-ink);
+  animation:
+    fly var(--duration-burst) cubic-bezier(0.15, 0.7, 0.3, 1) both,
+    blink var(--duration-burst) steps(1, end) both;
+}
+
+.red {
+  fill: var(--color-red);
+}
+
+.large {
+  width: var(--size-sparkle-large);
+  height: var(--size-sparkle-large);
+}
+
+@keyframes fly {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--space-0)) rotate(calc(var(--angle) * -1));
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(calc(var(--size-burst-reach) * var(--reach)))
+      rotate(calc(var(--angle) * -1));
+  }
+}
+
+/* The background sparkles' levels: full at --opacity-sparkle, then a step down to the dim
+ * level before going out. */
+@keyframes blink {
+  0%,
+  70% {
+    opacity: var(--opacity-sparkle);
+  }
+  85% {
+    opacity: var(--opacity-sparkle-dim);
+  }
+  100% {
+    opacity: 0;
+  }
+}

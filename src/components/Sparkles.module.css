@@ -1,0 +1,57 @@
+/* The top and bottom fade out, so the field tapers rather than stopping at a line. */
+.sparkles {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: var(--mask-fade-ends);
+}
+
+.sparkle {
+  position: absolute;
+  width: var(--size-sparkle);
+  height: var(--size-sparkle);
+  fill: var(--color-ink);
+  opacity: 0;
+  /* Duration and delay are set inline, per sparkle. Stepped, so it blinks like pixels
+   * rather than fading. */
+  animation: twinkle 3s steps(1, end) infinite;
+}
+
+.red {
+  fill: var(--color-red);
+}
+
+.large {
+  width: var(--size-sparkle-large);
+  height: var(--size-sparkle-large);
+}
+
+@keyframes twinkle {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  60% {
+    opacity: var(--opacity-sparkle-dim);
+  }
+  70%,
+  80% {
+    opacity: var(--opacity-sparkle);
+  }
+  88% {
+    opacity: var(--opacity-sparkle-dim);
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle {
+    animation: none;
+    opacity: var(--opacity-sparkle-dim);
+  }
+}

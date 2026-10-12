@@ -1,0 +1,58 @@
+/* Over everything, the floating nav included. Taps pass through. */
+.overlay {
+  position: fixed;
+  inset: var(--space-0);
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Holds a sparkle's place and its on/off (set by SparkleTransition with the Web
+ * Animations API); the sparkle inside flickers. */
+.slot {
+  position: absolute;
+  opacity: 0;
+  line-height: 0;
+}
+
+.sparkle {
+  display: block;
+  width: var(--size-sparkle);
+  height: var(--size-sparkle);
+  /* Mostly lit at full strength, with a quick dip: on for most of each beat, so the crowd
+   * reads as dense and bright, not as the faint sign-in field.
+   * Duration and delay are set inline, per sparkle. */
+  animation: flicker 600ms steps(1, end) infinite;
+}
+
+.ink {
+  fill: var(--color-ink);
+}
+
+.accent {
+  fill: var(--color-red);
+}
+
+.light {
+  fill: var(--color-surface);
+}
+
+.large {
+  width: var(--size-sparkle-large);
+  height: var(--size-sparkle-large);
+}
+
+@keyframes flicker {
+  0%,
+  87% {
+    opacity: 1;
+  }
+  88%,
+  95% {
+    opacity: var(--opacity-sparkle);
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}

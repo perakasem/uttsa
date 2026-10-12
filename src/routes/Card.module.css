@@ -21,6 +21,244 @@
 .active {
   background: var(--color-ink);
   color: var(--color-on-ink);
+  /* The glow under a finger (ActiveCard in Card.tsx) paints between the fill and the content. */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* A vertical drag still scrolls the page; the glow follows until it does. */
+  touch-action: pan-y;
+}
+
+/* Not designed: the card's back (FlipCard in Card.tsx). The scene gives the turn its depth
+ * and holds the sparkles behind the card; the tilt wrapper takes the finger's tilt or the
+ * idle sway; the flipper turns over, shrinking a little. */
+.flipScene {
+  position: relative;
+  isolation: isolate;
+  perspective: var(--perspective-card);
+  /* A vertical drag still scrolls; any other drag tilts the turned card. */
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: var(--color-shine-clear);
+}
+
+/* The dark blob behind the turned card (--color-card-backdrop), fading in with the turn.
+ * Painted before the sparkles, so they twinkle over it. */
+.flipScene::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--radius-card);
+  background: var(--color-card-backdrop);
+  filter: blur(var(--blur-card-backdrop));
+  transform: scale(var(--scale-card-backdrop));
+  opacity: 0;
+  transition: opacity var(--duration-flip) var(--ease-flip);
+}
+
+.flipScene[data-flipped]::before {
+  opacity: 1;
+}
+
+/* Out past the card to the screen's edges and a little above and below it, as on sign-in. */
+.flipSparkles {
+  inset: calc(var(--space-24) * -1) calc(var(--space-20) * -1);
+  animation: appear var(--duration-flip) var(--ease-flip) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.flipTilt {
+  transform-style: preserve-3d;
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+/* Turned over and not under a finger: a gentler sway than the sign-in preview's, started
+ * half-way through (where it passes level), so the card settles from the turn into it
+ * rather than snapping to a tilted pose. */
+.flipScene[data-flipped] .flipTilt:not([data-tilting]) {
+  animation: sway var(--duration-sway) ease-in-out calc(var(--duration-sway) / -2) infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotateX(2deg) rotateY(-4deg);
+  }
+  to {
+    transform: rotateX(-2deg) rotateY(4deg);
+  }
+}
+
+.flipper {
+  /* Both faces in the one grid cell: the cell takes the taller of the two, which is always
+   * the front, so the back is the front's box exactly. */
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform var(--duration-flip) var(--ease-flip);
+}
+
+.flipScene[data-flipped] .flipper {
+  transform: rotateY(180deg) scale(var(--scale-card-back));
+}
+
+.front,
+.back {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Only the face showing takes taps; the scene handles them. */
+.flipScene[data-flipped] .front,
+.back {
+  pointer-events: none;
+}
+
+/* The back, as a metal card: the front's exact box (the grid cell the front sizes), its
+ * corners, the ink grained and shaded, lit from the top-left, where the edge catches a
+ * highlight. The logo alone in the middle, under every effect (shading, sheen, grain, rim)
+ * as if printed on the metal. */
+.back {
+  position: relative;
+  isolation: isolate;
+  transform: rotateY(180deg);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  text-align: center;
+}
+
+/* Grain over the whole back, logo included, so the metal and its print read matte rather
+ * than glossy. Soft-light, so it adds contrast without lifting the ink. */
+.back::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 3;
+  pointer-events: none;
+  background: var(--image-grain-card);
+  background-size: var(--size-grain);
+  mix-blend-mode: soft-light;
+  opacity: var(--opacity-grain-card);
+}
+
+/* The lit edge: a 1.5px rim round the card, bright at the top-left corner and gone
+ * before the far edges (the padding box shows the gradient, the content box is cut out). */
+.back::after {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  pointer-events: none;
+  z-index: 4;
+  border-radius: inherit;
+  padding: var(--border-1-5);
+  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) 60%);
+  -webkit-mask:
+    var(--mask-solid) content-box,
+    var(--mask-solid);
+  -webkit-mask-composite: xor;
+  mask:
+    var(--mask-solid) content-box exclude,
+    var(--mask-solid);
+}
+
+/* The metal's shading, over the logo: lit toward the top-left corner, where a bloom sits
+ * inside the lit edge, falling off to the bottom-right. */
+.backShade {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, var(--color-metal-bloom), var(--color-shine-clear) 50%),
+    linear-gradient(135deg, var(--color-metal-lit), var(--color-shine-clear) 45%, var(--color-metal-shade));
+}
+
+/* The sign-in preview's highlight: a sheen sweeping in time with the sway, or a spot under
+ * the finger while it tilts the card. Over the logo and the shading. */
+.backGlare {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    var(--color-shine-clear) 35%,
+    var(--color-shine-soft) 50%,
+    var(--color-shine-clear) 65%
+  );
+  background-size: 250% 250%;
+  animation: sheen var(--duration-sway) ease-in-out infinite alternate;
+}
+
+.flipTilt[data-tilting] .backGlare {
+  background: radial-gradient(
+    circle at calc(var(--foil-x) * 100%) calc(var(--foil-y) * 100%),
+    var(--color-shine-soft),
+    var(--color-shine-clear) 60%
+  );
+  animation: none;
+}
+
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper,
+  .flipTilt,
+  .flipScene::before {
+    transition: none;
+  }
+
+  .flipScene[data-flipped] .flipTilt:not([data-tilting]),
+  .backGlare,
+  .flipSparkles {
+    animation: none;
+  }
+}
+
+/* The soft glow under a finger. Behind every child (z-index -1 in the card's own stacking
+ * context), so the QR's cream panel stays on top of it, untouched. */
+.foilGlow {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at calc(var(--foil-x) * 100%) calc(var(--foil-y) * 100%),
+    var(--color-foil-glow),
+    var(--color-shine-clear) 55%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-nav) var(--ease-nav);
+}
+
+.active[data-touched] .foilGlow {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foilGlow {
+    transition: none;
+  }
 }
 
 .inactive {
@@ -232,7 +470,7 @@
 .label {
   font-size: var(--text-11);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps);
+  letter-spacing: var(--tracking-slight);
   text-transform: uppercase;
   line-height: var(--leading-1-35);
 }
@@ -332,7 +570,7 @@
   margin-top: var(--space-16);
   margin-bottom: var(--space-24);
   padding: var(--space-16);
-  border-radius: var(--radius-list);
+  border-radius: var(--radius-12);
   background: var(--color-surface-soft);
   box-shadow: var(--shadow-ring-warm);
   display: flex;
@@ -341,13 +579,15 @@
 }
 
 .explainerTitle {
-  font-size: var(--text-16);
+  /* As the "bills to add" banner on Profile, but medium: a note, not a call to act. */
+  font-size: var(--text-15);
+  font-weight: var(--weight-medium);
   /* Clear of the close button in the corner. */
   padding-right: var(--space-32);
 }
 
 .explainerBody {
-  font-size: var(--text-14);
+  font-size: var(--text-13);
   line-height: var(--leading-1-45);
   text-wrap: pretty;
 }
@@ -423,17 +663,41 @@
   color: var(--color-ink-muted);
 }
 
-.pickerAlert {
-  padding: var(--space-0) var(--space-16) var(--space-12);
+/* Not designed: search, styled as Rewards' (16px text so iOS does not zoom on focus). */
+.pickerSearch {
+  margin-top: var(--space-8);
+  width: 100%;
+  border: none;
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
+  font-size: var(--text-16);
 }
 
+.pickerSearch:focus-visible {
+  outline: var(--border-2) solid var(--color-ink);
+  outline-offset: var(--space-0);
+}
+
+.pickerNoMatch {
+  padding: var(--space-0) var(--space-20);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.pickerAlert {
+  padding: var(--space-0) var(--space-20) var(--space-12);
+}
+
+/* The warm card, as on Rewards and History: soft fill, warm hairline edge. */
 .partners {
   list-style: none;
-  margin: var(--space-0) var(--space-16);
+  /* Same inset as the search above (the header's 20px padding). */
+  margin: var(--space-0) var(--space-20);
   padding: var(--space-0) var(--space-16);
-  border-radius: var(--radius-list);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-list);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-soft);
+  box-shadow: var(--shadow-ring-warm);
 }
 
 .partnerItem + .partnerItem {
@@ -478,9 +742,10 @@
   color: var(--color-ink-muted);
 }
 
+/* Medium, as the discount on Rewards. */
 .partnerPct {
   flex: none;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 

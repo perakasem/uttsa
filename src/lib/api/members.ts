@@ -18,6 +18,35 @@ export async function listMembers(): Promise<RosterMember[]> {
   return data
 }
 
+/* Row actions on the roster. Renaming, (de)activating and renewing are plain updates:
+ * admins hold update on full_name, status and expires_at under members_update_admin. */
+export async function updateMember(
+  id: string,
+  changes: { fullName?: string; status?: 'active' | 'inactive'; expiresAt?: string | null },
+): Promise<RosterMember> {
+  const { data, error } = await supabase
+    .from('members')
+    .update({
+      ...(changes.fullName !== undefined && { full_name: changes.fullName.trim() }),
+      ...(changes.status !== undefined && { status: changes.status }),
+      ...(changes.expiresAt !== undefined && { expires_at: changes.expiresAt }),
+    })
+    .eq('id', id)
+    .select('id, member_code, full_name, email, status, expires_at, created_at')
+    .single()
+  if (error) throw new ApiError(error.message, error.code)
+  return data
+}
+
+/* delete_member: gone if they never redeemed; otherwise kept, with their membership ended
+ * now, so the redemption log still names them. */
+export async function deleteMember(id: string): Promise<'deleted' | 'expired'> {
+  const { data, error } = await supabase.rpc('delete_member', { p_member_id: id })
+  if (error) throw new ApiError(error.message, error.code)
+  if (data !== 'deleted' && data !== 'expired') throw new ApiError(`unexpected result: ${data}`)
+  return data
+}
+
 export type InviteInput = { fullName: string; email: string; expiresAt: string | null }
 
 export type InviteOutcome =

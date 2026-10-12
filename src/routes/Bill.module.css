@@ -5,11 +5,7 @@
   gap: var(--space-0);
 }
 
-.selfReported {
-  padding-top: var(--space-60);
-}
-
-/* After a scan */
+/* After a scan or a self-report */
 
 .redeemed {
   display: flex;
@@ -19,10 +15,13 @@
   color: var(--color-ink-secondary);
 }
 
+/* As tall as the lettering of the two lines beside it, not their line boxes: from the top
+ * of the capitals on the first line to the baseline of the second. That is one line
+ * (baseline to baseline), the gap, and a capital's height, about 0.7 of the font size. */
 .tick {
   flex: none;
-  width: var(--size-icon-sm);
-  height: var(--size-icon-sm);
+  width: calc(var(--text-14) * (var(--leading-1-2) + 0.7) + var(--space-2));
+  height: calc(var(--text-14) * (var(--leading-1-2) + 0.7) + var(--space-2));
   fill: none;
   stroke: var(--color-ink);
   stroke-linecap: round;
@@ -37,60 +36,28 @@
   stroke-width: 1.6;
 }
 
+/* "Redeemed at …" over the reward, close together. */
 .redeemedText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  line-height: var(--leading-1-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .redeemedAt {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--color-ink);
 }
 
-.time {
-  flex: none;
-  margin-left: auto;
-  font-size: var(--text-12);
-  color: var(--color-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* After a self-report */
-
-.logged {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  padding: var(--space-10) var(--space-6) var(--space-10) var(--space-14);
-  border-radius: var(--radius-14);
-  background: var(--color-surface-soft);
-  box-shadow: var(--shadow-ring-warm);
-}
-
-.loggedText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.loggedTitle {
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  /* A long partner name wraps; the body's 1.5 spreads it too far. */
-  line-height: var(--leading-1-2);
-}
-
-.loggedMeta {
-  font-size: var(--text-11);
-  color: var(--color-ink-muted);
+.redeemedMeta {
   font-variant-numeric: tabular-nums;
 }
 
 .undo {
   flex: none;
+  margin-left: auto;
   min-height: var(--size-control);
   padding: var(--space-0) var(--space-12);
   border-radius: var(--radius-10);
@@ -106,10 +73,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-32);
-}
-
-.selfReported .form {
-  margin-top: var(--space-48);
 }
 
 .title {
@@ -171,6 +134,10 @@
   font-size: var(--text-15);
   line-height: var(--leading-1-5);
   text-wrap: pretty;
+}
+
+.why b {
+  font-weight: var(--weight-medium);
 }
 
 .actions {

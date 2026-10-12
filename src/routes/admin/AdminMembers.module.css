@@ -231,6 +231,82 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Row actions. The button is AdminMembers.dc.html's: 36 tall, 12 padding, 8 radius, a
+ * thin blue outline, 13 semibold. */
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.rowButton,
+.deleteButton {
+  min-height: var(--size-control-sm);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-8);
+  background: none;
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.rowButton {
+  border: var(--border-1) solid var(--color-line-field-strong);
+  color: var(--color-ink);
+}
+
+/* Destructive, as Scanner links' Revoke: red text on a light red outline. */
+.deleteButton {
+  border: var(--border-1) solid var(--color-red-line);
+  color: var(--color-red);
+}
+
+/* Not designed: the inline editor, a tinted band under its row. */
+.table .editRow td {
+  padding: var(--space-16);
+  background: var(--color-ink-tint-subtle);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.editorFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+.editorFields .field {
+  flex: 1 1 var(--basis-filter);
+}
+
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.editorActions .submit {
+  min-height: var(--size-control-sm);
+  padding-inline: var(--space-16);
+  font-size: var(--text-13);
+}
+
+/* Delete sits apart from Save and Cancel, at the far end. */
+.editorDelete {
+  margin-left: auto;
+}
+
+.confirmText {
+  font-size: var(--text-14);
+  line-height: var(--leading-1-45);
+  color: var(--color-ink);
+}
+
 /* Narrow screens: no margin beside the content, so the panel follows the roster. The
  * length is --breakpoint-admin (tokens.css). */
 @media (max-width: 48rem) {

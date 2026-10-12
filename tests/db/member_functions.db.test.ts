@@ -125,6 +125,20 @@ describe('report_bill', () => {
     expect(row!.bill_reported_at).not.toBeNull()
   })
 
+  it('replaces a bill already set, so the member can correct it', async () => {
+    const partner = await newPartner()
+    const member = await newMember({ signedIn: true })
+    const { data: id } = await member.client!.rpc('self_report', { p_partner_id: partner.id })
+    await member.client!.rpc('report_bill', { p_redemption_id: id!, p_amount: 42.5 })
+    const [first] = await redemptionsFor(member.id)
+    const { error } = await member.client!.rpc('report_bill', { p_redemption_id: id!, p_amount: 24.5 })
+
+    expect(error).toBeNull()
+    const [row] = await redemptionsFor(member.id)
+    expect(Number(row!.bill_amount)).toBe(24.5)
+    expect(Date.parse(row!.bill_reported_at!)).toBeGreaterThanOrEqual(Date.parse(first!.bill_reported_at!))
+  })
+
   it('works on a scanned redemption', async () => {
     const partner = await newPartner()
     const member = await newMember({ signedIn: true })

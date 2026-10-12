@@ -47,7 +47,7 @@ insert into public.admins (auth_user_id) values ('a0000000-0000-4000-8000-000000
 --
 --   1  flat 10%, one short term                    the baseline
 --   2  two tiers (10% / 15% from $20), two terms   the common tiered case
---   3  long name and category, flat 15%, 3 terms   wrapping in every list
+--   3  flat 15%, 3 terms                           the most terms
 --   4  no category, three tiers (5 / 10 / 15%)     the widest tier line
 --   5  flat 5%, no terms                           no terms toggle
 --   6  two tiers (15% / 20% from $30)              a high minimum spend
@@ -58,8 +58,7 @@ insert into public.partners (id, name, category, active, link_token_hash) values
     encode(extensions.digest(convert_to('dev-partner-1', 'UTF8'), 'sha256'), 'hex')),
   ('b0000000-0000-4000-8000-000000000002', 'Maple & Lemongrass', 'Restaurant', true,
     encode(extensions.digest(convert_to('dev-partner-2', 'UTF8'), 'sha256'), 'hex')),
-  ('b0000000-0000-4000-8000-000000000003', 'Chao Phraya Riverside Noodle House & Late-Night Kitchen',
-    'Restaurant · late-night dining near College Street', true,
+  ('b0000000-0000-4000-8000-000000000003', 'Chao Phraya Noodles', 'Restaurant', true,
     encode(extensions.digest(convert_to('dev-partner-3', 'UTF8'), 'sha256'), 'hex')),
   ('b0000000-0000-4000-8000-000000000004', 'Sukhumvit Mart', null, true,
     encode(extensions.digest(convert_to('dev-partner-4', 'UTF8'), 'sha256'), 'hex')),

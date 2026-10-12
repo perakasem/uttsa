@@ -54,7 +54,7 @@ h1 {
   letter-spacing: var(--title-tracking);
 }
 
-/* Admin and the scanner keep Switzer titles: set on their root, inherited by every h1. */
+/* Admin and the scanner keep General Sans titles: set on their root, inherited by every h1. */
 .sans-titles {
   --title-font: var(--font-sans);
   --title-weight: var(--weight-semibold);
