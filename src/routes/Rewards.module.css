@@ -81,9 +81,13 @@
   /* Centred, not on a baseline: on a one-line card the name sits level with the discount
    * and the toggle's disc, which is taller than the name. */
   align-items: center;
+  /* A closed card's details row is empty: centre the name's row in the card rather than
+   * share the card's spare height between the two rows. */
+  align-content: center;
   column-gap: var(--space-16);
-  /* Tight from the name to the tiers; the terms rule adds its own space (.termsRow). */
-  row-gap: var(--space-4);
+  /* No gap above the details row: closed, it must add nothing to the card's height. The
+   * details carry their own space (.termsRow). */
+  row-gap: var(--space-0);
   padding: var(--space-16);
   /* As tall as a one-line card with the toggle's disc, so cards without terms match. */
   min-height: calc(var(--space-16) * 2 + var(--size-toggle-disc));
@@ -169,24 +173,20 @@
 }
 
 /* The details open and close smoothly: their row grows from nothing to their height (0fr
- * to 1fr) as the chevron turns, and they fade in. Closed, the empty row would still take the
- * card's row gap above it, so a negative margin of the same (.item's --space-4) cancels it.
- * A subgrid too, so the details inside keep the card's columns. */
+ * to 1fr) as the chevron turns, and they fade in. The 0 minimum lets the closed row collapse
+ * fully: a bare 0fr keeps the details' margin, padding and rule, leaving the card taller and
+ * its name off centre. A subgrid too, so the details inside keep the card's columns. */
 .termsReveal {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
-  grid-template-rows: 0fr;
-  margin-top: calc(var(--space-4) * -1);
+  grid-template-rows: minmax(0, 0fr);
   overflow: hidden;
-  transition:
-    grid-template-rows var(--duration-nav) var(--ease-nav),
-    margin-top var(--duration-nav) var(--ease-nav);
+  transition: grid-template-rows var(--duration-nav) var(--ease-nav);
 }
 
 .termsReveal[data-open] {
-  grid-template-rows: 1fr;
-  margin-top: var(--space-0);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* Open details: a rule across the card's full width; the subgrid keeps the lists on the
@@ -200,7 +200,8 @@
   transition:
     opacity var(--duration-nav) var(--ease-nav),
     visibility 0s linear var(--duration-nav);
-  margin-top: var(--space-12);
+  /* 12 to the rule, plus the 4 the card's row gap gave before the details animated. */
+  margin-top: var(--space-16);
   display: grid;
   grid-template-columns: subgrid;
   padding-top: var(--space-12);
