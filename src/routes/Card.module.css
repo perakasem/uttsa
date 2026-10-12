@@ -102,9 +102,8 @@
   transform: translateZ(var(--depth-card-face));
 }
 
-/* Only the face showing takes taps; the scene handles them. Turned by any ancestor's
- * data-flipped: FlipCard's scene here, the sign-in preview there. */
-[data-flipped] .front,
+/* Only the face showing takes taps; the scene handles them. */
+.flipScene[data-flipped] .front,
 .back {
   pointer-events: none;
 }
@@ -179,8 +178,8 @@
     linear-gradient(135deg, var(--color-metal-lit), var(--color-shine-clear) 45%, var(--color-metal-shade));
 }
 
-/* The sign-in preview's highlight: a sheen sweeping in time with the sway, or a spot under
- * the finger while it tilts the card. Over the logo and the shading. */
+/* A highlight as the sign-in preview's: a sheen sweeping in time with the sway, or a spot
+ * under the finger while it tilts the card. Over the logo and the shading. */
 .backGlare {
   position: absolute;
   inset: var(--space-0);

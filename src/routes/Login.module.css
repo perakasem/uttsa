@@ -59,28 +59,100 @@
   -webkit-touch-callout: none;
 }
 
-/* Tapped, it turns over to the member card's back (Card.module.css .front and .back). The
- * front is zoomed down (.previewCard); the back fills the cell the front sizes, with its own
- * sizes set to match (previewBack). */
+/* Tapped, it turns over. The front is zoomed down (.previewCard); the back fills the cell
+ * the front sizes. Built as the member card's flip (Card.module.css) but its own, so the
+ * two can be tuned apart. */
 .previewFlipper {
   display: grid;
   transform-style: preserve-3d;
   transition: transform var(--duration-flip) var(--ease-flip);
 }
 
-/* The member card's back at the preview's size: grain, logo, corners, lit edge and shadow
- * as the turned member card shows them. */
-.previewBack {
-  --size-grain: var(--size-grain-preview);
-  --size-mark-card: var(--size-mark-card-preview);
-  --radius-card: var(--radius-card-preview);
-  --border-1-5: var(--border-rim-preview);
-  --blur-card-backdrop: var(--blur-card-backdrop-preview);
-  --spread-card-backdrop: var(--spread-card-backdrop-preview);
-}
-
 .preview[data-flipped] .previewFlipper {
   transform: rotateY(180deg);
+}
+
+/* Each face hides when turned away, and sits a hair out on its own side, so the one facing
+ * the viewer is in front and covers whatever iOS Safari draws through of the other. */
+.previewFront,
+.previewBack {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.previewFront {
+  transform: translateZ(var(--depth-card-face));
+}
+
+/* Not designed: the back, as the member card's (ink, lit top-left corner and edge, grain
+ * over the logo), at the preview's size, with its own grain (--image-grain-preview). */
+.previewBack {
+  --size-mark-card: var(--size-mark-card-preview);
+  position: relative;
+  isolation: isolate;
+  transform: rotateY(180deg) translateZ(var(--depth-card-face));
+  overflow: hidden;
+  border-radius: var(--radius-card-preview);
+  background: var(--color-ink);
+  box-shadow: 0 0 var(--blur-card-backdrop-preview) var(--spread-card-backdrop-preview) var(--color-card-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.previewBack::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 3;
+  background: var(--image-grain-preview);
+  background-size: var(--size-grain-preview);
+  mix-blend-mode: soft-light;
+  opacity: var(--opacity-grain-preview);
+}
+
+/* The lit edge, bright at the top-left corner. */
+.previewBack::after {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 4;
+  border-radius: inherit;
+  padding: var(--border-rim-preview);
+  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) 60%);
+  -webkit-mask:
+    var(--mask-solid) content-box,
+    var(--mask-solid);
+  -webkit-mask-composite: xor;
+  mask:
+    var(--mask-solid) content-box exclude,
+    var(--mask-solid);
+}
+
+.previewBackShade {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 1;
+  background:
+    radial-gradient(circle at 0 0, var(--color-metal-bloom), var(--color-shine-clear) 50%),
+    linear-gradient(135deg, var(--color-metal-lit), var(--color-shine-clear) 45%, var(--color-metal-shade));
+}
+
+/* The front's sheen, softer, sweeping in time with the sway. */
+.previewBackGlare {
+  position: absolute;
+  inset: var(--space-0);
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    var(--color-shine-clear) 35%,
+    var(--color-shine-soft) 50%,
+    var(--color-shine-clear) 65%
+  );
+  background-size: 250% 250%;
+  animation: sheen var(--duration-sway) ease-in-out infinite alternate;
 }
 
 .previewTilt {
@@ -171,7 +243,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .previewGlare {
+  .previewGlare,
+  .previewBackGlare {
     animation: none;
   }
 }

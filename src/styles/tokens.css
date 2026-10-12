@@ -358,10 +358,17 @@
    * the logo large in its middle. */
   --scale-card-back: var(--zoom-card-preview);
   --size-mark-card: 6rem;
-  /* The card's back at the sign-in preview's size. The preview's front is shrunk with zoom,
-   * but the back is sized here instead: zoom did not shrink the back's grain tile, so its
-   * grain came out larger than the member card's. */
-  --size-grain-preview: calc(var(--size-grain) * var(--zoom-card-preview));
+  /* The sign-in preview's back (Login.module.css .previewBack): its own look, not the member
+   * card's. The member card's back is drawn full size and shrunk by the turn, which softens
+   * its grain; the preview is drawn at its small size, so the same grain came out coarse and
+   * harsh there. These are set by eye for the preview alone.
+   *
+   * The grain: the card's noise on a 480-unit tile (not 160), so it is fine without a small,
+   * visibly repeating tile; and fainter, as it is not softened. */
+  --image-grain-preview: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -0.5 2 0 0 0 -0.5 2 0 0 0 -0.5 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --size-grain-preview: 9rem;
+  --opacity-grain-preview: 0.35;
+  /* The rest at the preview's size: the member card's values times its zoom. */
   --size-mark-card-preview: calc(var(--size-mark-card) * var(--zoom-card-preview));
   --radius-card-preview: calc(var(--radius-card) * var(--zoom-card-preview));
   --border-rim-preview: calc(var(--border-1-5) * var(--zoom-card-preview));

@@ -74,8 +74,8 @@ function SignIn() {
  * or taken for anyone's card.
  *
  * It tilts toward the pointer (or a finger dragging over it) with a soft highlight that
- * follows, and sways gently on its own otherwise. A tap turns it over to the member card's
- * back, and another turns it back. It opens on its back and turns over (useRevealFlip).
+ * follows, and sways gently on its own otherwise. A tap turns it over to a back like the
+ * member card's, and another turns it back. It opens on its back and turns over (useRevealFlip).
  * Reduced motion: still, on the front, and the faces swap. */
 function CardPreview() {
   const [tilt, setTilt] = useState<{ x: number; y: number } | null>(null)
@@ -110,7 +110,7 @@ function CardPreview() {
     >
       <div className={`${styles.previewTilt} ${tilt ? '' : styles.previewIdle}`} style={pose}>
         <div key={round} className={styles.previewFlipper}>
-          <div className={`${card.front} ${card.card} ${card.active} ${styles.previewCard}`}>
+          <div className={`${styles.previewFront} ${card.card} ${card.active} ${styles.previewCard}`}>
             <div className={card.header}>
               <div className={card.brand}>
                 <BrandMark size="xl" onDark />
@@ -165,10 +165,10 @@ function CardPreview() {
 
             <div className={styles.previewGlare} style={glare} />
           </div>
-          <div className={`${card.back} ${styles.previewBack}`}>
+          <div className={styles.previewBack}>
             <BrandMark size="card" />
-            <div className={card.backShade} />
-            <div className={card.backGlare} />
+            <div className={styles.previewBackShade} />
+            <div className={styles.previewBackGlare} />
           </div>
         </div>
       </div>
