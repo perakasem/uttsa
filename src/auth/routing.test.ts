@@ -4,7 +4,7 @@ import type { Member } from '../lib/api/auth'
 import { decideAdmin, decideJoin, decideLogin, decideMemberArea, decideSetup, type AuthState } from './routing'
 
 function member(status: Member['status']): Member {
-  return { id: 'm', member_code: 'M-23456', full_name: 'N', email: 'n@x.co', status, expires_at: null, created_at: '2025-09-01T00:00:00Z', preferred_name: null, level: null, institution: null, institution_other: null, major: null, marketing_consent_at: null }
+  return { id: 'm', member_code: 'M-23456', full_name: 'N', email: 'n@x.co', status, expires_at: null, created_at: '2025-09-01T00:00:00Z', preferred_name: null, level: null, institution: null, institution_other: null, major: null, marketing_consent_at: null, renewed_at: null }
 }
 
 const loading: AuthState = { status: 'loading' }

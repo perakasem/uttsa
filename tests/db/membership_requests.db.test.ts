@@ -194,6 +194,8 @@ describe('renewal requests', () => {
     const { data: row } = await service.from('members').select('*').eq('id', member.id).single()
     const { data: yearEnd } = await service.rpc('academic_year_end')
     expect(row).toMatchObject({ status: 'active', level: 'alumni', major: 'Law' })
+    // So the card can welcome them back (src/lib/welcome.ts).
+    expect(Date.now() - Date.parse(row!.renewed_at!)).toBeLessThan(60_000)
     expect(Date.parse(row!.expires_at!)).toBe(Date.parse(yearEnd!))
     expect((await service.from('members').select('id').eq('email', member.email)).data).toHaveLength(1)
     expect((await requestsFor(member.email))[0]).toMatchObject({ status: 'approved', member_id: member.id })

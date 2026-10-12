@@ -39,6 +39,12 @@
   fill: var(--color-red);
 }
 
+/* Off-white (withLight): shows over Toronto blue, the card and the nav; faint over the
+ * ground, which is nearly the same colour. */
+.light {
+  fill: var(--color-on-ink);
+}
+
 /* On Toronto blue: the ground colour for the blue sparks, and every spark stronger. */
 .onInk {
   --opacity-sparkle: var(--opacity-sparkle-on-ink);

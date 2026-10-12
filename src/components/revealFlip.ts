@@ -24,7 +24,10 @@ function reducedMotion(): boolean {
 // Names (`once`) that have already had their mount reveal in this page load.
 const revealed = new Set<string>()
 
-export function useRevealFlip(once?: string) {
+/* `revealMs`: how long the mount reveal waits on the back, for a reveal timed to something
+ * else (the card's welcome after setup, after its sparkle bursts). Coming back into view
+ * always uses REVEAL_MS. */
+export function useRevealFlip(once?: string, revealMs = REVEAL_MS) {
   const [startsTurned] = useState(() => !reducedMotion() && !(once && revealed.has(once)))
   const [flipped, setFlipped] = useState(startsTurned)
   const [round, setRound] = useState(0)
@@ -32,7 +35,7 @@ export function useRevealFlip(once?: string) {
   useEffect(() => {
     if (once) revealed.add(once)
     if (reducedMotion()) return
-    let timer = startsTurned ? setTimeout(() => setFlipped(false), REVEAL_MS) : undefined
+    let timer = startsTurned ? setTimeout(() => setFlipped(false), revealMs) : undefined
 
     function hide() {
       clearTimeout(timer)
@@ -64,6 +67,7 @@ export function useRevealFlip(once?: string) {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pageshow', onPageShow)
     }
+    // The mount reveal's delay is read once, at mount.
   }, [once, startsTurned])
 
   return { flipped, setFlipped, round }

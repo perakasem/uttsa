@@ -19,6 +19,7 @@ export type Member = Pick<
   | 'institution_other'
   | 'major'
   | 'marketing_consent_at'
+  | 'renewed_at'
   | 'expires_at'
   | 'created_at'
 >
@@ -97,7 +98,7 @@ export function hasGoogle(user: User | null): boolean {
 }
 
 const MEMBER_COLUMNS =
-  'id, member_code, full_name, preferred_name, email, status, level, institution, institution_other, major, marketing_consent_at, expires_at, created_at'
+  'id, member_code, full_name, preferred_name, email, status, level, institution, institution_other, major, marketing_consent_at, renewed_at, expires_at, created_at'
 
 export async function fetchOwnMember(userId: string): Promise<Member | null> {
   // Filtered by auth_user_id, not left to RLS: an admin can read every row.

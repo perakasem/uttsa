@@ -10,6 +10,7 @@ import { GoogleButton } from '../components/GoogleButton'
 import { Alert } from '../components/Status'
 import { completeSetup, connectGoogle, currentUser, hasGoogle, saveSetupDetails, type Member } from '../lib/api/auth'
 import { detailsComplete, detailsProblems, type Details } from '../lib/institutions'
+import { markWelcome } from '../lib/welcome'
 import styles from './Setup.module.css'
 
 /* `/setup` (design: SignupDetails). The invite link signs the person in and lands here.
@@ -65,6 +66,8 @@ function SetupForm() {
     setPhase('finishing')
     try {
       await completeSetup()
+      // Their first sight of the card is a welcome (Card: bursts, then the turn).
+      markWelcome()
       refresh()
     } catch {
       setPhase('form')

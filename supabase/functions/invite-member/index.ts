@@ -130,6 +130,8 @@ Deno.serve(async (req) => {
         .update({
           status: 'active',
           expires_at: expires,
+          // The card welcomes them back once for this (src/lib/welcome.ts).
+          renewed_at: new Date().toISOString(),
           level: request.level,
           institution: request.institution,
           institution_other: request.institution_other,

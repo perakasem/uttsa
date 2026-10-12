@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { BrandMark } from '../components/BrandMark'
 import { QrCode } from '../components/QrCode'
 import { useRevealFlip } from '../components/revealFlip'
+import { burstSchedule, burstsFadeMs, SparkleBursts } from '../components/SparkleBursts'
 import { Sparkles } from '../components/Sparkles'
 import { useSparkleTransition } from '../components/SparkleTransition'
 import { Alert, Unavailable, Waiting } from '../components/Status'
@@ -18,6 +19,7 @@ import { codeAt, onEachWindow, WINDOW_SECONDS, windowAt } from '../lib/code'
 import { offer } from '../lib/offer'
 import { matchesPartner } from '../lib/search'
 import { formatValidTo } from '../lib/validTo'
+import { takeRenewalWelcome, takeWelcome } from '../lib/welcome'
 import styles from './Card.module.css'
 
 /* `/` — the member card (M2, M6; design: Main, CardInactive). The landing screen: a
@@ -32,6 +34,17 @@ export default function Card() {
   const member = (state as Extract<typeof state, { status: 'signed-in' }>).member as Member
   const card = cardState(member, Date.now())
   const [params] = useSearchParams()
+  // Their first sight of the card after setup: a welcome, once (src/lib/welcome.ts). In
+  // development, `/?welcome` plays it on any load, for seeing and tuning it without a new
+  // member: `&waves=3,3,2,1&gap=300&ease=1.2` tries another show (the turn follows it).
+  // Ignored in a production build.
+  const [welcome] = useState(
+    () =>
+      takeWelcome() ||
+      (card.kind === 'active' && takeRenewalWelcome(member)) ||
+      (import.meta.env.DEV && params.has('welcome')),
+  )
+  const tuning = import.meta.env.DEV ? welcomeTuning(params) : {}
   const navigate = useNavigate()
 
   // A valid scan at the till moves the card to the bill prompt (ARCHITECTURE "Live
@@ -59,7 +72,7 @@ export default function Card() {
     <main className={styles.screen}>
       {card.kind === 'active' ? (
         <>
-          <FlipCard>
+          <FlipCard welcome={welcome} {...tuning}>
             <ActiveCard member={member} />
           </FlipCard>
           <div className={styles.redeemRow}>
@@ -232,8 +245,48 @@ function BillExplainer({ memberId }: { memberId: string }) {
  * faces swap without turning, and nothing sways. */
 const FLIP_BACK_MS = 8000
 
-function FlipCard({ children }: { children: ReactNode }) {
-  const { flipped, setFlipped, round } = useRevealFlip('member-card')
+/* Not designed: the welcome after setup. Fireworks: volleys of sparkle bursts across the
+ * screen while the card shows its back, three at a time at first, easing to two, then one,
+ * then none, the gaps stretching as they thin. The card turns over as all but the last
+ * WELCOME_AFTER_FLIP volleys go (not after the usual half second), so the last fireworks are
+ * still dying away over the code once it has turned. */
+const WELCOME_WAVES = [3, 3, 3, 2, 2, 1, 1, 1]
+const WELCOME_AFTER_FLIP = 1
+const WELCOME_FIRST_GAP_MS = 240
+const WELCOME_EASE = 1.15
+
+type WelcomeShow = { waves?: number[]; gapMs?: number; ease?: number }
+
+/* Dev only: `waves`, `gap` and `ease` from the URL, when they are sensible. */
+function welcomeTuning(params: URLSearchParams): WelcomeShow {
+  const waves = (params.get('waves') ?? '').split(',').map(Number)
+  const gapMs = Number(params.get('gap'))
+  const ease = Number(params.get('ease'))
+  return {
+    ...(waves.length > 0 && waves.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && { waves }),
+    ...(Number.isFinite(gapMs) && gapMs >= 50 && gapMs <= 3000 && { gapMs }),
+    ...(Number.isFinite(ease) && ease >= 0.5 && ease <= 3 && { ease }),
+  }
+}
+
+function FlipCard({
+  children,
+  welcome = false,
+  waves = WELCOME_WAVES,
+  gapMs = WELCOME_FIRST_GAP_MS,
+  ease = WELCOME_EASE,
+}: { children: ReactNode; welcome?: boolean } & WelcomeShow) {
+  // Drawn once, so the turn and the bursts follow the same show.
+  const [volleys] = useState(() => (welcome ? burstSchedule(waves, gapMs, ease) : []))
+  const beforeFlip = volleys.slice(0, Math.max(1, volleys.length - WELCOME_AFTER_FLIP)).flat()
+  const windupMs = welcome ? burstsFadeMs(beforeFlip) : undefined
+  const { flipped, setFlipped, round } = useRevealFlip('member-card', windupMs)
+  // The welcome's first turn (Card.module.css): winding up while the back shows, then
+  // turning from that angle, then the usual card from the moment the turn has settled.
+  const [phase, setPhase] = useState<'windup' | 'turning' | 'done'>(welcome ? 'windup' : 'done')
+  useEffect(() => {
+    if (phase === 'windup' && !flipped) setPhase('turning')
+  }, [phase, flipped])
   const tilt = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -269,10 +322,16 @@ function FlipCard({ children }: { children: ReactNode }) {
     setFlipped((f) => !f)
   }
 
-  return (
+  const scene = (
     <div
       className={styles.flipScene}
       data-flipped={flipped || undefined}
+      // Turning from the render the card is told to turn in, not one later (the effect).
+      data-welcome={phase === 'done' ? undefined : phase === 'windup' && !flipped ? 'turning' : phase}
+      style={windupMs ? ({ '--welcome-windup': `${Math.round(windupMs)}ms` } as CSSProperties) : undefined}
+      onAnimationEnd={(event) => {
+        if (phase === 'turning' && event.animationName.includes('unwind')) setPhase('done')
+      }}
       onClick={toggle}
       onPointerMove={follow}
       onPointerDown={follow}
@@ -293,6 +352,20 @@ function FlipCard({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
+  )
+  if (!welcome) return scene
+  return (
+    <SparkleBursts
+      as="div"
+      className={styles.welcome}
+      burstsClassName={styles.welcomeBursts}
+      autoTimes={volleys.flat()}
+      autoSpread
+      withLight
+      tapBursts={false}
+    >
+      {scene}
+    </SparkleBursts>
   )
 }
 

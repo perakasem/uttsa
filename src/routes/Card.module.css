@@ -38,6 +38,25 @@
   -webkit-tap-highlight-color: var(--color-shine-clear);
 }
 
+/* Not designed: the welcome after setup (FlipCard). Fireworks: the sparkle bursts go off
+ * anywhere on the screen, over everything (the card and the nav too), stronger than
+ * SparkleBursts' usual faint sparks. Never in the way of a tap (the field ignores the
+ * pointer). Not isolated, so the field stacks with the page rather than inside the card. */
+.welcome {
+  position: relative;
+}
+
+/* Scoped under .welcome so it outranks SparkleBursts' own field rule whatever the order the
+ * stylesheets load in. */
+.welcome .welcomeBursts {
+  position: fixed;
+  inset: var(--space-0);
+  z-index: 10;
+  mask-image: none;
+  --opacity-sparkle: var(--opacity-sparkle-celebrate);
+  --opacity-sparkle-dim: var(--opacity-sparkle-celebrate-dim);
+}
+
 /* Out past the card to the screen's edges and a little above and below it, as on sign-in. */
 .flipSparkles {
   inset: calc(var(--space-24) * -1) calc(var(--space-20) * -1);
@@ -209,9 +228,109 @@
   }
 }
 
+/* Not designed: the welcome's first turn (FlipCard). While the fireworks go off it winds up
+ * (data-welcome="windup", for --welcome-windup, the time until it turns). It starts already
+ * well over, tipped back and turned one way; it swings through flat to steeply the other
+ * way while the tip back comes level, so at the turn the card leans only about the axis it
+ * turns on, and the turn carries that motion on. The sheen sweeps across once
+ * as it does, catching the light. Then it turns over from that angle (data-welcome=
+ * "turning"): slower than the usual turn, the lean unwinding with it, so it lands flat.
+ * After that, the usual card.
+ *
+ * Both at a steady speed (linear): moving at once and never slowing, flattening included,
+ * right into the turn. The tip back (on `rotate`, so it is separate from the turn's
+ * `transform`) reaches level exactly as the turn starts. */
+.flipScene[data-welcome='windup'] .flipTilt:not([data-tilting]) {
+  animation:
+    lean var(--welcome-windup) linear both,
+    tip var(--welcome-windup) linear both;
+}
+
+/* The glint: brighter and narrower than the usual sheen, sweeping across the metal in step
+ * with the turn, so the card catches the light as it swings through it. Kept through the
+ * turn too, held where the sweep ended: dropping back to the usual sheen at the turn
+ * swapped the highlight mid-motion (wherever the sheen's own loop happened to be), a
+ * hiccup of light just as the card began to turn. */
+.flipScene[data-welcome] .flipTilt:not([data-tilting]) .backGlare {
+  background: linear-gradient(
+    115deg,
+    var(--color-shine-clear) 40%,
+    var(--color-shine) 50%,
+    var(--color-shine-clear) 60%
+  );
+  background-size: 250% 250%;
+  background-position: 0 100%;
+  animation: none;
+}
+
+.flipScene[data-welcome='windup'] .flipTilt:not([data-tilting]) .backGlare {
+  animation: glint var(--welcome-windup) linear both;
+}
+
+/* Turned well one way at the start, swinging through flat to steeply the other way: 58°
+ * of travel, so the light runs across the whole back. */
+@keyframes lean {
+  from {
+    transform: rotateY(28deg);
+  }
+  to {
+    transform: rotateY(-30deg);
+  }
+}
+
+/* The tip back: from the start's 18° to level, reached as the turn starts. */
+@keyframes tip {
+  from {
+    rotate: x 18deg;
+  }
+  to {
+    rotate: x 0deg;
+  }
+}
+
+@keyframes glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+
+.flipScene[data-welcome='turning'] .flipTilt:not([data-tilting]) {
+  animation: unwind var(--duration-flip-welcome) var(--ease-flip-welcome) both;
+}
+
+/* Set from the windup on, not only once turning: the turn starts the moment the card is
+ * told to turn, and a transition takes the duration in force then. Set late, the turn ran
+ * at the usual speed while the lean unwound slowly, so the card landed and then kept
+ * moving. Turn and unwind share one duration and one curve (no overshoot): they land
+ * together, and nothing moves once the card is at full size. */
+.flipScene[data-welcome] .flipper {
+  transition: transform var(--duration-flip-welcome) var(--ease-flip-welcome);
+}
+
+@keyframes unwind {
+  from {
+    transform: rotateY(-30deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flipper,
   .flipTilt {
+    transition: none;
+  }
+
+  .flipScene[data-welcome] .flipTilt:not([data-tilting]),
+  .flipScene[data-welcome] .flipTilt:not([data-tilting]) .backGlare {
+    animation: none;
+  }
+
+  .flipScene[data-welcome] .flipper {
     transition: none;
   }
 
