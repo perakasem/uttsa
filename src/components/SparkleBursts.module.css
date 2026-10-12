@@ -39,6 +39,16 @@
   fill: var(--color-red);
 }
 
+/* On Toronto blue: the ground colour for the blue sparks, and every spark stronger. */
+.onInk {
+  --opacity-sparkle: var(--opacity-sparkle-on-ink);
+  --opacity-sparkle-dim: var(--opacity-sparkle-on-ink-dim);
+}
+
+.onInk .spark:not(.red) {
+  fill: var(--color-on-ink);
+}
+
 .large {
   width: var(--size-sparkle-large);
   height: var(--size-sparkle-large);

@@ -80,8 +80,21 @@
   min-width: 0;
 }
 
-/* Not designed: the permanent feedback button. A chip, as "Add bill" below. */
-.feedbackButton,
+/* Not designed: the permanent feedback link. Type, not a chip, as "Add bill →" below: an
+ * action on a grid page (HANDOFF.md "Containers"), the height of the email opposite. */
+.feedbackLink {
+  flex: none;
+  min-height: var(--space-24);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-ink);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+/* The feedback prompt's action, inside its card: a chip. */
 .promptAction {
   flex: none;
   min-height: var(--space-24);
@@ -97,7 +110,7 @@
 }
 
 /* Not designed: the one-time feedback prompt, as the card's bill explainer: a warm card,
- * inset like the history below it (16), above the rule. */
+ * inset like the history below it (16), above it. */
 .prompt {
   position: relative;
   margin: var(--space-0) var(--space-16) var(--space-24);
@@ -112,7 +125,7 @@
 }
 
 .promptTitle {
-  /* As the "bills to add" banner on Profile, but medium: a note, not a call to act. */
+  /* As the "bills to add" row on the hero card, but medium: a note, not a call to act. */
   font-size: var(--text-15);
   font-weight: var(--weight-medium);
   /* Clear of the close button in the corner. */
@@ -129,12 +142,6 @@
   margin-top: var(--space-4);
   /* The size of the prompt's body above it. */
   font-size: var(--text-13);
-  font-weight: var(--weight-medium);
-}
-
-/* The size of the email beside it. */
-.feedbackButton {
-  font-size: var(--text-14);
   font-weight: var(--weight-medium);
 }
 
@@ -168,11 +175,11 @@
   stroke-linecap: round;
 }
 
-/* A warm rule above, on the page's 16 edge, as the text and cards. */
+/* On the page's 16 edge, as the text and cards. No rule: space alone parts it from the
+ * header above. */
 .historyHead {
   margin: var(--space-0) var(--space-16);
   padding: var(--space-32) var(--space-0) var(--space-14);
-  border-top: var(--border-1) solid var(--color-rule-warm);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -192,11 +199,11 @@
   color: var(--color-ink-muted);
 }
 
-/* Not designed: the year in three figures. A Swiss grid: three equal columns (wider only
- * if an amount needs it) under a hairline, hairlines between them, everything flush left on
- * its column; a small uppercase label over a large tabular figure. */
+/* Not designed: the membership in three figures, under the email. A Swiss grid: three
+ * equal columns (wider only if a value needs it) under a hairline, hairlines between them,
+ * everything flush left on its column; a small uppercase label over a tabular value. */
 .figures {
-  margin: var(--space-12) var(--space-0) var(--space-0);
+  margin: var(--space-0);
   display: grid;
   grid-template-columns: repeat(3, minmax(max-content, 1fr));
   border-top: var(--border-1) solid var(--color-rule-warm);
@@ -205,7 +212,7 @@
 .figure {
   min-width: 0;
   margin: var(--space-0);
-  padding: var(--space-10) var(--space-12) var(--space-2);
+  padding: var(--space-10) var(--space-12);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -228,21 +235,94 @@
   color: var(--color-ink-muted);
 }
 
+/* "/12" after the partners visited: the same line, smaller and muted. */
+.figureOf {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
 .figureValue {
   margin: var(--space-0);
-  font-size: var(--text-26);
+  font-size: var(--text-17);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-tight-2);
-  line-height: var(--leading-1);
+  line-height: var(--leading-1-2);
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
 }
 
-/* "/12" after the bills counted: the same line, smaller and muted. */
-.figureOf {
-  font-size: var(--text-14);
-  letter-spacing: normal;
-  color: var(--color-ink-muted);
+/* A lapsed or deactivated membership. */
+.figureWarning {
+  color: var(--color-warning);
+}
+
+/* Not designed: the year's saving, the screen's one hero card (HANDOFF.md "Containers"):
+ * label, the amount size, a note; while bills are missing, a row under a faint rule that
+ * adds them. */
+.hero {
+  /* Holds the sparkle bursts (SparkleBursts), behind the text and inside the corners. */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: var(--space-12) var(--space-0) var(--space-0);
+  border-radius: var(--radius-12);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.heroFigure {
+  margin: var(--space-0);
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+}
+
+.heroFigure dd {
+  margin: var(--space-0);
+}
+
+.heroLabel {
+  font-size: var(--text-11);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-slight);
+  text-transform: uppercase;
+  line-height: var(--leading-1-35);
+  opacity: var(--opacity-dim);
+}
+
+.heroValue {
+  padding-top: var(--space-6);
+  font-size: var(--text-amount);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight-3);
+  line-height: var(--leading-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroNote {
+  padding-top: var(--space-8);
+  font-size: var(--text-13);
+  opacity: var(--opacity-dim);
+}
+
+/* The whole row is the link, inset 16 like the figure above it. */
+.heroAction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-14) var(--space-16);
+  border-top: var(--border-1) solid var(--color-on-ink-line-faint);
+  color: var(--color-on-ink);
+  text-decoration: none;
+}
+
+.heroAction:hover {
+  color: var(--color-on-ink);
+}
+
+.heroActionTitle {
+  flex: 1;
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
 }
 
 /* As on Rewards: the only space between the last card and the floating toggle, split
@@ -262,41 +342,7 @@
   padding: var(--space-0) var(--space-16);
   display: flex;
   flex-direction: column;
-  gap: var(--space-18);
-}
-
-/* Clear of the figures above it: the head's 14 below them plus this. */
-.banner {
-  margin-top: var(--space-12);
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-14) var(--space-16);
-  border-radius: var(--radius-12);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  text-decoration: none;
-}
-
-.banner:hover {
-  color: var(--color-on-ink);
-}
-
-.bannerText {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.bannerTitle {
-  font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
-}
-
-.bannerBody {
-  font-size: var(--text-13);
-  opacity: var(--opacity-dim);
+  gap: var(--space-24);
 }
 
 .chevron {
@@ -313,37 +359,126 @@
 .month {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+}
+
+/* Swiss grid, as the figures: no card, one stack of months sharing warm rules like a
+ * table: between months, below the stack and under an open month's heading (the first
+ * entry's ceiling, clipped away with the entries when closed). Entries are held by the
+ * grid and separated by space alone, no rule. */
+.months {
+  display: flex;
+  flex-direction: column;
+  border-bottom: var(--border-1) solid var(--color-rule-warm);
 }
 
 .monthLabel {
-  padding: var(--space-0);
-  font-size: var(--text-11);
-  font-weight: var(--weight-medium);
+  margin: var(--space-0);
+  border-top: var(--border-1) solid var(--color-rule-warm);
+}
+
+/* The heading is the toggle: as tall as a membership figure (its 10 padding, label, gap and
+ * value), the text on the figures' 10 bottom padding, a bare chevron on the right. */
+.monthToggle {
+  width: 100%;
+  min-height: calc(
+    2 * var(--space-10) + var(--text-11) * var(--leading-1-35) +
+      var(--space-6) + var(--text-17) * var(--leading-1-2)
+  );
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-0);
+  border-radius: var(--space-0);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-slight);
   text-transform: uppercase;
-  color: var(--color-ink-muted);
+  line-height: var(--leading-1-35);
+  text-align: start;
+}
+
+/* The month's saving and the chevron, on the right: sentence case and tabular, muted so
+ * the month leads. */
+.monthEnd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.monthSaved {
+  font-weight: var(--weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary);
+}
+
+.monthChevron {
+  flex: none;
+  width: var(--space-14);
+  height: calc(var(--text-14) * var(--leading-1-35));
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration-nav) var(--ease-nav);
+}
+
+.monthChevronOpen {
+  transform: rotate(180deg);
+}
+
+/* As the terms on Rewards: the entries' row grows from 0 to their height; the 0 minimum
+ * lets it close fully. Closed, hidden from screen readers and taps once the close has run. */
+.reveal {
+  display: grid;
+  grid-template-rows: minmax(0, 0fr);
+  overflow: hidden;
+  transition: grid-template-rows var(--duration-nav) var(--ease-nav);
+}
+
+.reveal[data-open] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.reveal > .list {
+  min-height: var(--space-0);
+  visibility: hidden;
+  transition: visibility 0s linear var(--duration-nav);
+}
+
+.reveal[data-open] > .list {
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal > .list,
+  .reveal[data-open] > .list,
+  .monthChevron {
+    transition: none;
+  }
 }
 
 .list {
   list-style: none;
   margin: var(--space-0);
-  padding: var(--space-0) var(--space-16);
-  border-radius: var(--radius-12);
-  background: var(--color-surface-soft);
-  box-shadow: var(--shadow-ring-warm);
+  padding: var(--space-0);
+  border-top: var(--border-1) solid var(--color-rule-warm);
 }
 
 .item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-12);
-  padding: var(--space-12) var(--space-0);
+  padding: var(--space-18) var(--space-0);
   overflow-wrap: anywhere;
-}
-
-.item + .item {
-  border-top: var(--border-1) solid var(--color-line-faint);
 }
 
 .what {
@@ -351,7 +486,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .partner {
@@ -362,9 +497,17 @@
 
 .when,
 .bill {
-  font-size: var(--text-12);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* The same height as the bill row opposite, so the two second lines sit level. */
+.when {
+  min-height: var(--space-24);
+  display: flex;
+  align-items: center;
 }
 
 .right {
@@ -399,15 +542,16 @@
   color: var(--color-ink);
 }
 
+/* A missing bill: no chip, the emphasis is type alone. Full ink and semibold against the
+ * muted, regular bills and dates, an arrow for the action; as tall as the date opposite. */
 .addBill {
   min-height: var(--space-24);
   display: inline-flex;
   align-items: center;
-  padding: var(--space-4) var(--space-10);
-  border-radius: var(--radius-8);
-  background: var(--color-chip);
+  gap: var(--space-4);
   color: var(--color-ink);
-  font-size: var(--text-12);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-1-4);
   text-decoration: none;
 }

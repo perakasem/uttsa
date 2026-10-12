@@ -348,6 +348,9 @@
   --color-metal-bloom: rgb(255 255 255 / 0.4);
   --opacity-sparkle: 0.55;
   --opacity-sparkle-dim: 0.25;
+  /* Sparkles on Toronto blue (Profile's saving card), stronger to hold against the dark. */
+  --opacity-sparkle-on-ink: 0.95;
+  --opacity-sparkle-on-ink-dim: 0.5;
   /* The tap bursts at the end of Rewards and Profile: how far a spark flies, and for how
    * long (SparkleBursts.tsx removes a burst after the same time). */
   --size-burst-reach: 4.5rem;

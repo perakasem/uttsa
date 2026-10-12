@@ -7,7 +7,7 @@ import { supabase } from '../supabase'
 
 export type Member = Pick<
   Database['public']['Tables']['members']['Row'],
-  'id' | 'member_code' | 'full_name' | 'email' | 'status' | 'expires_at'
+  'id' | 'member_code' | 'full_name' | 'email' | 'status' | 'expires_at' | 'created_at'
 >
 
 export class ApiError extends Error {
@@ -84,7 +84,7 @@ export async function fetchOwnMember(userId: string): Promise<Member | null> {
   // Filtered by auth_user_id, not left to RLS: an admin can read every row.
   const { data, error } = await supabase
     .from('members')
-    .select('id, member_code, full_name, email, status, expires_at')
+    .select('id, member_code, full_name, email, status, expires_at, created_at')
     .eq('auth_user_id', userId)
     .maybeSingle()
   if (error) fail(error)

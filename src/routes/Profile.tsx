@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthProvider'
@@ -6,12 +6,15 @@ import { BrandMark } from '../components/BrandMark'
 import { SparkleBursts } from '../components/SparkleBursts'
 import { Unavailable, Waiting } from '../components/Status'
 import type { Member } from '../lib/api/auth'
+import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { listHistory, type Redemption } from '../lib/api/redemptions'
-import { historyKey, useCached } from '../lib/cache'
+import { historyKey, REWARDS_KEY, useCached } from '../lib/cache'
 import { FEEDBACK_URL } from '../lib/feedback'
+import { cardState } from '../lib/cardState'
 import { formatAmount } from '../lib/money'
 import { offer } from '../lib/offer'
-import { savedThisYear, type YearSavings } from '../lib/savings'
+import { savedThisYear, savingCents, type YearSavings } from '../lib/savings'
+import { formatValidTo } from '../lib/validTo'
 import styles from './Profile.module.css'
 
 /* `/profile` — who is signed in, sign-out, and own redemptions with a prompt on any that
@@ -21,11 +24,14 @@ export default function Profile() {
   const signedIn = state as Extract<typeof state, { status: 'signed-in' }>
   const member = signedIn.member as Member
   const rows = useCached(historyKey(member.id), () => listHistory(member.id))
+  // Shared with /rewards: the partners there now, for "partners visited" out of a total.
+  const rewards = useCached(REWARDS_KEY, listRewards)
 
   if (rows === 'loading') return <Waiting />
   if (rows === 'error') return <Unavailable />
 
   const pending = rows.filter((r) => r.billAmount === null)
+  const savings = savedThisYear(rows, new Date())
 
   return (
     <main className={styles.screen}>
@@ -53,11 +59,12 @@ export default function Profile() {
            * Sign out. */}
           <div className={styles.emailRow}>
             <p className={styles.email}>{member.email}</p>
-            <a className={styles.feedbackButton} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-              Feedback
+            <a className={styles.feedbackLink} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+              Feedback <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>
+        <Membership member={member} partners={partnersVisited(rows, rewards)} />
       </header>
 
       <FeedbackPrompt memberId={member.id} />
@@ -67,60 +74,17 @@ export default function Profile() {
         {rows.length === 0 ? (
           <p className={styles.lede}>Nothing redeemed yet. Show your card at a partner.</p>
         ) : (
-          <Figures savings={savedThisYear(rows, new Date())} />
+          <Saved savings={savings} pending={pending} />
         )}
       </div>
       <div className={styles.body}>
-        {pending.length > 0 && (
-          <Link to={`/bill/${pending[0]!.id}`} state={{ from: '/profile' }} className={styles.banner}>
-            <div className={styles.bannerText}>
-              <span className={styles.bannerTitle}>
-                {pending.length} {pending.length === 1 ? 'bill' : 'bills'} to add
-              </span>
-              <span className={styles.bannerBody}>Help us keep discounts possible.</span>
-            </div>
-            <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M4.5 2.5L8 6l-3.5 3.5" />
-            </svg>
-          </Link>
+        {rows.length > 0 && (
+          <div className={styles.months}>
+            {byMonth(rows).map(({ label, items }, i) => (
+              <Month key={label} label={label} items={items} defaultOpen={i === 0} />
+            ))}
+          </div>
         )}
-
-        {byMonth(rows).map(({ label, items }) => (
-          <section key={label} className={styles.month}>
-            <h3 className={styles.monthLabel}>{label}</h3>
-            <ul className={styles.list}>
-              {items.map((r) => (
-                <li key={r.id} className={styles.item}>
-                  <div className={styles.what}>
-                    <span className={styles.partner}>{r.partnerName}</span>
-                    <span className={styles.when}>
-                      {formatWhen(r.createdAt)}
-                      {r.method === 'self_reported' && ' · self-reported'}
-                    </span>
-                  </div>
-                  <div className={styles.right}>
-                    <span className={styles.reward}>{rewardLabel(r)}</span>
-                    {r.billAmount === null ? (
-                      <Link to={`/bill/${r.id}`} state={{ from: '/profile' }} className={styles.addBill}>
-                        Add bill
-                      </Link>
-                    ) : (
-                      // Not designed: the bill is a link back to the bill screen, to correct it.
-                      <Link
-                        to={`/bill/${r.id}`}
-                        state={{ from: '/profile' }}
-                        className={`${styles.bill} ${styles.billEdit}`}
-                        aria-label={`Bill ${formatAmount(r.billAmount)}, edit`}
-                      >
-                        Bill {formatAmount(r.billAmount)}
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
       </div>
 
       {/* Not designed: the end of the page, as on Rewards. */}
@@ -179,30 +143,135 @@ function FeedbackPrompt({ memberId }: { memberId: string }) {
  * amount saved, and how many of those redemptions have a bill (only those count toward the
  * amount). The calendar year, as the month headings below. Saved is a dash until there is a
  * bill to count, rather than a $0.00 that reads as nothing saved. */
-function Figures({ savings }: { savings: YearSavings }) {
+/* Not designed: the year's saving, the screen's one hero card (HANDOFF.md "Containers").
+ * While bills are missing, the card ends in a row that adds them: the action sits on the
+ * number it completes, and adding the last bill only removes the row. */
+function Saved({ savings, pending }: { savings: YearSavings; pending: Redemption[] }) {
   const { year, cents, missing, redemptions } = savings
-  if (redemptions === 0) return <p className={styles.lede}>Nothing redeemed yet in {year}.</p>
   const counted = redemptions - missing
   return (
-    <>
-      <dl className={styles.figures}>
-        <div className={styles.figure}>
-          <dt className={styles.figureLabel}>Redemptions</dt>
-          <dd className={styles.figureValue}>{redemptions}</dd>
-        </div>
-        <div className={styles.figure}>
-          <dt className={styles.figureLabel}>Saved</dt>
-          <dd className={styles.figureValue}>{counted === 0 ? '–' : formatAmount(cents / 100)}</dd>
-        </div>
-        <div className={styles.figure}>
-          <dt className={styles.figureLabel}>Bills counted</dt>
-          <dd className={styles.figureValue}>
-            {counted}
-            <span className={styles.figureOf}>/{redemptions}</span>
-          </dd>
-        </div>
+    // A couple of sparkle bursts on each visit, and on any tap, as the end of the page.
+    <SparkleBursts as="section" className={styles.hero} autoBursts={2} onInk>
+      <dl className={styles.heroFigure}>
+        <dt className={styles.heroLabel}>Saved in {year}</dt>
+        <dd className={styles.heroValue}>{counted === 0 ? '–' : formatAmount(cents / 100)}</dd>
+        <dd className={styles.heroNote}>
+          {redemptions === 0
+            ? `Nothing redeemed yet in ${year}`
+            : `Across ${redemptions} ${redemptions === 1 ? 'redemption' : 'redemptions'}`}
+        </dd>
       </dl>
-    </>
+      {pending.length > 0 && (
+        <Link to={`/bill/${pending[0]!.id}`} state={{ from: '/profile' }} className={styles.heroAction}>
+          <span className={styles.heroActionTitle}>
+            {pending.length} {pending.length === 1 ? 'bill' : 'bills'} to add
+          </span>
+          <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4.5 2.5L8 6l-3.5 3.5" />
+          </svg>
+        </Link>
+      )}
+    </SparkleBursts>
+  )
+}
+
+/* Not designed: the membership in three figures under the email, all about the membership
+ * and none repeated from the card. A Swiss grid, as the figures elsewhere: a small
+ * uppercase label over the value, hairlines between. The validity follows the card's
+ * state (cardState): a lapsed or deactivated membership shows in the warning colour. */
+function Membership({ member, partners }: { member: Member; partners: PartnersVisited }) {
+  const card = cardState(member, Date.now())
+  return (
+    <dl className={styles.figures}>
+      <div className={styles.figure}>
+        <dt className={styles.figureLabel}>Member since</dt>
+        <dd className={styles.figureValue}>
+          {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(member.created_at))}
+        </dd>
+      </div>
+      <div className={styles.figure}>
+        <dt className={styles.figureLabel}>{card.kind === 'lapsed' ? 'Expired' : 'Valid to'}</dt>
+        <dd className={`${styles.figureValue} ${card.kind === 'active' ? '' : styles.figureWarning}`}>
+          {card.kind === 'inactive' ? 'Inactive' : formatValidTo(member.expires_at)}
+        </dd>
+      </div>
+      <div className={styles.figure}>
+        <dt className={styles.figureLabel}>Partners visited</dt>
+        <dd className={styles.figureValue}>
+          {partners.visited}
+          {partners.of !== null && <span className={styles.figureOf}>/{partners.of}</span>}
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
+/* One month of history: the newest opens, the rest start closed. The heading is the toggle;
+ * the entries open and close smoothly (.reveal) and, closed, are hidden from screen readers. */
+function Month({ label, items, defaultOpen }: { label: string; items: Redemption[]; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const listId = useId()
+  // The month's saving, in cents, from the entries with a bill.
+  const saved = items.reduce((sum, r) => sum + (r.billAmount === null ? 0 : savingCents(r.billAmount, r.tiers)), 0)
+  return (
+    <section className={styles.month}>
+      <h3 className={styles.monthLabel}>
+        <button
+          type="button"
+          className={styles.monthToggle}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {label}
+          <span className={styles.monthEnd}>
+            {saved > 0 && <span className={styles.monthSaved}>{formatAmount(saved / 100)} saved</span>}
+            <svg className={`${styles.monthChevron} ${open ? styles.monthChevronOpen : ''}`} viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2.5 4.5L6 8l3.5-3.5" />
+            </svg>
+          </span>
+        </button>
+      </h3>
+      <div className={styles.reveal} data-open={open || undefined}>
+        <ul id={listId} className={styles.list}>
+          {items.map((r) => (
+            <HistoryItem key={r.id} r={r} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function HistoryItem({ r }: { r: Redemption }) {
+  return (
+    <li className={styles.item}>
+      <div className={styles.what}>
+        <span className={styles.partner}>{r.partnerName}</span>
+        <span className={styles.when}>
+          {formatWhen(r.createdAt)}
+          {r.method === 'self_reported' && ' · self-reported'}
+        </span>
+      </div>
+      <div className={styles.right}>
+        <span className={styles.reward}>{rewardLabel(r)}</span>
+        {r.billAmount === null ? (
+          <Link to={`/bill/${r.id}`} state={{ from: '/profile' }} className={styles.addBill}>
+            Add bill <span aria-hidden="true">→</span>
+          </Link>
+        ) : (
+          // Not designed: the bill is a link back to the bill screen, to correct it.
+          <Link
+            to={`/bill/${r.id}`}
+            state={{ from: '/profile' }}
+            className={`${styles.bill} ${styles.billEdit}`}
+            aria-label={`Bill ${formatAmount(r.billAmount)}, edit`}
+          >
+            Bill {formatAmount(r.billAmount)}
+          </Link>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -219,6 +288,18 @@ function Avatar({ url }: { url: string | null }) {
 function rewardLabel(r: Redemption): string {
   const { headline } = offer(r.tiers)
   return headline ? `${headline} off` : (r.rewardTitle ?? '')
+}
+
+type PartnersVisited = { visited: number; of: number | null }
+
+/* Partners redeemed at, out of the partners on /rewards now. Counted only among those, so
+ * a partner since retired never makes it read 5/4. Until the list loads (or if it fails),
+ * the plain count of partners redeemed at. */
+function partnersVisited(rows: Redemption[], rewards: PartnerReward[] | 'loading' | 'error'): PartnersVisited {
+  const visited = new Set(rows.map((r) => r.partnerId))
+  if (typeof rewards === 'string') return { visited: visited.size, of: null }
+  const current = new Set(rewards.map((r) => r.partnerId))
+  return { visited: [...current].filter((id) => visited.has(id)).length, of: current.size }
 }
 
 function byMonth(rows: Redemption[]): { label: string; items: Redemption[] }[] {

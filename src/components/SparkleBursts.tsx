@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 
 import { StarburstPixels } from './Sparkles'
 import styles from './SparkleBursts.module.css'
@@ -11,7 +11,11 @@ import styles from './SparkleBursts.module.css'
  *
  * Renders the area itself (a <footer>, or the element `as` names) with `className`, around
  * `children`; the class must position it. `burstsClassName` can widen the field the bursts
- * fly in past the area, as the sign-in sparkles reach past main's gutter. */
+ * fly in past the area, as the sign-in sparkles reach past main's gutter.
+ *
+ * `autoBursts` also fires that many bursts on its own once mounted, a beat apart at random
+ * spots inside the area, as Profile's saving card celebrates each visit. `onInk` draws the
+ * sparks in the ground colour and red, for an area on Toronto blue. */
 
 const PER_BURST = 12
 // Matches --duration-burst, after which a burst is removed.
@@ -20,6 +24,9 @@ const BURST_MS = 800
 const MAX_BURSTS = 6
 // How far (px) a finger may wander between press and release and still count as a tap.
 const TAP_SLOP = 10
+// The automatic bursts: the first after the page has settled in, the rest a beat apart.
+const AUTO_FIRST_MS = 125
+const AUTO_GAP_MS = 450
 
 type Spark = { angle: number; reach: number; red: boolean; large: boolean; core: boolean }
 type Burst = { id: number; left: number; top: number; sparks: Spark[] }
@@ -43,11 +50,15 @@ export function SparkleBursts({
   as: Area = 'footer',
   className = '',
   burstsClassName = '',
+  autoBursts = 0,
+  onInk = false,
   children,
 }: {
-  as?: 'footer' | 'div'
+  as?: 'footer' | 'div' | 'section'
   className?: string
   burstsClassName?: string
+  autoBursts?: number
+  onInk?: boolean
   children: ReactNode
 }) {
   const [bursts, setBursts] = useState<Burst[]>([])
@@ -81,18 +92,28 @@ export function SparkleBursts({
   }
 
   function burst(event: PointerEvent<HTMLElement>) {
-    if (reducedMotion() || !field.current) return
+    if (!field.current) return
     // Placed in percent of the field, which may reach past the area.
     const box = field.current.getBoundingClientRect()
-    const added: Burst = {
-      id: nextId.current++,
-      left: ((event.clientX - box.left) / box.width) * 100,
-      top: ((event.clientY - box.top) / box.height) * 100,
-      sparks: makeSparks(),
-    }
+    burstAt(((event.clientX - box.left) / box.width) * 100, ((event.clientY - box.top) / box.height) * 100)
+  }
+
+  function burstAt(left: number, top: number) {
+    if (reducedMotion()) return
+    const added: Burst = { id: nextId.current++, left, top, sparks: makeSparks() }
     setBursts((current) => [...current.slice(-(MAX_BURSTS - 1)), added])
     setTimeout(() => setBursts((current) => current.filter((b) => b.id !== added.id)), BURST_MS)
   }
+
+  useEffect(() => {
+    if (autoBursts === 0) return
+    const timers = Array.from({ length: autoBursts }, (_, i) =>
+      // Kept off the edges, so the whole burst shows.
+      setTimeout(() => burstAt(20 + Math.random() * 60, 25 + Math.random() * 50), AUTO_FIRST_MS + i * AUTO_GAP_MS),
+    )
+    return () => timers.forEach(clearTimeout)
+    // Once per mount: each visit to the page.
+  }, [])
 
   return (
     <Area
@@ -103,7 +124,7 @@ export function SparkleBursts({
       onPointerCancel={cancel}
     >
       {children}
-      <div ref={field} aria-hidden="true" className={`${styles.bursts} ${burstsClassName}`}>
+      <div ref={field} aria-hidden="true" className={`${styles.bursts} ${onInk ? styles.onInk : ''} ${burstsClassName}`}>
         {bursts.map((b) => (
           <div key={b.id} className={styles.burst} style={{ left: `${b.left.toFixed(1)}%`, top: `${b.top.toFixed(1)}%` }}>
             {b.sparks.map((s, i) => (

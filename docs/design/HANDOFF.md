@@ -66,6 +66,21 @@ Member and partner screens are 390 × 844 phone frames. Admin screens are fluid 
 - Radii: 24 (member card), 20 (list cards), 14 (buttons), 10–12 (admin inputs and buttons), 999 (chips and pills).
 - Touch targets are at least 44px. Primary phone buttons are 56–60px tall.
 
+## Containers: card or grid
+
+Two container languages, chosen by why the person is looking at the list:
+
+- **Card, for choosing.** Separate things where you pick one and act on it. The whole block is one object and one tap. Member card, reward items, the bill call-to-action banner.
+- **Swiss grid, for reviewing.** A list read across by sequence, group or total. No container: alignment, warm rules and space hold it together. Actions sit inline as type (Toronto blue, semibold, trailing arrow), never as a chip or box. Expanding or collapsing a section is reading, not acting, so a collapsible heading stays in the grid. History, the year figures, admin tables and logs.
+
+Test: is the person here to pick one item, or to read across many?
+
+One exception: **at most one hero card per screen, for its headline figure.** Profile's hero is the year's saving on a Toronto blue card. It is always there; while bills are missing it ends in a "bills to add" row, so the action sits on the number it completes. State changes what is in a layout, never the layout itself.
+
+Grid rules: hierarchy comes from weight and space, not more containers. Section rules are 1px solid warm (`--color-rule-warm`). Rows within a section are separated by space alone, with no rule. Row heights follow the grid they sit beside.
+
+`History.dc.html` predates this rule and shows history as cards. The built history follows the grid instead.
+
 ## Behaviour notes not obvious from a static screen
 
 - **QR code:** black on white with a quiet zone, never styled. A thin bar under it drains over 30 seconds and restarts when the code rotates.
