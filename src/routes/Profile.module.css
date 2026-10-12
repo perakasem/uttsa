@@ -249,7 +249,7 @@
  * evenly around the logo, and taking any slack on a short page so it stays centred. */
 .end {
   flex: 1 0 auto;
-  /* The sparkles fill it, behind the logo. */
+  /* Holds the tap bursts (SparkleBursts), behind the logo. */
   position: relative;
   isolation: isolate;
   display: flex;

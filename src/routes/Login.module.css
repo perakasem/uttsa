@@ -49,7 +49,6 @@
  * width, zoomed down; centred in the space between the heading and the actions. */
 .preview {
   padding-block: var(--space-32);
-  perspective: var(--perspective-card);
   touch-action: pan-y;
   cursor: pointer;
   -webkit-tap-highlight-color: var(--color-shine-clear);
@@ -59,9 +58,42 @@
   -webkit-touch-callout: none;
 }
 
-/* Tapped, it turns over. The front is zoomed down (.previewCard); the back fills the cell
- * the front sizes. Built as the member card's flip (Card.module.css) but its own, so the
- * two can be tuned apart. */
+/* The card is laid out at its full phone width and shrunk by a transform (.previewShrink),
+ * as the member card is when turned, not by zoom: Safari's zoom leaves rem sizes (nearly
+ * all of the card's) unshrunk, so there the card came out near full width. A transform
+ * does not shrink the space it takes, so .previewSize holds the shrunk size: the width
+ * here, the height set by CardPreview from the card's own. */
+.previewSize {
+  width: calc(var(--size-card-phone) * var(--zoom-card-preview));
+}
+
+.previewShrink {
+  position: relative;
+  width: var(--size-card-phone);
+  transform: scale(var(--zoom-card-preview));
+  transform-origin: 0 0;
+  perspective: var(--perspective-card);
+}
+
+/* The dark blob under the card, in the member card's colour (--color-card-backdrop) but
+ * subtler (the -preview tokens), and part of the background: it stays put, the card's
+ * resting shape, while the card tilts, sways and turns over it, rather than a shadow cast
+ * by each face that turns with it. The card's box spread out and blurred: a blur filter's
+ * radius is half a box-shadow's for the same softness. Still, so the filter is drawn once. */
+.previewShrink::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--spread-card-backdrop-preview) * -1);
+  z-index: -1;
+  border-radius: var(--radius-card);
+  background: var(--color-card-backdrop);
+  opacity: var(--opacity-card-backdrop-preview);
+  filter: blur(calc(var(--blur-card-backdrop-preview) / 2));
+  pointer-events: none;
+}
+
+/* Tapped, it turns over. The back fills the cell the front sizes. Built as the member card's
+ * flip (Card.module.css) but its own, so the two can be tuned apart. */
 .previewFlipper {
   display: grid;
   transform-style: preserve-3d;
@@ -85,32 +117,32 @@
   transform: translateZ(var(--depth-card-face));
 }
 
-/* Not designed: the back, as the member card's (ink, lit top-left corner and edge, grain
- * over the logo), at the preview's size, with its own grain (--image-grain-preview). */
+/* Not designed: the back, a card of its own with the member card's back's design (ink, lit
+ * top-left corner and edge, grain over the logo), at full size like the front. */
 .previewBack {
-  --size-mark-card: var(--size-mark-card-preview);
   position: relative;
   isolation: isolate;
   transform: rotateY(180deg) translateZ(var(--depth-card-face));
   overflow: hidden;
-  border-radius: var(--radius-card-preview);
+  border-radius: var(--radius-card);
   background: var(--color-ink);
-  box-shadow: 0 0 var(--blur-card-backdrop-preview) var(--spread-card-backdrop-preview) var(--color-card-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
-.previewBack::before {
-  content: '';
+/* The grain: one sheet of noise over the whole back (an inline SVG, CardPreview), not a
+ * repeated tile, whose seams showed in Safari once the card was shrunk. The same noise and
+ * strength as the member card's (--image-grain-card, --opacity-grain-card). */
+.previewBackGrain {
   position: absolute;
   inset: var(--space-0);
+  width: 100%;
+  height: 100%;
   z-index: 3;
-  background: var(--image-grain-preview);
-  background-size: var(--size-grain-preview);
   mix-blend-mode: soft-light;
-  opacity: var(--opacity-grain-preview);
+  opacity: var(--opacity-grain-card);
 }
 
 /* The lit edge, bright at the top-left corner. */
@@ -120,8 +152,8 @@
   inset: var(--space-0);
   z-index: 4;
   border-radius: inherit;
-  padding: var(--border-rim-preview);
-  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) 60%);
+  padding: var(--border-rim);
+  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) var(--reach-rim));
   -webkit-mask:
     var(--mask-solid) content-box,
     var(--mask-solid);
@@ -188,8 +220,12 @@
 .previewCard {
   position: relative;
   overflow: hidden;
-  width: var(--size-card-phone);
-  zoom: var(--zoom-card-preview);
+}
+
+/* The member card's own shadow off (.active): the preview's is the background blob
+ * (.previewShrink::before). Both classes, to outrank .active. */
+.previewFront.previewCard {
+  box-shadow: none;
 }
 
 /* A decorative QR in the real one's colour, smaller than its footprint. */

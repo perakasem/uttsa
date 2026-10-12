@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 
 import { noticeOf, useAuth } from '../auth/AuthProvider'
 import { Guard } from '../auth/Guard'
@@ -81,6 +81,24 @@ function CardPreview() {
   const [tilt, setTilt] = useState<{ x: number; y: number } | null>(null)
   const { flipped, setFlipped, round } = useRevealFlip()
   const noise = useNoise()
+  const grain = useId()
+
+  // The card is shrunk by a transform, which leaves its full-size box in the layout; the
+  // sizer around it takes its height times the shrink instead (.previewSize).
+  const full = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState<number>()
+  useLayoutEffect(() => {
+    const el = full.current
+    if (!el) return
+    const measure = () => {
+      const shrink = parseFloat(getComputedStyle(el).getPropertyValue('--zoom-card-preview'))
+      setHeight(el.offsetHeight * shrink)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   function follow(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect()
@@ -108,67 +126,78 @@ function CardPreview() {
       onPointerLeave={() => setTilt(null)}
       onPointerCancel={() => setTilt(null)}
     >
-      <div className={`${styles.previewTilt} ${tilt ? '' : styles.previewIdle}`} style={pose}>
-        <div key={round} className={styles.previewFlipper}>
-          <div className={`${styles.previewFront} ${card.card} ${card.active} ${styles.previewCard}`}>
-            <div className={card.header}>
-              <div className={card.brand}>
-                <BrandMark size="xl" onDark />
-                <div className={card.brandText}>
-                  <span className={card.brandName}>UTTSA</span>
-                  <span lang="th" className={card.brandSub}>
-                    UofT Thai Student Association
+      <div className={styles.previewSize} style={{ height }}>
+        <div ref={full} className={styles.previewShrink}>
+          <div className={`${styles.previewTilt} ${tilt ? '' : styles.previewIdle}`} style={pose}>
+            <div key={round} className={styles.previewFlipper}>
+              <div className={`${styles.previewFront} ${card.card} ${card.active} ${styles.previewCard}`}>
+                <div className={card.header}>
+                  <div className={card.brand}>
+                    <BrandMark size="xl" onDark />
+                    <div className={card.brandText}>
+                      <span className={card.brandName}>UTTSA</span>
+                      <span lang="th" className={card.brandSub}>
+                        UofT Thai Student Association
+                      </span>
+                    </div>
+                  </div>
+                  <span className={card.state}>
+                    <span className={card.dot} />
+                    Active
                   </span>
                 </div>
-              </div>
-              <span className={card.state}>
-                <span className={card.dot} />
-                Active
-              </span>
-            </div>
 
-            <div className={card.codeArea}>
-              <div className={card.qrFrame}>
-                <svg className={styles.previewQr} viewBox="0 0 21 21" shapeRendering="crispEdges">
-                  {[
-                    [0, 0],
-                    [14, 0],
-                    [0, 14],
-                  ].map(([x = 0, y = 0]) => (
-                    <g key={`${x}-${y}`}>
-                      <rect x={x} y={y} width="7" height="7" />
-                      <rect x={x + 1} y={y + 1} width="5" height="5" className={styles.previewQrGap} />
-                      <rect x={x + 2} y={y + 2} width="3" height="3" />
-                    </g>
-                  ))}
-                  <path d={noise} />
+                <div className={card.codeArea}>
+                  <div className={card.qrFrame}>
+                    <svg className={styles.previewQr} viewBox="0 0 21 21" shapeRendering="crispEdges">
+                      {[
+                        [0, 0],
+                        [14, 0],
+                        [0, 14],
+                      ].map(([x = 0, y = 0]) => (
+                        <g key={`${x}-${y}`}>
+                          <rect x={x} y={y} width="7" height="7" />
+                          <rect x={x + 1} y={y + 1} width="5" height="5" className={styles.previewQrGap} />
+                          <rect x={x + 2} y={y + 2} width="3" height="3" />
+                        </g>
+                      ))}
+                      <path d={noise} />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={card.details}>
+                  <div className={card.field}>
+                    <span className={card.label}>Member</span>
+                    <span className={card.name}>Your UTTSA Card</span>
+                  </div>
+                  <div className={card.pair}>
+                    <div className={card.field}>
+                      <span className={card.label}>Member ID</span>
+                      <span className={styles.previewPill} />
+                    </div>
+                    <div className={card.field}>
+                      <span className={card.label}>Valid to</span>
+                      <span className={`${styles.previewPill} ${styles.previewPillShort}`} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.previewGlare} style={glare} />
+              </div>
+              <div className={styles.previewBack}>
+                <BrandMark size="card" />
+                <div className={styles.previewBackShade} />
+                <div className={styles.previewBackGlare} />
+                <svg className={styles.previewBackGrain}>
+                  <filter id={grain} x="0" y="0" width="100%" height="100%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={3} />
+                    <feColorMatrix values="2 0 0 0 -0.5 2 0 0 0 -0.5 2 0 0 0 -0.5 0 0 0 0 1" />
+                  </filter>
+                  <rect width="100%" height="100%" filter={`url(#${CSS.escape(grain)})`} />
                 </svg>
               </div>
             </div>
-
-            <div className={card.details}>
-              <div className={card.field}>
-                <span className={card.label}>Member</span>
-                <span className={card.name}>Your UTTSA Card</span>
-              </div>
-              <div className={card.pair}>
-                <div className={card.field}>
-                  <span className={card.label}>Member ID</span>
-                  <span className={styles.previewPill} />
-                </div>
-                <div className={card.field}>
-                  <span className={card.label}>Valid to</span>
-                  <span className={`${styles.previewPill} ${styles.previewPillShort}`} />
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.previewGlare} style={glare} />
-          </div>
-          <div className={styles.previewBack}>
-            <BrandMark size="card" />
-            <div className={styles.previewBackShade} />
-            <div className={styles.previewBackGlare} />
           </div>
         </div>
       </div>

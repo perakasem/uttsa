@@ -2,7 +2,6 @@ import { useId, useState } from 'react'
 
 import { BrandMark } from '../components/BrandMark'
 import { SparkleBursts } from '../components/SparkleBursts'
-import { Sparkles } from '../components/Sparkles'
 import { Unavailable, Waiting } from '../components/Status'
 import { listRewards, type PartnerReward } from '../lib/api/rewards'
 import { REWARDS_KEY, useCached } from '../lib/cache'
@@ -48,9 +47,8 @@ export default function Rewards() {
       </ul>
       {count > 0 && shown.length === 0 && <p className={styles.noMatch}>No partners match “{query.trim()}”.</p>}
 
-      {/* Not designed: the end of the list. Quiet space with the logo centred in it, over the sign-in sparkles. */}
+      {/* Not designed: the end of the list. Quiet space with the logo centred in it; a tap sparkles. */}
       <SparkleBursts className={styles.end}>
-        <Sparkles count={14} />
         <BrandMark size="xxl" />
       </SparkleBursts>
     </main>

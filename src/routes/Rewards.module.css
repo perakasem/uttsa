@@ -43,7 +43,7 @@
  * takes the slack the nav's auto margin would have, so the logo stays centred. */
 .end {
   flex: 1 0 auto;
-  /* The sparkles fill it, behind the logo. */
+  /* Holds the tap bursts (SparkleBursts), behind the logo. */
   position: relative;
   isolation: isolate;
   display: flex;
