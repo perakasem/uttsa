@@ -1,12 +1,15 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 
+import { hapticTick } from '../lib/haptics'
 import { StarburstPixels } from './Sparkles'
 import styles from './SparkleBursts.module.css'
 
-/* Not designed: a burst of pixel sparkles wherever the end of Rewards or Profile is tapped,
- * flying out from the finger and blinking away. A small reward for scrolling to the bottom;
+/* Not designed: a burst of pixel sparkles wherever the end of Rewards or Profile (or the
+ * sign-in card's band) is tapped, flying out from the finger and blinking away, with a
+ * haptic tick (lib/haptics). A small reward for scrolling to the bottom;
  * it takes no taps from anything (the bursts ignore the pointer) and does nothing under
- * reduced motion.
+ * reduced motion. A tap only: it bursts on release, and not at all once the finger has
+ * moved past TAP_SLOP or the browser has taken the touch for a scroll (pointercancel).
  *
  * Renders the area itself (a <footer>, or the element `as` names) with `className`, around
  * `children`; the class must position it. `burstsClassName` can widen the field the bursts
@@ -17,6 +20,8 @@ const PER_BURST = 12
 const BURST_MS = 800
 // Older bursts are dropped past this, so fast tapping cannot pile up hundreds.
 const MAX_BURSTS = 6
+// How far (px) a finger may wander between press and release and still count as a tap.
+const TAP_SLOP = 10
 
 type Spark = { angle: number; reach: number; red: boolean; large: boolean; core: boolean }
 type Burst = { id: number; left: number; top: number; sparks: Spark[] }
@@ -51,8 +56,35 @@ export function SparkleBursts({
   const nextId = useRef(0)
   const field = useRef<HTMLDivElement>(null)
 
+  // The press that may become a tap, until it moves too far or is cancelled.
+  const press = useRef<{ id: number; x: number; y: number } | null>(null)
+
+  function down(event: PointerEvent<HTMLElement>) {
+    if (!event.isPrimary) return
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  }
+
+  function move(event: PointerEvent<HTMLElement>) {
+    const p = press.current
+    if (p?.id === event.pointerId && Math.hypot(event.clientX - p.x, event.clientY - p.y) > TAP_SLOP) {
+      press.current = null
+    }
+  }
+
+  function up(event: PointerEvent<HTMLElement>) {
+    const p = press.current
+    press.current = null
+    if (p?.id !== event.pointerId) return
+    burst(event)
+  }
+
+  function cancel() {
+    press.current = null
+  }
+
   function burst(event: PointerEvent<HTMLElement>) {
     if (reducedMotion() || !field.current) return
+    hapticTick()
     // Placed in percent of the field, which may reach past the area.
     const box = field.current.getBoundingClientRect()
     const added: Burst = {
@@ -66,7 +98,13 @@ export function SparkleBursts({
   }
 
   return (
-    <Area className={className} onPointerDown={burst}>
+    <Area
+      className={className}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={cancel}
+    >
       {children}
       <div ref={field} aria-hidden="true" className={`${styles.bursts} ${burstsClassName}`}>
         {bursts.map((b) => (

@@ -5,6 +5,10 @@
   z-index: 10;
   overflow: hidden;
   pointer-events: none;
+  /* Decoration, not content: never caught in a text selection or a long-press. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Holds a sparkle's place and its on/off (set by SparkleTransition with the Web

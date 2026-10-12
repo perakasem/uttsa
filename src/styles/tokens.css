@@ -265,6 +265,9 @@
   /* Turning the card over: quick off the mark, settling at the end. */
   --duration-flip: 550ms;
   --ease-flip: cubic-bezier(0.3, 0.7, 0.2, 1);
+  /* When --ease-flip passes half-way (90°, edge-on): about 19% of the time in. The faces
+   * swap here (FlipCard), so neither shows mirrored. Recompute if the ease changes. */
+  --delay-flip-swap: calc(var(--duration-flip) * 0.19);
   /* The scanner's sweep line, down and back */
   --duration-sweep: 2.4s;
 
@@ -356,12 +359,13 @@
    * the logo large in its middle. */
   --scale-card-back: var(--zoom-card-preview);
   --size-mark-card: 6rem;
-  /* A dark blob behind the turned card, so its lit edge shows against the light ground: the
-   * card's own shape, a little larger than the shrunken card, blurred well past its edges.
-   * The ground's hue (--color-ground, 32°) taken dark, so it reads as the paper in shadow
-   * rather than a blue cast on it. */
+  /* A dark blob behind the turned card, so its lit edge shows against the light ground: a
+   * soft shadow of the card's own shape, spread a little past the card and blurred well past
+   * that. The ground's hue (--color-ground, 32°) taken dark, so it reads as the paper in
+   * shadow rather than a blue cast on it. Sizes are the full card's: the turned card, and
+   * so the blob, is shrunk by --scale-card-back. */
   --color-card-backdrop: rgb(43 36 28 / 0.3);
-  --scale-card-backdrop: 0.75;
+  --spread-card-backdrop: 2.25rem;
   --blur-card-backdrop: 8rem;
   --measure-form: 23.75rem;
   --measure-admin: 50rem;

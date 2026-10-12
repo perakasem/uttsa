@@ -42,8 +42,10 @@
   -webkit-tap-highlight-color: var(--color-shine-clear);
 }
 
-/* The dark blob behind the turned card (--color-card-backdrop), fading in with the turn.
- * Painted before the sparkles, so they twinkle over it. */
+/* The dark blob behind the turned card (--color-card-backdrop), fading in with the turn:
+ * the turned card's box, filled and with a wide box-shadow round it. A box-shadow, not a
+ * blur filter: the filter was drawn coarser (and darker) while the fade ran, then snapped
+ * to its settled look. Painted before the sparkles, so they twinkle over it. */
 .flipScene::before {
   content: '';
   position: absolute;
@@ -52,8 +54,8 @@
   pointer-events: none;
   border-radius: var(--radius-card);
   background: var(--color-card-backdrop);
-  filter: blur(var(--blur-card-backdrop));
-  transform: scale(var(--scale-card-backdrop));
+  box-shadow: 0 0 var(--blur-card-backdrop) var(--spread-card-backdrop) var(--color-card-backdrop);
+  transform: scale(var(--scale-card-back));
   opacity: 0;
   transition: opacity var(--duration-flip) var(--ease-flip);
 }
@@ -112,6 +114,19 @@
   grid-area: 1 / 1;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  /* Backface hiding alone is not enough: iOS Safari draws the front's own layers (the
+   * draining bar, the glow) through it, mirrored, on the back. So the hidden face is also
+   * made invisible, swapped as the card passes edge-on. */
+  transition: visibility 0s linear var(--delay-flip-swap);
+}
+
+.back,
+.flipScene[data-flipped] .front {
+  visibility: hidden;
+}
+
+.flipScene[data-flipped] .back {
+  visibility: visible;
 }
 
 /* Only the face showing takes taps; the scene handles them. */
@@ -224,7 +239,9 @@
 @media (prefers-reduced-motion: reduce) {
   .flipper,
   .flipTilt,
-  .flipScene::before {
+  .flipScene::before,
+  .front,
+  .back {
     transition: none;
   }
 

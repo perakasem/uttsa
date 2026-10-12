@@ -6,6 +6,10 @@
   overflow: hidden;
   pointer-events: none;
   mask-image: var(--mask-fade-ends);
+  /* Decoration, not content: never caught in a text selection or a long-press. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .sparkle {
