@@ -237,9 +237,7 @@
   --color-shine-clear: rgb(255 255 255 / 0);
   /* The card's back: a softer highlight than the sign-in preview's. */
   --color-shine-soft: rgb(255 255 255 / 0.09);
-  /* The glow under a finger on the active card. */
-  --color-foil-glow: rgb(255 255 255 / 0.12);
-  /* The finger's position over the active card, 0 to 1 (set by Card.tsx as it moves). */
+  /* The finger's position over the turned card, 0 to 1 (set by FlipCard as it moves). */
   --foil-x: 0.5;
   --foil-y: 0.3;
   --shadow-list: 0 1px 2px rgb(7 50 91 / 0.06), 0 0 0 1px rgb(7 50 91 / 0.06);

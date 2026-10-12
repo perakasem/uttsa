@@ -97,37 +97,41 @@ function RewardItem({ reward }: { reward: PartnerReward }) {
        * tiered discount, then the terms. */}
       {opens && (
         <>
-          <div id={termsId} className={styles.termsRow} hidden={!termsOpen}>
-            {/* The category, opposite the first label: shown only with the detail, not in the list. */}
-            {reward.category && <span className={styles.category}>{reward.category}</span>}
-            {tiers.length > 0 && (
-              <>
-                <span id={`${termsId}-tiers`} className={styles.termsLabel}>
-                  Discount
-                </span>
-                <ul className={`${styles.terms} ${styles.tierList}`} aria-labelledby={`${termsId}-tiers`}>
-                  {tiers.map((tier) => (
-                    <li key={tier} className={styles.term}>
-                      {tier}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {hasTerms && (
-              <>
-                <span id={`${termsId}-label`} className={styles.termsLabel}>
-                  Terms
-                </span>
-                <ul className={styles.terms} aria-labelledby={`${termsId}-label`}>
-                  {reward.terms.map((term) => (
-                    <li key={term} className={styles.term}>
-                      {term}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+          {/* Opens and closes smoothly (.termsReveal); closed, the details are hidden from
+           * screen readers and taps once the close has run. */}
+          <div className={styles.termsReveal} data-open={termsOpen || undefined}>
+            <div id={termsId} className={styles.termsRow}>
+              {/* The category, opposite the first label: shown only with the detail, not in the list. */}
+              {reward.category && <span className={styles.category}>{reward.category}</span>}
+              {tiers.length > 0 && (
+                <>
+                  <span id={`${termsId}-tiers`} className={styles.termsLabel}>
+                    Discount
+                  </span>
+                  <ul className={`${styles.terms} ${styles.tierList}`} aria-labelledby={`${termsId}-tiers`}>
+                    {tiers.map((tier) => (
+                      <li key={tier} className={styles.term}>
+                        {tier}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {hasTerms && (
+                <>
+                  <span id={`${termsId}-label`} className={styles.termsLabel}>
+                    Terms
+                  </span>
+                  <ul className={styles.terms} aria-labelledby={`${termsId}-label`}>
+                    {reward.terms.map((term) => (
+                      <li key={term} className={styles.term}>
+                        {term}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           </div>
           <button
             type="button"

@@ -222,10 +222,24 @@
   overflow: hidden;
 }
 
-/* The member card's own shadow off (.active): the preview's is the background blob
- * (.previewShrink::before). Both classes, to outrank .active. */
-.previewFront.previewCard {
-  box-shadow: none;
+/* The lit edge on the preview's front, as on its back (.previewBack::after): bright at the
+ * top-left corner. Over the content but only on the card's edge, so it covers nothing. The
+ * member card itself has it on its back only. */
+.previewCard::after {
+  content: '';
+  position: absolute;
+  inset: var(--space-0);
+  pointer-events: none;
+  border-radius: inherit;
+  padding: var(--border-rim);
+  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) var(--reach-rim));
+  -webkit-mask:
+    var(--mask-solid) content-box,
+    var(--mask-solid);
+  -webkit-mask-composite: xor;
+  mask:
+    var(--mask-solid) content-box exclude,
+    var(--mask-solid);
 }
 
 /* A decorative QR in the real one's colour, smaller than its footprint. */

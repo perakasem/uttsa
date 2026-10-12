@@ -168,11 +168,38 @@
   line-height: var(--leading-1-4);
 }
 
+/* The details open and close smoothly: their row grows from nothing to their height (0fr
+ * to 1fr) as the chevron turns, and they fade in. Closed, the empty row would still take the
+ * card's row gap above it, so a negative margin of the same (.item's --space-4) cancels it.
+ * A subgrid too, so the details inside keep the card's columns. */
+.termsReveal {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: 0fr;
+  margin-top: calc(var(--space-4) * -1);
+  overflow: hidden;
+  transition:
+    grid-template-rows var(--duration-nav) var(--ease-nav),
+    margin-top var(--duration-nav) var(--ease-nav);
+}
+
+.termsReveal[data-open] {
+  grid-template-rows: 1fr;
+  margin-top: var(--space-0);
+}
+
 /* Open details: a rule across the card's full width; the subgrid keeps the lists on the
  * card's left column, so they never run under the discount. Each label and list takes the
- * next row down. */
+ * next row down. Closed, hidden (from screen readers too) once the fade has run. */
 .termsRow {
   grid-column: 1 / -1;
+  min-height: var(--space-0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duration-nav) var(--ease-nav),
+    visibility 0s linear var(--duration-nav);
   margin-top: var(--space-12);
   display: grid;
   grid-template-columns: subgrid;
@@ -189,8 +216,20 @@
   color: var(--color-ink-secondary);
 }
 
-.termsRow[hidden] {
-  display: none;
+.termsReveal[data-open] .termsRow {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duration-nav) var(--ease-nav),
+    visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .termsReveal,
+  .termsRow,
+  .termsReveal[data-open] .termsRow {
+    transition: none;
+  }
 }
 
 /* The toggle: a chevron on a warm disc, right of the discount, the disc on the card's

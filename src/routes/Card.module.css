@@ -20,34 +20,9 @@
 
 .active {
   background: var(--color-ink);
-  /* The dark blob under the card, as on the back (.back): its lit edge shows against it. */
-  box-shadow: 0 0 var(--blur-card-backdrop) var(--spread-card-backdrop) var(--color-card-backdrop);
   color: var(--color-on-ink);
-  /* The glow under a finger (ActiveCard in Card.tsx) paints between the fill and the content. */
   position: relative;
-  isolation: isolate;
   overflow: hidden;
-  /* A vertical drag still scrolls the page; the glow follows until it does. */
-  touch-action: pan-y;
-}
-
-/* The lit edge on the front too, as on the back (.back::after): the same rim, bright at the
- * top-left corner. Over the content but only on the card's edge, so it covers nothing. */
-.active::after {
-  content: '';
-  position: absolute;
-  inset: var(--space-0);
-  pointer-events: none;
-  border-radius: inherit;
-  padding: var(--border-rim);
-  background: radial-gradient(circle at 0 0, var(--color-metal-rim), var(--color-shine-clear) var(--reach-rim));
-  -webkit-mask:
-    var(--mask-solid) content-box,
-    var(--mask-solid);
-  -webkit-mask-composite: xor;
-  mask:
-    var(--mask-solid) content-box exclude,
-    var(--mask-solid);
 }
 
 /* Not designed: the card's back (FlipCard in Card.tsx). The scene gives the turn its depth
@@ -117,7 +92,7 @@
 
 /* The faces a hair apart, each pushed out on its own side: whichever faces the viewer is
  * in front, so it covers anything of the other that iOS Safari draws through (the front's
- * draining bar and glow, mirrored). In the same plane they fought, and Safari split the
+ * draining bar, mirrored). In the same plane they fought, and Safari split the
  * card down the middle between them once it tilted. */
 .front {
   transform: translateZ(var(--depth-card-face));
@@ -244,32 +219,6 @@
   .backGlare,
   .flipSparkles {
     animation: none;
-  }
-}
-
-/* The soft glow under a finger. Behind every child (z-index -1 in the card's own stacking
- * context), so the QR's cream panel stays on top of it, untouched. */
-.foilGlow {
-  position: absolute;
-  inset: var(--space-0);
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at calc(var(--foil-x) * 100%) calc(var(--foil-y) * 100%),
-    var(--color-foil-glow),
-    var(--color-shine-clear) 55%
-  );
-  opacity: 0;
-  transition: opacity var(--duration-nav) var(--ease-nav);
-}
-
-.active[data-touched] .foilGlow {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .foilGlow {
-    transition: none;
   }
 }
 

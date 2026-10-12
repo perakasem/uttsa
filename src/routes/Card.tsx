@@ -217,22 +217,6 @@ function BillExplainer({ memberId }: { memberId: string }) {
   )
 }
 
-/* Not designed: a soft glow that follows a finger dragged over the active card (an inactive
- * one stays matte). The card never tilts, and the glow sits behind the QR's panel, so the
- * code is never moved, skewed or covered. The finger's position goes straight to CSS
- * variables, not state: no re-render, and no new QR, on every move. */
-function followFoil(event: PointerEvent<HTMLElement>) {
-  const card = event.currentTarget
-  const box = card.getBoundingClientRect()
-  card.style.setProperty('--foil-x', ((event.clientX - box.left) / box.width).toFixed(3))
-  card.style.setProperty('--foil-y', ((event.clientY - box.top) / box.height).toFixed(3))
-  card.dataset.touched = ''
-}
-
-function restFoil(event: PointerEvent<HTMLElement>) {
-  delete event.currentTarget.dataset.touched
-}
-
 /* Not designed: the card's back. Tapping the card (anywhere but the code) turns it over, as
  * a payment card in a banking app: the back is a metal card with the logo alone on it, the card
  * shrunk to the sign-in preview's size, and it moves as that preview does, more gently:
@@ -319,12 +303,7 @@ function ActiveCard({ member }: { member: Member }) {
     <section
       aria-label="Member card"
       className={`${styles.card} ${styles.active}`}
-      onPointerMove={followFoil}
-      onPointerDown={followFoil}
-      onPointerLeave={restFoil}
-      onPointerCancel={restFoil}
     >
-      <div className={styles.foilGlow} aria-hidden="true" />
       <CardHeader>
         <span className={styles.state}>
           <span className={styles.dot} aria-hidden="true" />
