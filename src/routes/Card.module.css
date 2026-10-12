@@ -90,24 +90,25 @@
 .front,
 .back {
   grid-area: 1 / 1;
+}
+
+/* Each face hides when turned away. On every element inside it too, not just the face:
+ * iOS Safari applies it only to the element it is set on, so the front's own layers (the
+ * draining bar, the glow) and the back's (grain, rim) would otherwise show through,
+ * mirrored. No timed swap, so nothing can land a frame early or late. */
+.front,
+.back,
+.front *,
+.back *,
+.front *::before,
+.front *::after,
+.back::before,
+.back::after {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  /* Backface hiding alone is not enough: iOS Safari draws the front's own layers (the
-   * draining bar, the glow) through it, mirrored, on the back. So the hidden face is also
-   * made invisible, swapped as the card passes edge-on. */
-  transition: visibility 0s linear var(--delay-flip-swap);
 }
 
 /* Turned by any ancestor's data-flipped: FlipCard's scene here, the sign-in preview there. */
-.back,
-[data-flipped] .front {
-  visibility: hidden;
-}
-
-[data-flipped] .back {
-  visibility: visible;
-}
-
 /* Only the face showing takes taps; the scene handles them. */
 [data-flipped] .front,
 .back {
@@ -221,9 +222,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .flipper,
-  .flipTilt,
-  .front,
-  .back {
+  .flipTilt {
     transition: none;
   }
 

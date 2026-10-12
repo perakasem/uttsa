@@ -165,7 +165,7 @@ function CardPreview() {
 
             <div className={styles.previewGlare} style={glare} />
           </div>
-          <div className={card.back}>
+          <div className={`${card.back} ${styles.previewBack}`}>
             <BrandMark size="card" />
             <div className={card.backShade} />
             <div className={card.backGlare} />

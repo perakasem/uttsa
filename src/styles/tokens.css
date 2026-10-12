@@ -265,9 +265,6 @@
   /* Turning the card over: quick off the mark, settling at the end. */
   --duration-flip: 550ms;
   --ease-flip: cubic-bezier(0.3, 0.7, 0.2, 1);
-  /* When --ease-flip passes half-way (90°, edge-on): about 19% of the time in. The faces
-   * swap here (FlipCard), so neither shows mirrored. Recompute if the ease changes. */
-  --delay-flip-swap: calc(var(--duration-flip) * 0.19);
   /* The scanner's sweep line, down and back */
   --duration-sweep: 2.4s;
 
@@ -359,6 +356,15 @@
    * the logo large in its middle. */
   --scale-card-back: var(--zoom-card-preview);
   --size-mark-card: 6rem;
+  /* The card's back at the sign-in preview's size. The preview's front is shrunk with zoom,
+   * but the back is sized here instead: zoom did not shrink the back's grain tile, so its
+   * grain came out larger than the member card's. */
+  --size-grain-preview: calc(var(--size-grain) * var(--zoom-card-preview));
+  --size-mark-card-preview: calc(var(--size-mark-card) * var(--zoom-card-preview));
+  --radius-card-preview: calc(var(--radius-card) * var(--zoom-card-preview));
+  --border-rim-preview: calc(var(--border-1-5) * var(--zoom-card-preview));
+  --blur-card-backdrop-preview: calc(var(--blur-card-backdrop) * var(--zoom-card-preview));
+  --spread-card-backdrop-preview: calc(var(--spread-card-backdrop) * var(--zoom-card-preview));
   /* A dark blob behind the turned card, so its lit edge shows against the light ground: a
    * soft shadow of the card's own shape, spread a little past the card and blurred well past
    * that. The ground's hue (--color-ground, 32°) taken dark, so it reads as the paper in

@@ -59,13 +59,24 @@
   -webkit-touch-callout: none;
 }
 
-/* Tapped, it turns over to the member card's back (Card.module.css .front and .back), at
- * the preview's size: the zoom is on the flipper, so both faces shrink alike. */
+/* Tapped, it turns over to the member card's back (Card.module.css .front and .back). The
+ * front is zoomed down (.previewCard); the back fills the cell the front sizes, with its own
+ * sizes set to match (previewBack). */
 .previewFlipper {
   display: grid;
   transform-style: preserve-3d;
   transition: transform var(--duration-flip) var(--ease-flip);
-  zoom: var(--zoom-card-preview);
+}
+
+/* The member card's back at the preview's size: grain, logo, corners, lit edge and shadow
+ * as the turned member card shows them. */
+.previewBack {
+  --size-grain: var(--size-grain-preview);
+  --size-mark-card: var(--size-mark-card-preview);
+  --radius-card: var(--radius-card-preview);
+  --border-1-5: var(--border-rim-preview);
+  --blur-card-backdrop: var(--blur-card-backdrop-preview);
+  --spread-card-backdrop: var(--spread-card-backdrop-preview);
 }
 
 .preview[data-flipped] .previewFlipper {
@@ -106,6 +117,7 @@
   position: relative;
   overflow: hidden;
   width: var(--size-card-phone);
+  zoom: var(--zoom-card-preview);
 }
 
 /* A decorative QR in the real one's colour, smaller than its footprint. */
