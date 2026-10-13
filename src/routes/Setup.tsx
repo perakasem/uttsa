@@ -196,7 +196,7 @@ function SetupForm() {
         </label>
         {/* Not designed: what partners see of all this (only the name, on the verdict). */}
         <p className={styles.hint}>
-          Partners only see your full name, to check your card. Nothing else you give us is shared with them.
+          Partners see only your full name. We don’t share anything else without your consent.
         </p>
       </form>
 

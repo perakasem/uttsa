@@ -69,9 +69,8 @@ export default function Profile() {
          * once the one-time prompt below is gone (it asks the same). */}
         {!showFeedback && (
           <p className={styles.feedbackNote}>
-            Something not working?{' '}
             <a className={styles.feedbackLink} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-              Feedback <span aria-hidden="true">→</span>
+              Send feedback <span aria-hidden="true">→</span>
             </a>
           </p>
         )}
@@ -83,7 +82,7 @@ export default function Profile() {
       <div className={styles.historyHead}>
         <h2>History</h2>
         {rows.length === 0 ? (
-          <p className={styles.lede}>Nothing redeemed yet. Show your card at a partner.</p>
+          <p className={styles.lede}>Nothing redeemed yet.</p>
         ) : (
           <Saved savings={savings} pending={pending} />
         )}
@@ -146,7 +145,7 @@ function RemedyPrompt({ remedy, member, onClose }: { remedy: Remedy; member: Mem
       <p className={styles.promptBody}>
         {remedy === 'renew'
           ? `It ended on ${member.expires_at ? formatValidTo(member.expires_at) : 'its last valid day'}. Renew your membership to access rewards.`
-          : 'Your membership has been deactivated. Contact the organizers if you think it’s a mistake.'}
+          : 'Your membership has been deactivated. Contact the organisers if you think it’s a mistake.'}
       </p>
       {remedy === 'renew' ? (
         <Link className={styles.promptAction} to="/join">
@@ -175,7 +174,7 @@ function FeedbackPrompt({ onDismiss }: { onDismiss: () => void }) {
         Tell us what you think
       </h2>
       <p className={styles.promptBody}>
-        Something not working? A partner you would like to see? Take one minute to help us improve this platform.
+        Report a problem or suggest a partner. Take one minute to help us improve your experience.
       </p>
       <a className={styles.promptAction} href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
         Give us feedback <span aria-hidden="true">→</span>

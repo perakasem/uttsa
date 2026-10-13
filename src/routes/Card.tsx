@@ -76,7 +76,7 @@ export default function Card() {
             <ActiveCard member={member} />
           </FlipCard>
           <div className={styles.redeemRow}>
-            <span className={styles.redeemPrompt}>Got the discount without a scan?</span>
+            <span className={styles.redeemPrompt}>Got a discount without a scan?</span>
             <Link to="/?redeem" className={styles.redeem}>
               Redeem
             </Link>
@@ -135,7 +135,6 @@ function SelfReportPicker() {
       </div>
       <header className={styles.pickerHeader}>
         <h1 className={styles.pickerTitle}>Where did you redeem?</h1>
-        <p className={styles.pickerLede}>For when staff gave the discount without scanning.</p>
         {/* Not designed: search, as on Rewards. */}
         {partners.length > 0 && (
           <input
@@ -215,11 +214,10 @@ function BillExplainer({ memberId }: { memberId: string }) {
   return (
     <section role="dialog" aria-labelledby="explainer-title" className={styles.explainer}>
       <h2 id="explainer-title" className={styles.explainerTitle}>
-        Add your bill after each scan
+        Why we ask for your bill
       </h2>
       <p className={styles.explainerBody}>
-        When you scan your card, we ask what the bill was.
-        Adding your spend shows partners what we bring in and keeps these discounts possible!
+        We ask for your bill total each time you scan your card. This helps us negotiate better discounts, and our partners only see figures in aggregate.
       </p>
       <button type="button" className={styles.explainerClose} onClick={dismiss} aria-label="Dismiss" title="Dismiss">
         <svg className={styles.explainerCloseIcon} viewBox="0 0 12 12" aria-hidden="true">
@@ -438,7 +436,6 @@ function InactiveCard({ member, card }: { member: Member; card: Exclude<CardStat
         <div className={styles.codeArea}>
           <div className={styles.paused}>
             <span className={styles.pausedTitle}>No active code</span>
-            <span className={styles.pausedBody}>Your membership isn’t active, so partners can’t verify this card.</span>
           </div>
           <div className={`${styles.caption} ${styles.captionInactive}`}>
             <span>Code paused</span>

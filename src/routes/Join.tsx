@@ -107,20 +107,20 @@ function JoinForm({ renewing }: { renewing: Member | null }) {
     const address = email.trim().toLowerCase()
     const { title, lede } = {
       requested: {
-        title: 'Thanks for asking to join',
-        lede: `Once an organiser approves your request, you’ll get an email at ${address} to create your account.`,
+        title: 'Registration submitted',
+        lede: `Once a team member approves your membership, you’ll get an email at ${address} to create your account.`,
       },
       renewal: {
-        title: 'We’ll ask to renew your membership',
-        lede: `Your membership with ${address} has expired. Once an organiser approves your renewal, your card works again: sign in with Google as before.`,
+        title: 'Renewal submitted',
+        lede: `Your membership with ${address} is expired. Once a team member approves your renewal, your card will work again.`,
       },
       pending: {
-        title: 'You’ve already asked',
-        lede: `There’s a request for ${address} waiting for an organiser. You’ll get an email there once it’s approved.`,
+        title: 'Awaiting approval',
+        lede: `Membership for ${address} is awaiting review. You’ll get an email there once it’s approved.`,
       },
       invited: {
         title: 'You’re already approved',
-        lede: `Check ${address} for the email to create your account. It may be in spam.`,
+        lede: `Check ${address} for the link to create your account. It may be in spam.`,
       },
     }[phase]
     return (
@@ -154,8 +154,8 @@ function JoinForm({ renewing }: { renewing: Member | null }) {
         <h1 className={styles.title}>{renewing ? 'Renew your membership' : 'Join UTTSA'}</h1>
         <p className={styles.lede}>
           {renewing?.expires_at
-            ? `Your membership expired on ${formatValidTo(renewing.expires_at)}. Check your details, and an organiser will renew it.`
-            : 'Ask for a membership. An organiser reviews every request.'}
+            ? `Your membership expired on ${formatValidTo(renewing.expires_at)}. Confirm your details to renew.`
+            : 'Submissions are manually reviewed.'}
         </p>
       </div>
 
@@ -218,14 +218,14 @@ function JoinForm({ renewing }: { renewing: Member | null }) {
         <DetailsFields value={details} onChange={setDetails} problems={problems} />
         {/* Not designed: what partners see of all this (only the name, on the verdict). */}
         <p className={styles.hint}>
-          Partners only see your full name, to check your card. Nothing else you give us is shared with them.
+          Partners see only your full name. We don’t share anything else without your consent.
         </p>
       </form>
 
       {/* As /login's actions, so the two pages swap in place: the button, then one line
        * linking to the other. */}
       <div className={`${styles.actions} ${styles.actionsPaired}`}>
-        {phase === 'member' && <Alert title="That email is already a member">Sign in with Google instead.</Alert>}
+        {phase === 'member' && <Alert title="This email already belongs to a member">Sign in with Google instead.</Alert>}
         {/* Deactivated by an admin: not something a request can undo. The same contact as the
          * inactive card's "Contact organisers". */}
         {phase === 'deactivated' && (
@@ -241,7 +241,7 @@ function JoinForm({ renewing }: { renewing: Member | null }) {
         )}
         {error && <Alert title={error} />}
         <button type="submit" form="join" disabled={phase === 'sending'}>
-          {phase === 'sending' ? 'Sending…' : renewing ? 'Ask to renew' : 'Ask to join'}
+          {phase === 'sending' ? 'Sending…' : renewing ? 'Request renewal' : 'Request registration'}
         </button>
         <p className={styles.footnote}>
           {renewing ? (

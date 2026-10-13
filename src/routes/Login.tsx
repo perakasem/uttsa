@@ -44,7 +44,7 @@ function SignIn() {
           <h1>UTTSA Rewards</h1>
           <BrandMark size="title" />
         </div>
-        <p className={styles.lede}>Sign in to access your member card.</p>
+        <p className={styles.lede}>Sign in to access your membership</p>
       </div>
       {/* The sparkles stay in the card's band, clear of the heading and the buttons. */}
       <SparkleBursts as="div" className={styles.previewArea} burstsClassName={styles.sparkles}>
@@ -61,7 +61,7 @@ function SignIn() {
         <p className={styles.footnote}>
           Not a member yet?{' '}
           <Link to="/join" className={styles.footnoteLink}>
-            Ask to join <span aria-hidden="true">→</span>
+            Register <span aria-hidden="true">→</span>
           </Link>
         </p>
       </div>
@@ -249,9 +249,9 @@ function NotAMember() {
     <main className={styles.screen}>
       <Wordmark />
       <div className={styles.heading}>
-        <h1>Not a member yet</h1>
+        <h1>Account not recognised</h1>
         <p className={styles.lede}>
-          That Google account isn’t on the UTTSA member list. Ask to join, and an organiser will review your request.
+          That Google account is not on the UTTSA member list. Register for a membership or sign in with a different Google account.
         </p>
       </div>
       <div className={styles.actions}>
@@ -260,7 +260,7 @@ function NotAMember() {
         </button>
         <p className={styles.footnote}>
           <Link to="/join" className={styles.footnoteLink}>
-            Ask to join <span aria-hidden="true">→</span>
+            Register <span aria-hidden="true">→</span>
           </Link>
         </p>
       </div>

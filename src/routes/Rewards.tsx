@@ -24,7 +24,7 @@ export default function Rewards() {
       <header className={styles.header}>
         <h1>Available Rewards</h1>
         {/* Not designed: the empty list. Same line, saying so. */}
-        <p className={styles.lede}>{lede(count, rewards.some(hasDetails))}</p>
+        <p className={styles.lede}>{lede(count)}</p>
         {/* Not designed: search. Filters the loaded list as you type. */}
         {count > 0 && (
           <input
@@ -56,10 +56,10 @@ export default function Rewards() {
 }
 
 /* "7 rewards available. Tap reward to view details." */
-function lede(count: number, anyDetails: boolean): string {
+function lede(count: number): string {
   if (count === 0) return 'No rewards yet.'
-  if (count === 1) return anyDetails ? '1 reward available. Tap to view details.' : '1 reward available.'
-  return anyDetails ? `${count} rewards available. Tap reward to view details.` : `${count} rewards available.`
+  if (count === 1) return '1 reward available.'
+  return `${count} rewards available.`
 }
 
 /* A reward opens when it has something the closed card does not show: tiers or terms. */

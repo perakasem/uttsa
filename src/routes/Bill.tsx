@@ -177,8 +177,8 @@ function BillForm({ redemption: r }: { redemption: Redemption }) {
         </div>
 
         <p className={styles.why}>
-          Reported spend shows partners what members bring in, and{' '}
-          <b>helps us keep these discounts possible.</b>
+          Reporting how much you spent{' '}
+          <b>helps us make these discounts possible.</b>
         </p>
       </form>
 
